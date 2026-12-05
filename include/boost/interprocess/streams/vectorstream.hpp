@@ -327,6 +327,37 @@ class basic_vectorbuf
          return CharTraits::eof();
    }
 
+   virtual std::streamsize xsputn(const char_type *s, std::streamsize n) BOOST_OVERRIDE
+   {
+      typedef typename vector_type::difference_type dif_t;
+      //The default implementation copies to the put area and calls overflow()
+      //when it is full, which grows the vector with its growth factor. Use it
+      //unless the characters are more than the current size of the vector:
+      //then grow the vector only one time for all the characters.
+      if(!(m_mode & std::ios_base::out) || n <= 0 ||
+         n <= base_t::epptr() - base_t::pbase()){
+         return base_t::xsputn(s, n);
+      }
+      const dif_t outpos = base_t::pptr() - base_t::pbase();
+      const dif_t inpos  = base_t::gptr() - base_t::eback();
+      dif_t hipos = mp_high_water - base_t::pbase();
+      if (hipos < outpos)
+         hipos = outpos;
+      m_vect.resize(std::size_t(outpos + dif_t(n)));
+      m_vect.resize(m_vect.capacity());
+      BOOST_ASSERT(m_vect.size() == m_vect.capacity());
+      char_type* p = &m_vect[0];
+      //A reallocation might have happened, update pointers
+      base_t::setp(p, p + (dif_t)m_vect.size());
+      this->pbump((off_type)outpos);
+      mp_high_water = p + hipos;
+      if (m_mode & std::ios_base::in)
+         base_t::setg(p, p + inpos, mp_high_water);
+      CharTraits::copy(base_t::pptr(), s, std::size_t(n));
+      this->pbump((off_type)n);
+      return n;
+   }
+
    virtual pos_type seekoff(off_type off, std::ios_base::seekdir dir,
                               std::ios_base::openmode mode
                                  = std::ios_base::in | std::ios_base::out) BOOST_OVERRIDE
