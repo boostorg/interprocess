@@ -15,6 +15,7 @@
 #include <sstream>
 #include <cstring>
 #include <vector>
+#include <string>
 #include <iostream>
 #include <stdio.h>
 
@@ -174,9 +175,122 @@ static int vectorstream_test()
    return 0;
 }
 
+template<class Vector>
+static bool vector_equals(const Vector &v, const char *s)
+{
+   const std::size_t len = std::strlen(s);
+   return v.size() == len && (len == 0 || std::memcmp(&v[0], s, len) == 0);
+}
+
+template<class Vector>
+static int vectorstream_reserve_test()
+{
+   typedef basic_vectorstream<Vector>  vectorstream_t;
+   typedef basic_ovectorstream<Vector> ovectorstream_t;
+
+   {  //reserve before writing must not add characters
+      vectorstream_t s;
+      s.reserve(100);
+      s << "abc";
+      if(!vector_equals(s.vector(), "abc")){
+         return 1;
+      }
+   }
+   {  //reserve after writing must not add characters
+      ovectorstream_t s;
+      s << "abcdefghijklmnopqrstuvwxyz0123456789";
+      s.reserve(1000);
+      if(!vector_equals(s.vector(), "abcdefghijklmnopqrstuvwxyz0123456789")){
+         return 1;
+      }
+      s << "ABC";
+      if(!vector_equals(s.vector(), "abcdefghijklmnopqrstuvwxyz0123456789ABC")){
+         return 1;
+      }
+   }
+   {  //reserve keeps the read and write positions and the end of the stream
+      vectorstream_t s;
+      s << "abcdef";
+      char c = 0;
+      s.get(c);
+      if(c != 'a'){
+         return 1;
+      }
+      s.seekp(2);
+      s.reserve(1000);
+      if(s.tellp() != std::streampos(2) || s.tellg() != std::streampos(1)){
+         return 1;
+      }
+      s << "C";
+      s.get(c);
+      if(c != 'b' || !vector_equals(s.vector(), "abCdef")){
+         return 1;
+      }
+      s.seekg(-2, std::ios_base::end);
+      s.get(c);
+      if(c != 'e'){
+         return 1;
+      }
+   }
+   {  //reserve keeps the write position in ate mode
+      Vector init;
+      init.push_back('x');
+      init.push_back('y');
+      init.push_back('z');
+      ovectorstream_t s(init, std::ios_base::out | std::ios_base::ate);
+      s.reserve(1000);
+      if(s.tellp() != std::streampos(3)){
+         return 1;
+      }
+      s << "1";
+      if(!vector_equals(s.vector(), "xyz1")){
+         return 1;
+      }
+   }
+   {  //reserve keeps the write position in app mode
+      Vector init;
+      init.push_back('x');
+      vectorstream_t s(init, std::ios_base::in | std::ios_base::out | std::ios_base::app);
+      s << "12";
+      s.reserve(1000);
+      if(s.tellp() != std::streampos(3)){
+         return 1;
+      }
+      s << "3";
+      if(!vector_equals(s.vector(), "x123")){
+         return 1;
+      }
+   }
+   {  //reserve after vector() must not add characters
+      vectorstream_t s;
+      s << "abc";
+      if(!vector_equals(s.vector(), "abc")){
+         return 1;
+      }
+      s.reserve(1000);
+      s << "d";
+      if(!vector_equals(s.vector(), "abcd")){
+         return 1;
+      }
+   }
+   return 0;
+}
+
 int main ()
 {
    if(vectorstream_test()){
+      return 1;
+   }
+   if(vectorstream_reserve_test<std::string>()){
+      return 1;
+   }
+   if(vectorstream_reserve_test<std::vector<char> >()){
+      return 1;
+   }
+   if(vectorstream_reserve_test<my_string>()){
+      return 1;
+   }
+   if(vectorstream_reserve_test<my_vector>()){
       return 1;
    }
    return 0;

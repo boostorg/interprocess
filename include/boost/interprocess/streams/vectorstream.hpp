@@ -147,18 +147,28 @@ class basic_vectorbuf
       return m_vect;
    }
 
-   //!If the stream is in output mode and size is greater than the size of
+   //!If the stream is in output mode and size is greater than the capacity of
    //!the internal vector, preallocates memory in the internal vector.
    //!Keeps the read and write positions.
    //!Throws if the internals vector's memory allocation throws.
    void reserve(typename vector_type::size_type size)
    {
-      if (this->m_mode & std::ios_base::out && size > m_vect.size()){
-         off_type write_pos = base_t::pptr() - base_t::pbase();
-         off_type read_pos  = base_t::gptr() - base_t::eback();
-         //Now update pointer data
+      if (this->m_mode & std::ios_base::out && size > m_vect.capacity()){
+         //Update high water if necessary
+         if (mp_high_water < base_t::pptr()){
+            mp_high_water = base_t::pptr();
+         }
+         typedef typename vector_type::size_type size_type;
+         const off_type write_pos = base_t::pptr() - base_t::pbase();
+         const off_type read_pos  = base_t::gptr() - base_t::eback();
+         //Shrink the vector to the written size (this does not reallocate)
+         //so that initialize_pointers sets the high water mark to the real size
+         m_vect.resize(size_type(mp_high_water - base_t::pbase()));
          m_vect.reserve(size);
          this->initialize_pointers();
+         //initialize_pointers moves the write position to the end in app/ate
+         //modes, so restore the write position from the start of the buffer
+         base_t::setp(base_t::pbase(), base_t::epptr());
          this->pbump(write_pos);
          if(this->m_mode & std::ios_base::in){
             base_t::setg(base_t::eback(), base_t::eback() + read_pos, base_t::egptr());
@@ -448,7 +458,7 @@ class basic_ivectorstream
    const vector_type &vector() const
    {  return get_buf().vector();   }
 
-   //!If the stream is in output mode and size is greater than the size of
+   //!If the stream is in output mode and size is greater than the capacity of
    //!the internal vector, calls reserve() method of the internal vector.
    //!Keeps the read and write positions.
    //!Throws if the internals vector's reserve throws.
@@ -529,7 +539,7 @@ class basic_ovectorstream
    const vector_type &vector() const
    {  return get_buf().vector();   }
 
-   //!If the stream is in output mode and size is greater than the size of
+   //!If the stream is in output mode and size is greater than the capacity of
    //!the internal vector, calls reserve() method of the internal vector.
    //!Keeps the read and write positions.
    //!Throws if the internals vector's reserve throws.
@@ -605,7 +615,7 @@ class basic_vectorstream
    const vector_type &vector() const
    {  return get_buf().vector();   }
 
-   //!If the stream is in output mode and size is greater than the size of
+   //!If the stream is in output mode and size is greater than the capacity of
    //!the internal vector, calls reserve() method of the internal vector.
    //!Keeps the read and write positions.
    //!Throws if the internals vector's reserve throws.
