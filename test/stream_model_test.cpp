@@ -453,6 +453,8 @@ int bufferstream_model_test()
    {  std::ios_base::in | std::ios_base::out
    ,  std::ios_base::in
    ,  std::ios_base::out
+   ,  std::ios_base::in | std::ios_base::out | std::ios_base::ate
+   ,  std::ios_base::out | std::ios_base::ate
    };
    for(std::size_t m = 0; m != sizeof(modes)/sizeof(modes[0]); ++m){
       for(unsigned seed = 0; seed != 500u; ++seed){

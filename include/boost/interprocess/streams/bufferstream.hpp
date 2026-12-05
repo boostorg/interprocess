@@ -110,9 +110,13 @@ class basic_bufferbuf
       if(m_mode & std::ios_base::in)
          this->setg(m_buffer, m_buffer, m_buffer + m_length);
 
-      // The initial write position is the beginning of the buffer.
-      if(m_mode & std::ios_base::out)
+      // The initial write position is the beginning of the buffer, or the
+      // end of the buffer in ate mode (like std::basic_spanbuf).
+      if(m_mode & std::ios_base::out) {
          this->setp(m_buffer, m_buffer + m_length);
+         if(m_mode & std::ios_base::ate)
+            this->pbump(off_type(m_length));
+      }
    }
 
    // LWG255-inspired variant of basic_streambuf_t::pbump that takes a streamoff instead of an int.
