@@ -211,9 +211,6 @@ class basic_bufferbuf
 
       if(!in && !out)
          return pos_type(off_type(-1));
-      else if((in  && (!(m_mode & std::ios_base::in) || (off != 0 && this->gptr() == 0) )) ||
-               (out && (!(m_mode & std::ios_base::out) || (off != 0 && this->pptr() == 0))))
-         return pos_type(off_type(-1));
 
       std::streamoff newoff;
       switch(dir) {
@@ -233,24 +230,23 @@ class basic_bufferbuf
 
       off += newoff;
 
-      if(in) {
-         std::ptrdiff_t n = this->egptr() - this->eback();
+      //Check both sequences before positioning them. A sequence that is not
+      //open has a null next pointer, it can only be positioned at 0
+      //(like std::basic_stringbuf and std::basic_spanbuf).
+      const std::ptrdiff_t gn = this->egptr() - this->eback();
+      const std::ptrdiff_t pn = this->epptr() - this->pbase();
 
-         if(off < 0 || off > n)
-            return pos_type(off_type(-1));
-         else
-            this->setg(this->eback(), this->eback() + off, this->eback() + n);
-      }
+      if(in && (off < 0 || off > gn || (off != 0 && this->gptr() == 0)))
+         return pos_type(off_type(-1));
+      if(out && (off < 0 || off > pn || (off != 0 && this->pptr() == 0)))
+         return pos_type(off_type(-1));
+
+      if(in)
+         this->setg(this->eback(), this->eback() + off, this->egptr());
 
       if(out) {
-         std::ptrdiff_t n = this->epptr() - this->pbase();
-
-         if(off < 0 || off > n)
-            return pos_type(off_type(-1));
-         else {
-            this->setp(this->pbase(), this->pbase() + n);
-            this->pbump(off);
-         }
+         this->setp(this->pbase(), this->epptr());
+         this->pbump(off);
       }
 
       return pos_type(off);

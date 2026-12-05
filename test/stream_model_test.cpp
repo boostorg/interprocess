@@ -408,36 +408,27 @@ class buffer_model_test
             return true;
          }
          case op_seekg:{
-            //See the known differences
-            if(!(m_mode & std::ios_base::in)){
-               return true;
-            }
-            const std::streamoff off = this->random_offset(m_size);
-            const std::ios_base::seekdir dir = this->random_dir(true);
+            //A sequence that is not open can only be positioned at 0.
+            const bool open = (m_mode & std::ios_base::in) != 0;
+            const std::streamoff off = open ? this->random_offset(m_size) : 0;
+            const std::ios_base::seekdir dir = this->random_dir(open);
             bs.seekg(off, dir);
             model.seekg(off, dir);
             return true;
          }
          case op_seekp:{
-            //No std::ios_base::end, see the known differences
-            if(!(m_mode & std::ios_base::out)){
-               return true;
-            }
-            const std::streamoff off = this->random_offset(m_size);
+            //No std::ios_base::end, std::spanbuf uses the number of written
+            //characters as the end. A sequence that is not open can only be
+            //positioned at 0
+            const bool open = (m_mode & std::ios_base::out) != 0;
+            const std::streamoff off = open ? this->random_offset(m_size) : 0;
             const std::ios_base::seekdir dir = this->random_dir(false);
             bs.seekp(off, dir);
             model.seekp(off, dir);
             return true;
          }
          case op_tell:{
-            //See the known differences
-            if((m_mode & std::ios_base::in) && bs.tellg() != model.tellg()){
-               return false;
-            }
-            if((m_mode & std::ios_base::out) && bs.tellp() != model.tellp()){
-               return false;
-            }
-            return true;
+            return bs.tellg() == model.tellg() && bs.tellp() == model.tellp();
          }
          case op_buffer:{
             //New buffer (the same memory, a new size), positions go to the start
