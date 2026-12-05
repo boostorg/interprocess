@@ -452,11 +452,11 @@ class basic_ivectorstream
    template<class VectorParameter>
    basic_ivectorstream(const VectorParameter &param,
                        std::ios_base::openmode mode = std::ios_base::in)
-      : vectorbuf_t(param, mode | std::ios_base::in)
-         //basic_ios_t() is constructed uninitialized as virtual base
-         //and initialized inside base_t calling basic_ios::init()
-      , base_t(&get_buf())
-   {}
+      : base_t(0) //Initializes first the base class to safely init the virtual basic_ios base
+                  //(via basic_ios::init() call in base_t's constructor) without the risk of a
+                  //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
+      , vectorbuf_t(param, mode | std::ios_base::in)
+   {  this->base_t::rdbuf(&get_buf()); }
 
    public:
    //!Returns the address of the stored

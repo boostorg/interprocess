@@ -329,6 +329,46 @@ static int vectorstream_in_avail_test()
    return 0;
 }
 
+template<class Vector>
+static Vector make_vector(const char *s)
+{
+   Vector v;
+   for(; *s; ++s){
+      v.push_back(*s);
+   }
+   return v;
+}
+
+template<class Vector>
+static int vectorstream_param_ctor_test()
+{
+   {  //Input-only stream constructed from a vector
+      basic_ivectorstream<Vector> s(make_vector<Vector>("12 34"));
+      int a = 0, b = 0;
+      s >> a >> b;
+      if(a != 12 || b != 34 || s.fail()){
+         return 1;
+      }
+   }
+   {  //Output-only stream constructed from a vector: writes start at the beginning
+      basic_ovectorstream<Vector> s(make_vector<Vector>("xyz"));
+      s << "a";
+      if(!vector_equals(s.vector(), "ayz") || s.fail()){
+         return 1;
+      }
+   }
+   {  //Input/output stream constructed from a vector
+      basic_vectorstream<Vector> s(make_vector<Vector>("56 "));
+      int a = 0;
+      s >> a;
+      s << "7";
+      if(a != 56 || !vector_equals(s.vector(), "76 ") || s.fail()){
+         return 1;
+      }
+   }
+   return 0;
+}
+
 int main ()
 {
    if(vectorstream_test()){
@@ -356,6 +396,18 @@ int main ()
       return 1;
    }
    if(vectorstream_in_avail_test<my_vector>()){
+      return 1;
+   }
+   if(vectorstream_param_ctor_test<std::string>()){
+      return 1;
+   }
+   if(vectorstream_param_ctor_test<std::vector<char> >()){
+      return 1;
+   }
+   if(vectorstream_param_ctor_test<my_string>()){
+      return 1;
+   }
+   if(vectorstream_param_ctor_test<my_vector>()){
       return 1;
    }
    return 0;
