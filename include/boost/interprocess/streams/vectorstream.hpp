@@ -251,6 +251,23 @@ class basic_vectorbuf
       return CharTraits::eof();
    }
 
+   virtual std::streamsize showmanyc() BOOST_OVERRIDE
+   {
+      if (!(m_mode & std::ios_base::in))
+         return -1;
+      if (base_t::gptr() == 0)
+         return 0;
+      //Characters written after the last overflow() are not in the
+      //read area yet, so update the end of the read area with the high water
+      if(m_mode & std::ios_base::out){
+         if (mp_high_water < base_t::pptr())
+            mp_high_water = base_t::pptr();
+         if (base_t::egptr() < mp_high_water)
+            base_t::setg(base_t::eback(), base_t::gptr(), mp_high_water);
+      }
+      return std::streamsize(base_t::egptr() - base_t::gptr());
+   }
+
    virtual int_type pbackfail(int_type c = CharTraits::eof()) BOOST_OVERRIDE
    {
       if(this->gptr() != this->eback()) {

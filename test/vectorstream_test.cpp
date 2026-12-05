@@ -276,6 +276,59 @@ static int vectorstream_reserve_test()
    return 0;
 }
 
+template<class Vector>
+static int vectorstream_in_avail_test()
+{
+   typedef basic_vectorstream<Vector>  vectorstream_t;
+   typedef basic_ivectorstream<Vector> ivectorstream_t;
+
+   {  //Characters written without overflow() must be available for reading
+      vectorstream_t s;
+      s.reserve(100);
+      s << "abcd";
+      if(s.rdbuf()->in_avail() != 4){
+         return 1;
+      }
+      char c = 0;
+      s.get(c);
+      s.get(c);
+      if(c != 'b' || s.rdbuf()->in_avail() != 2){
+         return 1;
+      }
+      //in_avail() calls showmanyc() only when the read area is empty, so
+      //"ef" is available after "cd" is read (like std::stringstream)
+      s << "ef";
+      char buf[10];
+      if(s.readsome(buf, 10) != 2 || std::memcmp(buf, "cd", 2) != 0){
+         return 1;
+      }
+      if(s.readsome(buf, 10) != 2 || std::memcmp(buf, "ef", 2) != 0){
+         return 1;
+      }
+      //At the end, nothing is available but the stream stays good
+      if(s.rdbuf()->in_avail() != 0 || s.readsome(buf, 10) != 0 || !s.good()){
+         return 1;
+      }
+   }
+   {  //Input-only stream
+      Vector init;
+      init.push_back('x');
+      init.push_back('y');
+      ivectorstream_t s;
+      s.swap_vector(init);
+      if(s.rdbuf()->in_avail() != 2){
+         return 1;
+      }
+   }
+   {  //Empty input-only stream
+      ivectorstream_t s;
+      if(s.rdbuf()->in_avail() != 0){
+         return 1;
+      }
+   }
+   return 0;
+}
+
 int main ()
 {
    if(vectorstream_test()){
@@ -291,6 +344,18 @@ int main ()
       return 1;
    }
    if(vectorstream_reserve_test<my_vector>()){
+      return 1;
+   }
+   if(vectorstream_in_avail_test<std::string>()){
+      return 1;
+   }
+   if(vectorstream_in_avail_test<std::vector<char> >()){
+      return 1;
+   }
+   if(vectorstream_in_avail_test<my_string>()){
+      return 1;
+   }
+   if(vectorstream_in_avail_test<my_vector>()){
       return 1;
    }
    return 0;
