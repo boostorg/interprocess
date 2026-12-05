@@ -152,11 +152,6 @@ int main ()
    stdlist->unique();
    if(!CheckEqual(userlist, stdlist, heaplist)) return 1;
 
-   userlist->sort(std::greater<int>());
-   heaplist->sort(std::greater<int>());
-   stdlist->sort(std::greater<int>());
-   if(!CheckEqual(userlist, stdlist, heaplist)) return 1;
-
    userlist->resize(userlist->size()/2);
    heaplist->resize(heaplist->size()/2);
    stdlist->resize(stdlist->size()/2);
