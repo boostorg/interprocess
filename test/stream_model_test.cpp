@@ -182,8 +182,8 @@ class model_test_base
             return true;
          }
          case op_clear_state:{
-            //basic_vectorstream::clear() clears the vector, call basic_ios::clear()
-            static_cast<std::basic_ios<char>&>(s).clear();
+            //basic_vectorstream::clear() clears the vector, use clear(iostate)
+            s.clear(std::ios_base::goodbit);
             model.clear();
             return true;
          }

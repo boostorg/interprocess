@@ -484,8 +484,16 @@ class basic_ivectorstream
 
    //!Calls clear() method of the internal vector.
    //!Resets the stream to the first position.
+   //!Note: unlike std::basic_stringstream::clear(), this function does not
+   //!change the error state of the stream. Use clear(std::ios_base::iostate)
+   //!to change the error state.
    void clear()
    {  get_buf().clear();   }
+
+   //!Calls std::basic_ios::clear(state): sets the error state of the stream.
+   //!Does not change the internal vector.
+   void clear(std::ios_base::iostate state)
+   {  basic_ios_t::clear(state);   }
 };
 
 //!A basic_ostream class that holds a character vector specified by CharVector
@@ -643,8 +651,16 @@ class basic_vectorstream
 
    //!Calls clear() method of the internal vector.
    //!Resets the stream to the first position.
+   //!Note: unlike std::basic_stringstream::clear(), this function does not
+   //!change the error state of the stream. Use clear(std::ios_base::iostate)
+   //!to change the error state.
    void clear()
    {  get_buf().clear();   }
+
+   //!Calls std::basic_ios::clear(state): sets the error state of the stream.
+   //!Does not change the internal vector.
+   void clear(std::ios_base::iostate state)
+   {  basic_ios_t::clear(state);   }
 };
 
 //Some typedefs to simplify usage
