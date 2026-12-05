@@ -73,6 +73,13 @@ class basic_bufferbuf
    typedef CharTraits                                    traits_type;
    typedef std::basic_streambuf<char_type, traits_type>  basic_streambuf_t;
 
+   #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   private:
+   //Non-copyable: a copy would use the same buffer (like std::basic_spanbuf)
+   basic_bufferbuf(const basic_bufferbuf&);
+   basic_bufferbuf & operator =(const basic_bufferbuf&);
+   #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
+
    public:
    //!Constructor.
    //!Does not throw.
