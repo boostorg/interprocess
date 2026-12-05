@@ -55,6 +55,7 @@
 #include <climits>   // INT_MAX
 #include <cstddef>   // ptrdiff_t
 #include <boost/interprocess/interprocess_fwd.hpp>
+#include <boost/interprocess/detail/type_traits.hpp>
 #include <boost/container/container_fwd.hpp>
 #include <boost/assert.hpp>
 #if BOOST_CXX_VERSION >= 202002L
@@ -131,6 +132,9 @@ class basic_vectorbuf
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
    typedef std::basic_streambuf<char_type, traits_type> base_t;
+   BOOST_INTERPROCESS_STATIC_ASSERT_MSG
+      ((ipcdetail::is_same<char_type, typename CharTraits::char_type>::value)
+      , "CharTraits::char_type must be the character type of the vector");
 
    basic_vectorbuf(const basic_vectorbuf&);
    basic_vectorbuf & operator =(const basic_vectorbuf&);

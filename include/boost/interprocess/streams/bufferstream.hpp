@@ -55,6 +55,7 @@
 #include <cstddef>   // ptrdiff_t
 #include <boost/assert.hpp>
 #include <boost/interprocess/interprocess_fwd.hpp>
+#include <boost/interprocess/detail/type_traits.hpp>
 
 namespace boost {  namespace interprocess {
 
@@ -75,6 +76,10 @@ class basic_bufferbuf
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
+   BOOST_INTERPROCESS_STATIC_ASSERT_MSG
+      ((ipcdetail::is_same<char_type, typename CharTraits::char_type>::value)
+      , "CharTraits::char_type must be the character type of the buffer");
+
    //Non-copyable: a copy would use the same buffer (like std::basic_spanbuf)
    basic_bufferbuf(const basic_bufferbuf&);
    basic_bufferbuf & operator =(const basic_bufferbuf&);
