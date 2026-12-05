@@ -97,7 +97,9 @@ class basic_bufferbuf
    std::pair<CharT *, std::size_t> buffer() const
       { return std::pair<CharT *, std::size_t>(m_buffer, m_length); }
 
-   //!Sets the underlying buffer to a new value
+   //!Sets the underlying buffer to a new value. The read position goes to
+   //!the start of the buffer. The write position goes to the start of the
+   //!buffer, or to the end of the buffer in std::ios_base::ate mode.
    //!Does not throw.
    void buffer(CharT *buf, std::size_t length)
       {  m_buffer = buf;   m_length = length;   this->set_pointers();   }
@@ -166,26 +168,15 @@ class basic_bufferbuf
    {
       if(m_mode & std::ios_base::out) {
          if(!CharTraits::eq_int_type(c, CharTraits::eof())) {
-//            if(!(m_mode & std::ios_base::in)) {
-//               if(this->pptr() != this->epptr()) {
-//                  *this->pptr() = CharTraits::to_char_type(c);
-//                  this->pbump(1);
-//                  return c;
-//               }
-//               else
-//                  return CharTraits::eof();
-//            }
-//            else {
-               if(this->pptr() == this->epptr()) {
-                  //We can't append to a static buffer
-                  return CharTraits::eof();
-               }
-               else {
-                  *this->pptr() = CharTraits::to_char_type(c);
-                  this->pbump(1);
-                  return c;
-               }
-//            }
+            if(this->pptr() == this->epptr()) {
+               //We can't append to a static buffer
+               return CharTraits::eof();
+            }
+            else {
+               *this->pptr() = CharTraits::to_char_type(c);
+               this->pbump(1);
+               return c;
+            }
          }
          else  // c is EOF, so we don't have to do anything
             return CharTraits::not_eof(c);
@@ -288,7 +279,7 @@ class basic_ibufferstream :
    private:
    typedef basic_bufferbuf<CharT, CharTraits>         bufferbuf_t;
    typedef std::basic_ios<char_type, CharTraits>      basic_ios_t;
-   typedef std::basic_istream<char_type, CharTraits>  basic_streambuf_t;
+   typedef std::basic_istream<char_type, CharTraits>  basic_istream_t;
    bufferbuf_t &       get_buf()      {  return *this;  }
    const bufferbuf_t & get_buf() const{  return *this;  }
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -297,26 +288,26 @@ class basic_ibufferstream :
    //!Constructor. std::ios_base::out in mode is ignored, as the buffer is
    //!never written. Does not throw.
    basic_ibufferstream(std::ios_base::openmode mode = std::ios_base::in)
-      :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
+      :  //basic_ios_t() is called first (leaving it uninitialized) as it's a
          //virtual base of basic_istream. The class will be initialized when
          //basic_istream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
         bufferbuf_t((mode & ~std::ios_base::out) | std::ios_base::in)
-      , basic_streambuf_t(this)
+      , basic_istream_t(this)
       {}
 
    //!Constructor. Assigns formatting buffer. std::ios_base::out in mode
    //!is ignored, as the buffer is never written. Does not throw.
    basic_ibufferstream(const CharT *buf, std::size_t length,
                        std::ios_base::openmode mode = std::ios_base::in)
-      :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
+      :  //basic_ios_t() is called first (leaving it uninitialized) as it's a
          //virtual base of basic_istream. The class will be initialized when
          //basic_istream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
         bufferbuf_t(const_cast<CharT*>(buf), length, (mode & ~std::ios_base::out) | std::ios_base::in)
-      , basic_streambuf_t(this)
+      , basic_istream_t(this)
       {}
 
    ~basic_ibufferstream(){}
@@ -332,8 +323,8 @@ class basic_ibufferstream :
    std::pair<const CharT *, std::size_t> buffer() const
       { return get_buf().buffer(); }
 
-   //!Sets the underlying buffer to a new value. Resets
-   //!stream position. Does not throw.
+   //!Sets the underlying buffer to a new value. The read position goes to
+   //!the start of the buffer. Does not throw.
    void buffer(const CharT *buf, std::size_t length)
       {  get_buf().buffer(const_cast<CharT*>(buf), length);  }
 };
@@ -368,9 +359,9 @@ class basic_obufferstream :
    //!Constructor.
    //!Does not throw.
    basic_obufferstream(std::ios_base::openmode mode = std::ios_base::out)
-      :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
-         //virtual base of basic_istream. The class will be initialized when
-         //basic_istream is constructed calling basic_ios_t::init().
+      :  //basic_ios_t() is called first (leaving it uninitialized) as it's a
+         //virtual base of basic_ostream. The class will be initialized when
+         //basic_ostream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
          bufferbuf_t(mode | std::ios_base::out)
@@ -381,9 +372,9 @@ class basic_obufferstream :
    //!Does not throw.
    basic_obufferstream(CharT *buf, std::size_t length,
                        std::ios_base::openmode mode = std::ios_base::out)
-      :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
-         //virtual base of basic_istream. The class will be initialized when
-         //basic_istream is constructed calling basic_ios_t::init().
+      :  //basic_ios_t() is called first (leaving it uninitialized) as it's a
+         //virtual base of basic_ostream. The class will be initialized when
+         //basic_ostream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
          bufferbuf_t(buf, length, mode | std::ios_base::out)
@@ -403,8 +394,9 @@ class basic_obufferstream :
    std::pair<CharT *, std::size_t> buffer() const
       { return get_buf().buffer(); }
 
-   //!Sets the underlying buffer to a new value. Resets
-   //!stream position. Does not throw.
+   //!Sets the underlying buffer to a new value. The write position goes to
+   //!the start of the buffer, or to the end of the buffer in
+   //!std::ios_base::ate mode. Does not throw.
    void buffer(CharT *buf, std::size_t length)
       {  get_buf().buffer(buf, length);  }
 };
@@ -441,9 +433,9 @@ class basic_bufferstream :
    //!Does not throw.
    basic_bufferstream(std::ios_base::openmode mode
                       = std::ios_base::in | std::ios_base::out)
-      :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
-         //virtual base of basic_istream. The class will be initialized when
-         //basic_istream is constructed calling basic_ios_t::init().
+      :  //basic_ios_t() is called first (leaving it uninitialized) as it's a
+         //virtual base of basic_iostream. The class will be initialized when
+         //basic_iostream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
          bufferbuf_t(mode)
@@ -455,9 +447,9 @@ class basic_bufferstream :
    basic_bufferstream(CharT *buf, std::size_t length,
                       std::ios_base::openmode mode
                         = std::ios_base::in | std::ios_base::out)
-      :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
-         //virtual base of basic_istream. The class will be initialized when
-         //basic_istream is constructed calling basic_ios_t::init().
+      :  //basic_ios_t() is called first (leaving it uninitialized) as it's a
+         //virtual base of basic_iostream. The class will be initialized when
+         //basic_iostream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
          bufferbuf_t(buf, length, mode)
@@ -477,8 +469,10 @@ class basic_bufferstream :
    std::pair<CharT *, std::size_t> buffer() const
       { return get_buf().buffer(); }
 
-   //!Sets the underlying buffer to a new value. Resets
-   //!stream position. Does not throw.
+   //!Sets the underlying buffer to a new value. The read position goes to
+   //!the start of the buffer. The write position goes to the start of the
+   //!buffer, or to the end of the buffer in std::ios_base::ate mode.
+   //!Does not throw.
    void buffer(CharT *buf, std::size_t length)
       {  get_buf().buffer(buf, length);  }
 };

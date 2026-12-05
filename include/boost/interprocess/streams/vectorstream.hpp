@@ -103,8 +103,9 @@ class basic_vectorbuf
 
    public:
 
-   //!Swaps the underlying vector with the passed vector.
-   //!This function resets the read/write position in the stream.
+   //!Swaps the underlying vector with the passed vector. The read position
+   //!goes to the start of the new vector. The write position goes to the
+   //!start, or to the end in std::ios_base::app and std::ios_base::ate modes.
    //!Does not throw.
    void swap_vector(vector_type &vect)
    {
@@ -463,8 +464,8 @@ class basic_ivectorstream
    basic_vectorbuf<CharVector, CharTraits>* rdbuf() const
    { return const_cast<basic_vectorbuf<CharVector, CharTraits>*>(&get_buf()); }
 
-   //!Swaps the underlying vector with the passed vector.
-   //!This function resets the read position in the stream.
+   //!Swaps the underlying vector with the passed vector. The read position
+   //!goes to the start of the new vector.
    //!Does not throw.
    void swap_vector(vector_type &vect)
    {  get_buf().swap_vector(vect);   }
@@ -544,8 +545,9 @@ class basic_ovectorstream
    basic_vectorbuf<CharVector, CharTraits>* rdbuf() const
    { return const_cast<basic_vectorbuf<CharVector, CharTraits>*>(&get_buf()); }
 
-   //!Swaps the underlying vector with the passed vector.
-   //!This function resets the write position in the stream.
+   //!Swaps the underlying vector with the passed vector. The write position
+   //!goes to the start of the new vector, or to the end in
+   //!std::ios_base::app and std::ios_base::ate modes.
    //!Does not throw.
    void swap_vector(vector_type &vect)
    {  get_buf().swap_vector(vect);   }
@@ -620,8 +622,9 @@ class basic_vectorstream
    basic_vectorbuf<CharVector, CharTraits>* rdbuf() const
    { return const_cast<basic_vectorbuf<CharVector, CharTraits>*>(&get_buf()); }
 
-   //!Swaps the underlying vector with the passed vector.
-   //!This function resets the read/write position in the stream.
+   //!Swaps the underlying vector with the passed vector. The read position
+   //!goes to the start of the new vector. The write position goes to the
+   //!start, or to the end in std::ios_base::app and std::ios_base::ate modes.
    //!Does not throw.
    void swap_vector(vector_type &vect)
    {  get_buf().swap_vector(vect);   }
