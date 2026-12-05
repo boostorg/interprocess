@@ -294,20 +294,20 @@ class basic_ibufferstream :
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
-   //!Constructor.
-   //!Does not throw.
+   //!Constructor. std::ios_base::out in mode is ignored, as the buffer is
+   //!never written. Does not throw.
    basic_ibufferstream(std::ios_base::openmode mode = std::ios_base::in)
       :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
          //virtual base of basic_istream. The class will be initialized when
          //basic_istream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
-        bufferbuf_t(mode | std::ios_base::in)
+        bufferbuf_t((mode & ~std::ios_base::out) | std::ios_base::in)
       , basic_streambuf_t(this)
       {}
 
-   //!Constructor. Assigns formatting buffer.
-   //!Does not throw.
+   //!Constructor. Assigns formatting buffer. std::ios_base::out in mode
+   //!is ignored, as the buffer is never written. Does not throw.
    basic_ibufferstream(const CharT *buf, std::size_t length,
                        std::ios_base::openmode mode = std::ios_base::in)
       :  //basic_ios_t() is called first (lefting it uninitialized) as it's a
@@ -315,7 +315,7 @@ class basic_ibufferstream :
          //basic_istream is constructed calling basic_ios_t::init().
          //As bufferbuf_t's constructor does not throw there is no risk of
          //calling the basic_ios_t's destructor without calling basic_ios_t::init()
-        bufferbuf_t(const_cast<CharT*>(buf), length, mode | std::ios_base::in)
+        bufferbuf_t(const_cast<CharT*>(buf), length, (mode & ~std::ios_base::out) | std::ios_base::in)
       , basic_streambuf_t(this)
       {}
 
