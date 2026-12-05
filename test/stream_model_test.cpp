@@ -221,6 +221,14 @@ bool equal_vector(const Vector &v, const std::string &s)
    return v.size() == s.size() && (s.empty() || std::memcmp(&v[0], s.data(), s.size()) == 0);
 }
 
+//MSVC's std::stringbuf writes in input-only mode, but the standard says
+//that overflow() fails, so writes are not tested in that mode with MSVC
+#if defined(_MSVC_STL_VERSION)
+const bool model_writes_in_input_only = true;
+#else
+const bool model_writes_in_input_only = false;
+#endif
+
 template<class Vector>
 class vector_model_test
    : public model_test_base< vector_model_test<Vector>
@@ -271,6 +279,13 @@ class vector_model_test
    bool apply(operation op, stream_t &vs, std::stringstream &model)
    {
       switch(op){
+         case op_write:
+         case op_put:{
+            if(model_writes_in_input_only && !(this->m_mode & std::ios_base::out)){
+               return true;
+            }
+            return this->apply_common(op, vs, model);
+         }
          case op_putback:{
             //Same character or a different one
             const char c = this->m_gen.next(2u)
@@ -281,6 +296,12 @@ class vector_model_test
             return true;
          }
          case op_seekg:{
+            //A sequence that is not open is not tested: basic_vectorbuf can
+            //position it at 0 (like the standard says), libstdc++'s
+            //std::stringbuf always fails.
+            if(!(this->m_mode & std::ios_base::in)){
+               return true;
+            }
             const std::streamoff off = this->random_offset(model.str().size());
             const std::ios_base::seekdir dir = this->random_dir(true);
             vs.seekg(off, dir);
@@ -288,6 +309,10 @@ class vector_model_test
             return true;
          }
          case op_seekp:{
+            //See op_seekg
+            if(!(this->m_mode & std::ios_base::out)){
+               return true;
+            }
             const std::streamoff off = this->random_offset(model.str().size());
             const std::ios_base::seekdir dir = this->random_dir(true);
             vs.seekp(off, dir);
@@ -295,7 +320,14 @@ class vector_model_test
             return true;
          }
          case op_tell:{
-            return vs.tellg() == model.tellg() && vs.tellp() == model.tellp();
+            //See op_seekg
+            if((this->m_mode & std::ios_base::in) && vs.tellg() != model.tellg()){
+               return false;
+            }
+            if((this->m_mode & std::ios_base::out) && vs.tellp() != model.tellp()){
+               return false;
+            }
+            return true;
          }
          case op_content:{
             return equal_vector(vs.vector(), model.str());
@@ -331,6 +363,9 @@ int vectorstream_model_test()
    {  std::ios_base::in | std::ios_base::out
    ,  std::ios_base::in | std::ios_base::out | std::ios_base::ate
    ,  std::ios_base::in | std::ios_base::out | std::ios_base::app
+   ,  std::ios_base::in
+   ,  std::ios_base::out
+   ,  std::ios_base::out | std::ios_base::ate
    };
    for(std::size_t m = 0; m != sizeof(modes)/sizeof(modes[0]); ++m){
       for(unsigned seed = 0; seed != 200u; ++seed){

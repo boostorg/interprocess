@@ -337,9 +337,6 @@ class basic_vectorbuf
          return pos_type(off_type(-1));
       else if((in && out) && (dir == std::ios_base::cur))
          return pos_type(off_type(-1));
-      else if((in  && (!(m_mode & std::ios_base::in) || (off != 0 && this->gptr() == 0) )) ||
-               (out && (!(m_mode & std::ios_base::out) || (off != 0 && this->pptr() == 0))))
-         return pos_type(off_type(-1));
 
       off_type newoff;
       //Just calculate the end of the stream. If the stream is read-only
@@ -380,6 +377,10 @@ class basic_vectorbuf
       newoff += off;
 
       if (newoff < 0 || newoff > limit)
+         return pos_type(-1);
+      //A sequence that is not open has a null next pointer, it can only be
+      //positioned at 0 (like std::basic_stringbuf)
+      if (newoff != 0 && ((in && this->gptr() == 0) || (out && this->pptr() == 0)))
          return pos_type(-1);
       //This can reassign pointers
       //if(m_vect.size() != m_vect.capacity())
