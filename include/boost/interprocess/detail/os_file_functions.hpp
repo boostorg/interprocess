@@ -264,10 +264,9 @@ inline bool close_file(file_handle_t hnd)
 
 inline bool acquire_file_lock(file_handle_t hnd)
 {
-   static winapi::interprocess_overlapped overlapped;
    const unsigned long len = ((unsigned long)-1);
-//   winapi::interprocess_overlapped overlapped;
-//   std::memset(&overlapped, 0, sizeof(overlapped));
+   winapi::interprocess_overlapped overlapped;
+   std::memset(&overlapped, 0, sizeof(overlapped));
    return winapi::lock_file_ex
       (hnd, winapi::lockfile_exclusive_lock, 0, len, len, &overlapped);
 }

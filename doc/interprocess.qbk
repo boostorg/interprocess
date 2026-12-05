@@ -6994,6 +6994,14 @@ thank them:
 
 [section:release_notes Release Notes]
 
+[section:release_notes_boost_1_94_00 Boost 1.94 Release]
+
+* Fixed bugs:
+   * [@https://github.com/boostorg/interprocess/pull/286   GitHub #286 (['"Zero the OVERLAPPED passed to LockFileEx in windows_named_sync"])].
+
+
+[endsect]
+
 [section:release_notes_boost_1_93_00 Boost 1.93 Release]
 
 * Use of FILE_DISPOSITION_POSIX_SEMANTICS semantics on Windows for unlink operations,
