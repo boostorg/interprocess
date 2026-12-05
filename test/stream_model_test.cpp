@@ -463,9 +463,16 @@ class buffer_model_test
          }
          case op_buffer:{
             //New buffer (the same memory, a new size), positions go to the start
+            //(or to the end for the write position in ate mode)
             m_size = std::size_t(m_gen.next(unsigned(MaxBufSize + 1u)));
-            bs.buffer(m_buf, m_size);
-            model.span(std::span<char>(m_model_buf, m_size));
+            if(m_gen.next(2u)){
+               bs.buffer(m_buf, m_size);
+               model.span(std::span<char>(m_model_buf, m_size));
+            }
+            else if(bs.rdbuf()->pubsetbuf(m_buf, std::streamsize(m_size)) != bs.rdbuf() ||
+                    model.rdbuf()->pubsetbuf(m_model_buf, std::streamsize(m_size)) != model.rdbuf()){
+               return false;
+            }
             return bs.buffer().first == m_buf && bs.buffer().second == m_size;
          }
          default:

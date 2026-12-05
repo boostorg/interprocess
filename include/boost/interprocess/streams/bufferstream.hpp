@@ -144,6 +144,13 @@ class basic_bufferbuf
    }
 
    protected:
+   //!Calls buffer(s, n), like std::basic_spanbuf::setbuf. Returns this.
+   virtual basic_streambuf_t* setbuf(CharT *s, std::streamsize n) BOOST_OVERRIDE
+   {
+      this->buffer(s, std::size_t(n));
+      return this;
+   }
+
    virtual int_type underflow() BOOST_OVERRIDE
    {
       // Precondition: gptr() >= egptr(). Returns a character, if available.
