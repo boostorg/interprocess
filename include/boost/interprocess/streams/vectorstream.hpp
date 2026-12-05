@@ -381,8 +381,6 @@ class basic_vectorbuf
 
       if (newoff < 0 || newoff > limit)
          return pos_type(-1);
-      if (m_mode & std::ios_base::app && mode & std::ios_base::out && newoff != limit)
-         return pos_type(-1);
       //This can reassign pointers
       //if(m_vect.size() != m_vect.capacity())
          //this->initialize_pointers();

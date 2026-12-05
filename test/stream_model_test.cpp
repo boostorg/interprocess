@@ -288,10 +288,6 @@ class vector_model_test
             return true;
          }
          case op_seekp:{
-            //See the known differences
-            if(this->m_mode & std::ios_base::app){
-               return true;
-            }
             const std::streamoff off = this->random_offset(model.str().size());
             const std::ios_base::seekdir dir = this->random_dir(true);
             vs.seekp(off, dir);
