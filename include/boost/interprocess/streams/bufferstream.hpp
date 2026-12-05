@@ -51,6 +51,7 @@
 #include <istream>
 #include <ostream>
 #include <string>    // char traits
+#include <climits>   // INT_MAX
 #include <cstddef>   // ptrdiff_t
 #include <boost/assert.hpp>
 #include <boost/interprocess/interprocess_fwd.hpp>
@@ -112,6 +113,16 @@ class basic_bufferbuf
       // The initial write position is the beginning of the buffer.
       if(m_mode & std::ios_base::out)
          this->setp(m_buffer, m_buffer + m_length);
+   }
+
+   // LWG255-inspired variant of basic_streambuf_t::pbump that takes a streamoff instead of an int.
+   void pbump(off_type delta) {
+      if (BOOST_UNLIKELY(delta > INT_MAX)) {
+            for (off_type d = delta / INT_MAX; d > 0; d--)
+                basic_streambuf_t::pbump(INT_MAX);
+            delta %= INT_MAX;
+      }
+      basic_streambuf_t::pbump((int)delta);
    }
 
    protected:
@@ -238,7 +249,7 @@ class basic_bufferbuf
             return pos_type(off_type(-1));
          else {
             this->setp(this->pbase(), this->pbase() + n);
-            this->pbump(static_cast<int>(off));
+            this->pbump(off);
          }
       }
 
