@@ -55,9 +55,61 @@
 #include <climits>   // INT_MAX
 #include <cstddef>   // ptrdiff_t
 #include <boost/interprocess/interprocess_fwd.hpp>
+#include <boost/container/container_fwd.hpp>
 #include <boost/assert.hpp>
+#if BOOST_CXX_VERSION >= 202002L
+#include <version>
+#endif
 
 namespace boost {  namespace interprocess {
+
+#if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+namespace ipcdetail {
+
+//Makes the size of the vector n. When the vector supports it, the new
+//characters are not initialized: basic_vectorbuf never reads characters
+//after the high water mark before writing them.
+template<class CharVector>
+struct vectorbuf_resize
+{
+   static void resize(CharVector &v, std::size_t n)
+   {  v.resize(n);   }
+};
+
+template<class T, class A, class O>
+struct vectorbuf_resize< boost::container::vector<T, A, O> >
+{
+   static void resize(boost::container::vector<T, A, O> &v, std::size_t n)
+   {  v.resize(n, boost::container::default_init);   }
+};
+
+template<class C, class Tr, class A, class O>
+struct vectorbuf_resize< boost::container::basic_string<C, Tr, A, O> >
+{
+   static void resize(boost::container::basic_string<C, Tr, A, O> &v, std::size_t n)
+   {  v.resize(n, boost::container::default_init);   }
+};
+
+#if defined(__cpp_lib_string_resize_and_overwrite)
+
+struct vectorbuf_keep_size
+{
+   template<class Ptr, class Size>
+   Size operator()(Ptr, Size n) const
+   {  return n;   }
+};
+
+template<class C, class Tr, class A>
+struct vectorbuf_resize< std::basic_string<C, Tr, A> >
+{
+   static void resize(std::basic_string<C, Tr, A> &v, std::size_t n)
+   {  v.resize_and_overwrite(n, vectorbuf_keep_size());   }
+};
+
+#endif   //#if defined(__cpp_lib_string_resize_and_overwrite)
+
+}  //namespace ipcdetail {
+#endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
 //!A streambuf class that controls the transmission of elements to and from
 //!a basic_ivectorstream, basic_ovectorstream or basic_vectorstream.
@@ -204,7 +256,7 @@ class basic_vectorbuf
          //First get real size
          off_type real_size = static_cast<off_type>(m_vect.size());
          //Then maximize size for high watermarking
-         m_vect.resize(m_vect.capacity());
+         this->resize_uninitialized(m_vect.capacity());
          BOOST_ASSERT(m_vect.size() == m_vect.capacity());
          //Set high watermarking with the expanded size
          mp_high_water = m_vect.size() ? (&m_vect[0] + real_size) : 0;
@@ -225,6 +277,11 @@ class basic_vectorbuf
          }
       }
    }
+
+   //Makes the size of the vector n. The new characters are not initialized
+   //if the vector supports it, they are written before they are read.
+   void resize_uninitialized(std::size_t n)
+   {  ipcdetail::vectorbuf_resize<vector_type>::resize(m_vect, n);   }
 
    // LWG255-inspired variant of base_t::pbump that takes a streamoff instead of an int.
    void pbump(off_type delta) {
@@ -308,7 +365,7 @@ class basic_vectorbuf
                   hipos = new_outpos;
                //Insert the new data
                m_vect.push_back(CharTraits::to_char_type(c));
-               m_vect.resize(m_vect.capacity());
+               this->resize_uninitialized(m_vect.capacity());
                BOOST_ASSERT(m_vect.size() == m_vect.capacity());
                char_type* p = const_cast<char_type*>(&m_vect[0]);
                //A reallocation might have happened, update pointers
@@ -343,8 +400,8 @@ class basic_vectorbuf
       dif_t hipos = mp_high_water - base_t::pbase();
       if (hipos < outpos)
          hipos = outpos;
-      m_vect.resize(std::size_t(outpos + dif_t(n)));
-      m_vect.resize(m_vect.capacity());
+      this->resize_uninitialized(std::size_t(outpos + dif_t(n)));
+      this->resize_uninitialized(m_vect.capacity());
       BOOST_ASSERT(m_vect.size() == m_vect.capacity());
       char_type* p = &m_vect[0];
       //A reallocation might have happened, update pointers
