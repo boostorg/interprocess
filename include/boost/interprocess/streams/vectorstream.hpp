@@ -755,18 +755,6 @@ class basic_vectorstream
    {  basic_ios_t::clear(state);   }
 };
 
-//Some typedefs to simplify usage
-//!
-//!typedef basic_vectorbuf<std::vector<char> >        vectorbuf;
-//!typedef basic_vectorstream<std::vector<char> >     vectorstream;
-//!typedef basic_ivectorstream<std::vector<char> >    ivectorstream;
-//!typedef basic_ovectorstream<std::vector<char> >    ovectorstream;
-//!
-//!typedef basic_vectorbuf<std::vector<wchar_t> >     wvectorbuf;
-//!typedef basic_vectorstream<std::vector<wchar_t> >  wvectorstream;
-//!typedef basic_ivectorstream<std::vector<wchar_t> > wivectorstream;
-//!typedef basic_ovectorstream<std::vector<wchar_t> > wovectorstream;
-
 }} //namespace boost {  namespace interprocess {
 
 #include <boost/interprocess/detail/config_end.hpp>
