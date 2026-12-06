@@ -23,6 +23,8 @@
 #include <boost/container/vector.hpp>
 #include <boost/interprocess/streams/vectorstream.hpp>
 #include <boost/interprocess/streams/bufferstream.hpp>
+#include <boost/move/utility_core.hpp>
+#include <boost/move/adl_move_swap.hpp>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -68,6 +70,8 @@ enum operation
 ,  op_content, op_reserve, op_swap
    //basic_bufferstream only
 ,  op_buffer, op_written_buffer
+   //Both
+,  op_move_stream, op_swap_stream
 ,  op_count
 };
 
@@ -76,6 +80,7 @@ const char *const op_names[op_count] =
 ,  "seekg", "seekp", "tell", "clear_state"
 ,  "content", "reserve", "swap"
 ,  "buffer", "written_buffer"
+,  "move_stream", "swap_stream"
 };
 
 const unsigned MaxWrite = 40;
@@ -249,6 +254,7 @@ class vector_model_test
       {  op_write, op_put, op_read, op_get, op_peek, op_putback, op_unget
       ,  op_seekg, op_seekp, op_tell, op_clear_state
       ,  op_content, op_reserve, op_swap
+      ,  op_move_stream, op_swap_stream
       };
 
       //Random initial content, lower case to be different from written characters
@@ -329,6 +335,52 @@ class vector_model_test
             }
             return true;
          }
+         case op_move_stream:{
+            //Move to a temporary stream and back: vector, mode, positions
+            //and state must not change. Without C++11 standard streams the
+            //model does not move.
+            //The moved-to stream must have the vector and the positions
+            const Vector before(vs.vector());
+            const std::streampos gpos = vs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in);
+            const std::streampos ppos = vs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out);
+            stream_t tmp(boost::move(vs));
+            if(!(tmp.vector() == before) || !vs.vector().empty() ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in)  != gpos ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out) != ppos){
+               return false;
+            }
+            vs = boost::move(tmp);
+            #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+            std::stringstream mtmp(std::move(model));
+            model = std::move(mtmp);
+            #endif
+            //The moved-from stream has an empty vector, basic_ios must use
+            //the stream buffer of the new stream
+            return tmp.vector().empty() &&
+                   static_cast<std::iostream&>(vs).rdbuf() == vs.rdbuf() &&
+                   static_cast<std::iostream&>(tmp).rdbuf() == tmp.rdbuf();
+         }
+         case op_swap_stream:{
+            //Swap with an empty stream and back
+            //After the first swap tmp must have the vector and the positions
+            const Vector before(vs.vector());
+            const std::streampos gpos = vs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in);
+            const std::streampos ppos = vs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out);
+            stream_t tmp;
+            tmp.swap(vs);
+            if(!(tmp.vector() == before) || !vs.vector().empty() ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in)  != gpos ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out) != ppos){
+               return false;
+            }
+            boost::adl_move_swap(tmp, vs);
+            #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+            std::stringstream mtmp;
+            mtmp.swap(model);
+            swap(mtmp, model);
+            #endif
+            return tmp.vector().empty();
+         }
          case op_content:{
             return equal_vector(vs.vector(), model.str());
          }
@@ -405,6 +457,7 @@ class buffer_model_test
       {  op_write, op_put, op_read, op_get, op_peek, op_putback, op_unget
       ,  op_seekg, op_seekp, op_tell, op_clear_state
       ,  op_buffer, op_written_buffer
+      ,  op_move_stream, op_swap_stream
       };
 
       //Random size and content, equal in both buffers
@@ -474,6 +527,47 @@ class buffer_model_test
                return false;
             }
             return bs.buffer().first == m_buf && bs.buffer().second == m_size;
+         }
+         case op_move_stream:{
+            //Move to a temporary stream and back: buffer, mode, positions
+            //and state must not change
+            //The moved-to stream must have the buffer and the positions
+            const std::pair<char*, std::size_t> before = bs.written_buffer();
+            const std::streampos gpos = bs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in);
+            const std::streampos ppos = bs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out);
+            bufferstream tmp(boost::move(bs));
+            if(tmp.written_buffer() != before || bs.written_buffer().second != 0 ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in)  != gpos ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out) != ppos){
+               return false;
+            }
+            bs = boost::move(tmp);
+            std::spanstream mtmp(std::move(model));
+            model = std::move(mtmp);
+            //The moved-from stream has no buffer, basic_ios must use the
+            //stream buffer of the new stream
+            return tmp.written_buffer().second == 0 &&
+                   static_cast<std::iostream&>(bs).rdbuf() == bs.rdbuf() &&
+                   static_cast<std::iostream&>(tmp).rdbuf() == tmp.rdbuf();
+         }
+         case op_swap_stream:{
+            //Swap with an empty stream and back
+            //After the first swap tmp must have the buffer and the positions
+            const std::pair<char*, std::size_t> before = bs.written_buffer();
+            const std::streampos gpos = bs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in);
+            const std::streampos ppos = bs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out);
+            bufferstream tmp;
+            tmp.swap(bs);
+            if(tmp.written_buffer() != before || bs.written_buffer().second != 0 ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in)  != gpos ||
+               tmp.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::out) != ppos){
+               return false;
+            }
+            boost::adl_move_swap(tmp, bs);
+            std::spanstream mtmp(std::span<char>(), m_mode);
+            mtmp.swap(model);
+            swap(mtmp, model);
+            return tmp.written_buffer().second == 0;
          }
          case op_written_buffer:{
             //Same offset and size as std::spanbuf::span()

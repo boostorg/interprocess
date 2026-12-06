@@ -12,6 +12,8 @@
 #include <boost/container/vector.hpp>
 #include <boost/interprocess/streams/vectorstream.hpp>
 #include <boost/interprocess/streams/bufferstream.hpp>
+#include <boost/move/utility_core.hpp>
+#include <boost/move/adl_move_swap.hpp>
 #include <sstream>
 #include <cstring>
 #include <vector>
@@ -369,8 +371,95 @@ static int vectorstream_param_ctor_test()
    return 0;
 }
 
+//Move and swap keep the vector, the positions, the format and the state.
+//The moved-from stream has an empty vector. Short contents test strings
+//with small buffer optimization, where the characters move to a new address.
+template<class Vector>
+static int vectorstream_move_test()
+{
+   typedef basic_vectorstream<Vector>  vectorstream_t;
+   typedef basic_ovectorstream<Vector> ovectorstream_t;
+   typedef basic_ivectorstream<Vector> ivectorstream_t;
+   {  //Move constructor and move assignment
+      vectorstream_t a(make_vector<Vector>("12 34"));
+      int i = 0;
+      a >> i;
+      a << "9";
+      a.precision(3);
+      vectorstream_t b(boost::move(a));
+      if(b.tellg() != std::streampos(2) || b.tellp() != std::streampos(1) ||
+         b.precision() != 3 || !a.vector().empty() ||
+         static_cast<std::iostream&>(b).rdbuf() != b.rdbuf()){
+         return 1;
+      }
+      b >> i;
+      if(i != 34 || !vector_equals(b.vector(), "92 34")){
+         return 1;
+      }
+      b >> i;
+      if(!b.fail()){
+         return 1;
+      }
+      a = boost::move(b);
+      if(!a.fail() || !vector_equals(a.vector(), "92 34") || !b.vector().empty() ||
+         static_cast<std::iostream&>(a).rdbuf() != a.rdbuf()){
+         return 1;
+      }
+   }
+   {  //Swap
+      ovectorstream_t a;
+      a << "XY";
+      a.setstate(std::ios_base::eofbit);
+      ovectorstream_t b;
+      b.width(7);
+      boost::adl_move_swap(a, b);
+      if(!vector_equals(b.vector(), "XY") || !b.eof() || a.width() != 7 ||
+         !a.vector().empty() || !a.good()){
+         return 1;
+      }
+      static_cast<std::ostream&>(b).clear();
+      b << "Z";
+      a.swap(b);
+      if(!vector_equals(a.vector(), "XYZ") || b.width() != 7){
+         return 1;
+      }
+   }
+   {  //Input stream and stream buffer
+      ivectorstream_t a(make_vector<Vector>("12"));
+      ivectorstream_t b(boost::move(a));
+      int i = 0;
+      b >> i;
+      if(i != 12 || !a.vector().empty()){
+         return 1;
+      }
+      basic_vectorbuf<Vector> x(make_vector<Vector>("ab"));
+      x.sbumpc();
+      basic_vectorbuf<Vector> y(boost::move(x));
+      if(y.sgetc() != 'b' || !x.vector().empty()){
+         return 1;
+      }
+      boost::adl_move_swap(x, y);
+      if(x.sgetc() != 'b' || !y.vector().empty()){
+         return 1;
+      }
+   }
+   return 0;
+}
+
 int main ()
 {
+   if(vectorstream_move_test<std::string>()){
+      return 1;
+   }
+   if(vectorstream_move_test<std::vector<char> >()){
+      return 1;
+   }
+   if(vectorstream_move_test<my_string>()){
+      return 1;
+   }
+   if(vectorstream_move_test<my_vector>()){
+      return 1;
+   }
    if(vectorstream_test()){
       return 1;
    }

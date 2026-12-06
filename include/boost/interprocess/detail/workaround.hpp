@@ -425,6 +425,13 @@ namespace boost {
 #     define BOOST_INTERPROCESS_STATIC_ASSERT_MSG( B, Msg ) BOOST_INTERPROCESS_STATIC_ASSERT( B )
 #endif
 
+//Standard streams and stream buffers have move and swap operations
+//(C++11 library; libstdc++ added them in GCC 5)
+#if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && \
+    (!defined(BOOST_LIBSTDCXX_VERSION) || (BOOST_LIBSTDCXX_VERSION >= 50000))
+#  define BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS
+#endif
+
 #if !defined(BOOST_NO_CXX17_INLINE_VARIABLES)
 #  define BOOST_INTERPROCESS_CONSTANT_VAR BOOST_INLINE_CONSTEXPR
 #else

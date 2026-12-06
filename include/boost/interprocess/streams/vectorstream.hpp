@@ -47,15 +47,18 @@
 #include <boost/interprocess/detail/config_begin.hpp>
 #include <boost/interprocess/detail/workaround.hpp>
 
-#include <iosfwd>
-#include <ios>
 #include <istream>
 #include <ostream>
-#include <string>    // char traits
 #include <climits>   // INT_MAX
 #include <cstddef>   // ptrdiff_t
 #include <boost/interprocess/interprocess_fwd.hpp>
 #include <boost/interprocess/detail/type_traits.hpp>
+#include <boost/interprocess/detail/stream_move.hpp>
+#if !defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+#include <locale>    // std::locale in swap()
+#endif
+#include <boost/move/utility_core.hpp>
+#include <boost/move/adl_move_swap.hpp>
 #include <boost/container/container_fwd.hpp>
 #include <boost/assert.hpp>
 #if BOOST_CXX_VERSION >= 202002L
@@ -136,8 +139,7 @@ class basic_vectorbuf
       ((ipcdetail::is_same<char_type, typename CharTraits::char_type>::value)
       , "CharTraits::char_type must be the character type of the vector");
 
-   basic_vectorbuf(const basic_vectorbuf&);
-   basic_vectorbuf & operator =(const basic_vectorbuf&);
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_vectorbuf)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -156,6 +158,57 @@ class basic_vectorbuf
                                  = std::ios_base::in | std::ios_base::out)
       :  base_t(), m_mode(mode), m_vect(param)
    {  this->initialize_pointers();   }
+
+   //!Move constructor. Takes the vector, the mode, the positions and the
+   //!locale of other. other has an empty vector after the call. Throws if
+   //!the copy constructor of the vector's allocator throws.
+   basic_vectorbuf(BOOST_RV_REF(basic_vectorbuf) other)
+      :  base_t(), m_mode(static_cast<basic_vectorbuf&>(other).m_mode)
+      ,  m_vect(static_cast<basic_vectorbuf&>(other).m_vect.get_allocator())
+      ,  mp_high_water(0)
+   {
+      this->initialize_pointers();
+      this->swap(other);
+   }
+
+   //!Move assignment. Takes the vector, the mode, the positions and the
+   //!locale of other. other has an empty vector after the call. Throws if
+   //!the copy constructor of the vector's allocator throws.
+   basic_vectorbuf &operator=(BOOST_RV_REF(basic_vectorbuf) other)
+   {
+      basic_vectorbuf tmp(boost::move(other));
+      this->swap(tmp);
+      return *this;
+   }
+
+   //!Swaps the vector, the mode, the positions and the locale with other.
+   //!Does not throw.
+   void swap(basic_vectorbuf &other)
+   {
+      if(this == &other)
+         return;
+      const positions mine(this->get_positions());
+      const positions theirs(other.get_positions());
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      //Exchanges the locale. The exchanged pointers are set again below,
+      //because the characters can change address when the vectors are
+      //exchanged (strings with small buffer optimization)
+      base_t::swap(other);
+      #else
+      const std::locale loc(this->getloc());
+      this->pubimbue(other.getloc());
+      other.pubimbue(loc);
+      #endif
+      boost::adl_move_swap(m_vect, other.m_vect);
+      boost::adl_move_swap(m_mode, other.m_mode);
+      this->set_positions(theirs);
+      other.set_positions(mine);
+   }
+
+   //!Swaps the vector, the mode, the positions and the locale of x and y.
+   //!Does not throw.
+   friend void swap(basic_vectorbuf &x, basic_vectorbuf &y)
+   {  x.swap(y);  }
 
    public:
 
@@ -286,6 +339,41 @@ class basic_vectorbuf
    //if the vector supports it, they are written before they are read.
    void resize_uninitialized(std::size_t n)
    {  ipcdetail::vectorbuf_resize<vector_type>::resize(m_vect, n);   }
+
+   //Positions of the read and write areas and of the high water mark,
+   //relative to the start of the vector
+   struct positions
+   {  off_type g_cur, g_end, p_cur, p_end, high;  };
+
+   positions get_positions() const
+   {
+      positions r;
+      r.g_cur = off_type(base_t::gptr()  - base_t::eback());
+      r.g_end = off_type(base_t::egptr() - base_t::eback());
+      r.p_cur = off_type(base_t::pptr()  - base_t::pbase());
+      r.p_end = off_type(base_t::epptr() - base_t::pbase());
+      r.high  = (m_mode & std::ios_base::out) ? off_type(mp_high_water - base_t::pbase()) : 0;
+      return r;
+   }
+
+   //Sets the read and write areas and the high water mark in the vector
+   void set_positions(const positions &r)
+   {
+      char_type *const p = m_vect.empty() ? 0 : &m_vect[0];
+      if(m_mode & std::ios_base::in)
+         base_t::setg(p, p + r.g_cur, p + r.g_end);
+      else
+         base_t::setg(0, 0, 0);
+      if(m_mode & std::ios_base::out){
+         base_t::setp(p, p + r.p_end);
+         this->pbump(r.p_cur);
+         mp_high_water = p + r.high;
+      }
+      else{
+         base_t::setp(0, 0);
+         mp_high_water = 0;
+      }
+   }
 
    // LWG255-inspired variant of base_t::pbump that takes a streamoff instead of an int.
    void pbump(off_type delta) {
@@ -526,6 +614,7 @@ class basic_ivectorstream
 
    vectorbuf_t &       get_buf()      {  return *this;  }
    const vectorbuf_t & get_buf() const{  return *this;  }
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_ivectorstream)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -549,6 +638,61 @@ class basic_ivectorstream
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
       , vectorbuf_t(param, mode | std::ios_base::in)
    {  this->base_t::rdbuf(&get_buf()); }
+
+   //!Move constructor. Takes the vector, the mode, the positions, the
+   //!format and the stream state of other. other has an empty vector after
+   //!the call. Throws if the copy constructor of the vector's allocator throws.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_ivectorstream(BOOST_RV_REF(basic_ivectorstream) other)
+   #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      :  base_t(boost::move(static_cast<base_t&>(other)))
+      ,  vectorbuf_t(boost::move(static_cast<basic_ivectorstream&>(other).get_buf()))
+   {  base_t::set_rdbuf(&this->get_buf());  }
+   #else
+      :  base_t(0)
+      ,  vectorbuf_t(boost::move(static_cast<basic_ivectorstream&>(other).get_buf()))
+   {
+      this->base_t::rdbuf(&this->get_buf());
+      ipcdetail::ios_move_state(*this, static_cast<basic_ivectorstream&>(other));
+   }
+   #endif
+
+   //!Move assignment. Takes the vector, the mode, the positions, the format
+   //!and the stream state of other. other has an empty vector after the
+   //!call. Throws if the copy constructor of the vector's allocator throws.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_ivectorstream &operator=(BOOST_RV_REF(basic_ivectorstream) other)
+   {
+      basic_ivectorstream &o = other;
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      base_t::operator=(boost::move(static_cast<base_t&>(o)));
+      #else
+      ipcdetail::ios_move_state(*this, o);
+      #endif
+      this->get_buf() = boost::move(o.get_buf());
+      return *this;
+   }
+
+   //!Swaps the vector, the mode, the positions, the format and the stream
+   //!state with other.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!exchanged with copyfmt() and clear().
+   void swap(basic_ivectorstream &other)
+   {
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      base_t::swap(other);
+      #else
+      ipcdetail::ios_swap_state(*this, other);
+      #endif
+      this->get_buf().swap(other.get_buf());
+   }
+
+   //!Swaps the vector, the mode, the positions, the format and the stream
+   //!state of x and y.
+   friend void swap(basic_ivectorstream &x, basic_ivectorstream &y)
+   {  x.swap(y);  }
 
    public:
    //!Returns the address of the stored
@@ -616,6 +760,7 @@ class basic_ovectorstream
 
    vectorbuf_t &       get_buf()      {  return *this;  }
    const vectorbuf_t & get_buf()const {  return *this;  }
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_ovectorstream)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -638,6 +783,61 @@ class basic_ovectorstream
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
       , vectorbuf_t(param, mode | std::ios_base::out)
    {  this->base_t::rdbuf(&get_buf()); }
+
+   //!Move constructor. Takes the vector, the mode, the positions, the
+   //!format and the stream state of other. other has an empty vector after
+   //!the call. Throws if the copy constructor of the vector's allocator throws.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_ovectorstream(BOOST_RV_REF(basic_ovectorstream) other)
+   #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      :  base_t(boost::move(static_cast<base_t&>(other)))
+      ,  vectorbuf_t(boost::move(static_cast<basic_ovectorstream&>(other).get_buf()))
+   {  base_t::set_rdbuf(&this->get_buf());  }
+   #else
+      :  base_t(0)
+      ,  vectorbuf_t(boost::move(static_cast<basic_ovectorstream&>(other).get_buf()))
+   {
+      this->base_t::rdbuf(&this->get_buf());
+      ipcdetail::ios_move_state(*this, static_cast<basic_ovectorstream&>(other));
+   }
+   #endif
+
+   //!Move assignment. Takes the vector, the mode, the positions, the format
+   //!and the stream state of other. other has an empty vector after the
+   //!call. Throws if the copy constructor of the vector's allocator throws.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_ovectorstream &operator=(BOOST_RV_REF(basic_ovectorstream) other)
+   {
+      basic_ovectorstream &o = other;
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      base_t::operator=(boost::move(static_cast<base_t&>(o)));
+      #else
+      ipcdetail::ios_move_state(*this, o);
+      #endif
+      this->get_buf() = boost::move(o.get_buf());
+      return *this;
+   }
+
+   //!Swaps the vector, the mode, the positions, the format and the stream
+   //!state with other.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!exchanged with copyfmt() and clear().
+   void swap(basic_ovectorstream &other)
+   {
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      base_t::swap(other);
+      #else
+      ipcdetail::ios_swap_state(*this, other);
+      #endif
+      this->get_buf().swap(other.get_buf());
+   }
+
+   //!Swaps the vector, the mode, the positions, the format and the stream
+   //!state of x and y.
+   friend void swap(basic_ovectorstream &x, basic_ovectorstream &y)
+   {  x.swap(y);  }
 
    public:
    //!Returns the address of the stored
@@ -693,6 +893,7 @@ class basic_vectorstream
 
    vectorbuf_t &       get_buf()      {  return *this;  }
    const vectorbuf_t & get_buf() const{  return *this;  }
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_vectorstream)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -716,6 +917,61 @@ class basic_vectorstream
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
       , vectorbuf_t(param, mode)
    {  this->base_t::rdbuf(&get_buf()); }
+
+   //!Move constructor. Takes the vector, the mode, the positions, the
+   //!format and the stream state of other. other has an empty vector after
+   //!the call. Throws if the copy constructor of the vector's allocator throws.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_vectorstream(BOOST_RV_REF(basic_vectorstream) other)
+   #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      :  base_t(boost::move(static_cast<base_t&>(other)))
+      ,  vectorbuf_t(boost::move(static_cast<basic_vectorstream&>(other).get_buf()))
+   {  base_t::set_rdbuf(&this->get_buf());  }
+   #else
+      :  base_t(0)
+      ,  vectorbuf_t(boost::move(static_cast<basic_vectorstream&>(other).get_buf()))
+   {
+      this->base_t::rdbuf(&this->get_buf());
+      ipcdetail::ios_move_state(*this, static_cast<basic_vectorstream&>(other));
+   }
+   #endif
+
+   //!Move assignment. Takes the vector, the mode, the positions, the format
+   //!and the stream state of other. other has an empty vector after the
+   //!call. Throws if the copy constructor of the vector's allocator throws.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_vectorstream &operator=(BOOST_RV_REF(basic_vectorstream) other)
+   {
+      basic_vectorstream &o = other;
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      base_t::operator=(boost::move(static_cast<base_t&>(o)));
+      #else
+      ipcdetail::ios_move_state(*this, o);
+      #endif
+      this->get_buf() = boost::move(o.get_buf());
+      return *this;
+   }
+
+   //!Swaps the vector, the mode, the positions, the format and the stream
+   //!state with other.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!exchanged with copyfmt() and clear().
+   void swap(basic_vectorstream &other)
+   {
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      base_t::swap(other);
+      #else
+      ipcdetail::ios_swap_state(*this, other);
+      #endif
+      this->get_buf().swap(other.get_buf());
+   }
+
+   //!Swaps the vector, the mode, the positions, the format and the stream
+   //!state of x and y.
+   friend void swap(basic_vectorstream &x, basic_vectorstream &y)
+   {  x.swap(y);  }
 
    public:
    //!Returns the address of the stored stream buffer.

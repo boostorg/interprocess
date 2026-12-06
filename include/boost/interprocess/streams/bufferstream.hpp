@@ -46,16 +46,19 @@
 #include <boost/interprocess/detail/config_begin.hpp>
 #include <boost/interprocess/detail/workaround.hpp>
 
-#include <iosfwd>
-#include <ios>
 #include <istream>
 #include <ostream>
-#include <string>    // char traits
 #include <climits>   // INT_MAX
 #include <cstddef>   // ptrdiff_t
-#include <boost/assert.hpp>
 #include <boost/interprocess/interprocess_fwd.hpp>
 #include <boost/interprocess/detail/type_traits.hpp>
+#include <boost/interprocess/detail/stream_move.hpp>
+#if !defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+#include <locale>    // std::locale in swap()
+#endif
+#include <boost/move/utility_core.hpp>
+#include <boost/move/adl_move_swap.hpp>
+#include <boost/intrusive/detail/minimal_pair_header.hpp>   //std::pair
 
 namespace boost {  namespace interprocess {
 
@@ -81,8 +84,7 @@ class basic_bufferbuf
       , "CharTraits::char_type must be the character type of the buffer");
 
    //Non-copyable: a copy would use the same buffer (like std::basic_spanbuf)
-   basic_bufferbuf(const basic_bufferbuf&);
-   basic_bufferbuf & operator =(const basic_bufferbuf&);
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_bufferbuf)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -100,6 +102,58 @@ class basic_bufferbuf
                               = std::ios_base::in | std::ios_base::out)
       :  basic_streambuf_t(), m_mode(mode), m_buffer(buf), m_length(length)
       {  this->set_pointers();   }
+
+   //!Move constructor. Takes the buffer, the mode, the positions and the
+   //!locale of other. other has no buffer after the call. Does not throw.
+   basic_bufferbuf(BOOST_RV_REF(basic_bufferbuf) other)
+      :  basic_streambuf_t(), m_mode(static_cast<basic_bufferbuf&>(other).m_mode)
+      ,  m_buffer(0), m_length(0)
+   {  this->set_pointers();   this->swap(other);  }
+
+   //!Move assignment. Takes the buffer, the mode, the positions and the
+   //!locale of other. other has no buffer after the call. Does not throw.
+   basic_bufferbuf &operator=(BOOST_RV_REF(basic_bufferbuf) other)
+   {
+      basic_bufferbuf tmp(boost::move(other));
+      this->swap(tmp);
+      return *this;
+   }
+
+   //!Swaps the buffer, the mode, the positions and the locale with other.
+   //!Does not throw.
+   void swap(basic_bufferbuf &other)
+   {
+      if(this == &other)
+         return;
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      //Exchanges the get and put pointers and the locale
+      basic_streambuf_t::swap(other);
+      #else
+      CharT *const g_beg = this->eback(), *const g_cur = this->gptr(), *const g_end = this->egptr();
+      CharT *const p_beg = this->pbase(), *const p_end = this->epptr();
+      const off_type p_off = off_type(this->pptr() - this->pbase());
+      const std::locale loc(this->getloc());
+
+      this->setg(other.eback(), other.gptr(), other.egptr());
+      this->setp(other.pbase(), other.epptr());
+      this->pbump(off_type(other.pptr() - other.pbase()));
+      this->pubimbue(other.getloc());
+
+      other.setg(g_beg, g_cur, g_end);
+      other.setp(p_beg, p_end);
+      other.pbump(p_off);
+      other.pubimbue(loc);
+      #endif
+
+      boost::adl_move_swap(m_mode,   other.m_mode);
+      boost::adl_move_swap(m_buffer, other.m_buffer);
+      boost::adl_move_swap(m_length, other.m_length);
+   }
+
+   //!Swaps the buffer, the mode, the positions and the locale of x and y.
+   //!Does not throw.
+   friend void swap(basic_bufferbuf &x, basic_bufferbuf &y)
+   {  x.swap(y);  }
 
    virtual ~basic_bufferbuf() BOOST_OVERRIDE {}
 
@@ -313,6 +367,7 @@ class basic_ibufferstream :
    typedef std::basic_istream<char_type, CharTraits>  basic_istream_t;
    bufferbuf_t &       get_buf()      {  return *this;  }
    const bufferbuf_t & get_buf() const{  return *this;  }
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_ibufferstream)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -340,6 +395,56 @@ class basic_ibufferstream :
         bufferbuf_t(const_cast<CharT*>(buf), length, (mode & ~std::ios_base::out) | std::ios_base::in)
       , basic_istream_t(this)
       {}
+
+   //!Move constructor. Takes the buffer, the mode, the positions, the format
+   //!and the stream state of other. other has no buffer after the call.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_ibufferstream(BOOST_RV_REF(basic_ibufferstream) other)
+   #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      :  bufferbuf_t(boost::move(static_cast<basic_ibufferstream&>(other).get_buf()))
+      ,  basic_istream_t(boost::move(static_cast<basic_istream_t&>(other)))
+   {  basic_istream_t::set_rdbuf(&this->get_buf());  }
+   #else
+      :  bufferbuf_t(boost::move(static_cast<basic_ibufferstream&>(other).get_buf()))
+      ,  basic_istream_t(this)
+   {  ipcdetail::ios_move_state(*this, static_cast<basic_ibufferstream&>(other));  }
+   #endif
+
+   //!Move assignment. Takes the buffer, the mode, the positions, the format
+   //!and the stream state of other. other has no buffer after the call.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_ibufferstream &operator=(BOOST_RV_REF(basic_ibufferstream) other)
+   {
+      basic_ibufferstream &o = other;
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      basic_istream_t::operator=(boost::move(static_cast<basic_istream_t&>(o)));
+      #else
+      ipcdetail::ios_move_state(*this, o);
+      #endif
+      this->get_buf() = boost::move(o.get_buf());
+      return *this;
+   }
+
+   //!Swaps the buffer, the mode, the positions, the format and the stream
+   //!state with other.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!exchanged with copyfmt() and clear().
+   void swap(basic_ibufferstream &other)
+   {
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      basic_istream_t::swap(other);
+      #else
+      ipcdetail::ios_swap_state(*this, other);
+      #endif
+      this->get_buf().swap(other.get_buf());
+   }
+
+   //!Swaps the buffer, the mode, the positions, the format and the stream
+   //!state of x and y.
+   friend void swap(basic_ibufferstream &x, basic_ibufferstream &y)
+   {  x.swap(y);  }
 
    ~basic_ibufferstream(){}
 
@@ -390,6 +495,7 @@ class basic_obufferstream :
    typedef std::basic_ostream<char_type, CharTraits>  basic_ostream_t;
    bufferbuf_t &       get_buf()      {  return *this;  }
    const bufferbuf_t & get_buf() const{  return *this;  }
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_obufferstream)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -417,6 +523,56 @@ class basic_obufferstream :
          bufferbuf_t(buf, length, mode | std::ios_base::out)
       ,  basic_ostream_t(this)
       {}
+
+   //!Move constructor. Takes the buffer, the mode, the positions, the format
+   //!and the stream state of other. other has no buffer after the call.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_obufferstream(BOOST_RV_REF(basic_obufferstream) other)
+   #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      :  bufferbuf_t(boost::move(static_cast<basic_obufferstream&>(other).get_buf()))
+      ,  basic_ostream_t(boost::move(static_cast<basic_ostream_t&>(other)))
+   {  basic_ostream_t::set_rdbuf(&this->get_buf());  }
+   #else
+      :  bufferbuf_t(boost::move(static_cast<basic_obufferstream&>(other).get_buf()))
+      ,  basic_ostream_t(this)
+   {  ipcdetail::ios_move_state(*this, static_cast<basic_obufferstream&>(other));  }
+   #endif
+
+   //!Move assignment. Takes the buffer, the mode, the positions, the format
+   //!and the stream state of other. other has no buffer after the call.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_obufferstream &operator=(BOOST_RV_REF(basic_obufferstream) other)
+   {
+      basic_obufferstream &o = other;
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      basic_ostream_t::operator=(boost::move(static_cast<basic_ostream_t&>(o)));
+      #else
+      ipcdetail::ios_move_state(*this, o);
+      #endif
+      this->get_buf() = boost::move(o.get_buf());
+      return *this;
+   }
+
+   //!Swaps the buffer, the mode, the positions, the format and the stream
+   //!state with other.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!exchanged with copyfmt() and clear().
+   void swap(basic_obufferstream &other)
+   {
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      basic_ostream_t::swap(other);
+      #else
+      ipcdetail::ios_swap_state(*this, other);
+      #endif
+      this->get_buf().swap(other.get_buf());
+   }
+
+   //!Swaps the buffer, the mode, the positions, the format and the stream
+   //!state of x and y.
+   friend void swap(basic_obufferstream &x, basic_obufferstream &y)
+   {  x.swap(y);  }
 
    ~basic_obufferstream(){}
 
@@ -470,6 +626,7 @@ class basic_bufferstream :
    typedef std::basic_iostream<char_type, CharTraits> basic_iostream_t;
    bufferbuf_t &       get_buf()      {  return *this;  }
    const bufferbuf_t & get_buf() const{  return *this;  }
+   BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_bufferstream)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -499,6 +656,56 @@ class basic_bufferstream :
          bufferbuf_t(buf, length, mode)
       ,  basic_iostream_t(this)
       {}
+
+   //!Move constructor. Takes the buffer, the mode, the positions, the format
+   //!and the stream state of other. other has no buffer after the call.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_bufferstream(BOOST_RV_REF(basic_bufferstream) other)
+   #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      :  bufferbuf_t(boost::move(static_cast<basic_bufferstream&>(other).get_buf()))
+      ,  basic_iostream_t(boost::move(static_cast<basic_iostream_t&>(other)))
+   {  basic_iostream_t::set_rdbuf(&this->get_buf());  }
+   #else
+      :  bufferbuf_t(boost::move(static_cast<basic_bufferstream&>(other).get_buf()))
+      ,  basic_iostream_t(this)
+   {  ipcdetail::ios_move_state(*this, static_cast<basic_bufferstream&>(other));  }
+   #endif
+
+   //!Move assignment. Takes the buffer, the mode, the positions, the format
+   //!and the stream state of other. other has no buffer after the call.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!copied with copyfmt() and clear().
+   basic_bufferstream &operator=(BOOST_RV_REF(basic_bufferstream) other)
+   {
+      basic_bufferstream &o = other;
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      basic_iostream_t::operator=(boost::move(static_cast<basic_iostream_t&>(o)));
+      #else
+      ipcdetail::ios_move_state(*this, o);
+      #endif
+      this->get_buf() = boost::move(o.get_buf());
+      return *this;
+   }
+
+   //!Swaps the buffer, the mode, the positions, the format and the stream
+   //!state with other.
+   //!Note: without C++11 standard streams, the format and the state are
+   //!exchanged with copyfmt() and clear().
+   void swap(basic_bufferstream &other)
+   {
+      #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+      basic_iostream_t::swap(other);
+      #else
+      ipcdetail::ios_swap_state(*this, other);
+      #endif
+      this->get_buf().swap(other.get_buf());
+   }
+
+   //!Swaps the buffer, the mode, the positions, the format and the stream
+   //!state of x and y.
+   friend void swap(basic_bufferstream &x, basic_bufferstream &y)
+   {  x.swap(y);  }
 
    ~basic_bufferstream(){}
 

@@ -9,6 +9,8 @@
 //////////////////////////////////////////////////////////////////////////////
 
 #include <boost/interprocess/streams/bufferstream.hpp>
+#include <boost/move/utility_core.hpp>
+#include <boost/move/adl_move_swap.hpp>
 #include <sstream>
 #include <cstring>
 
@@ -132,8 +134,90 @@ static int bufferstream_test()
    return 0;
 }
 
+//Move and swap keep the buffer, the positions, the format and the state.
+//The moved-from stream has no buffer.
+static int bufferstream_move_test()
+{
+   char buf1[] = "12 34 56";
+   char buf2[] = "abcdef";
+   {  //Move constructor and move assignment
+      bufferstream a(buf1, 8);
+      int i = 0;
+      a >> i;
+      a.precision(3);
+      a.setf(std::ios_base::hex, std::ios_base::basefield);
+      bufferstream b(boost::move(a));
+      if(b.buffer().first != buf1 || b.tellg() != std::streampos(2) ||
+         b.precision() != 3 || (b.flags() & std::ios_base::hex) == 0 ||
+         a.buffer().first != 0 || a.buffer().second != 0){
+         return 1;
+      }
+      //basic_ios must use the stream buffer of b
+      if(static_cast<std::iostream&>(b).rdbuf() != b.rdbuf()){
+         return 1;
+      }
+      b.setf(std::ios_base::dec, std::ios_base::basefield);
+      b >> i;
+      if(i != 34){
+         return 1;
+      }
+      b >> i >> i;
+      if(!b.fail()){
+         return 1;
+      }
+      a = boost::move(b);
+      if(a.buffer().first != buf1 || !a.fail() || b.buffer().first != 0 ||
+         static_cast<std::iostream&>(a).rdbuf() != a.rdbuf()){
+         return 1;
+      }
+   }
+   {  //Swap
+      obufferstream a(buf2, 6);
+      a << "XY";
+      a.setstate(std::ios_base::eofbit);
+      obufferstream b;
+      b.width(7);
+      boost::adl_move_swap(a, b);
+      if(b.buffer().first != buf2 || b.written_buffer().second != 2 ||
+         !b.eof() || a.width() != 7 || a.buffer().first != 0 || !a.good()){
+         return 1;
+      }
+      b.clear();
+      b << "Z";
+      if(std::memcmp(buf2, "XYZdef", 6) != 0){
+         return 1;
+      }
+      a.swap(b);
+      if(a.written_buffer().second != 3 || b.width() != 7){
+         return 1;
+      }
+   }
+   {  //Input stream and stream buffer
+      ibufferstream a(buf1, 8);
+      ibufferstream b(boost::move(a));
+      int i = 0;
+      b >> i;
+      if(i != 12 || a.buffer().first != 0){
+         return 1;
+      }
+      bufferbuf x(buf2, 6);
+      bufferbuf y(boost::move(x));
+      if(y.sgetc() != 'X' || x.buffer().first != 0){
+         return 1;
+      }
+      boost::adl_move_swap(x, y);
+      if(x.sgetc() != 'X' || y.buffer().first != 0){
+         return 1;
+      }
+   }
+   return 0;
+}
+
 int main ()
 {
+   if(bufferstream_move_test()){
+      return 1;
+   }
    if(bufferstream_test()){
       return 1;
    }
