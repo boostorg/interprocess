@@ -730,7 +730,9 @@ jobs:
             #Common UBSAN / ASAN / TSAN options
             if [ -n "${{matrix.asan}}" ] || [ -n "${{matrix.ubsan}}" ] || [ -n "${{matrix.tsan}}" ]
             then
-                B2_ARGS+=("debug-symbols=on" "visibility=global")
+                #-g1 (line tables only) after -g: stack traces keep file and line, and the compiler
+                #needs 1/3 of the memory (GCC ASAN needs >3 GB with -g for the flat_map tests)
+                B2_ARGS+=("debug-symbols=on" "visibility=global" "cxxflags=-g1")
             else
                 #Only one debug-symbols value: b2 builds every value it receives
                 B2_ARGS+=("debug-symbols=off")
@@ -1292,7 +1294,9 @@ jobs:
             #Common UBSAN / ASAN / TSAN options
             if [ -n "${{matrix.asan}}" ] || [ -n "${{matrix.ubsan}}" ] || [ -n "${{matrix.tsan}}" ]
             then
-                B2_ARGS+=("debug-symbols=on" "visibility=global")
+                #-g1 (line tables only) after -g: stack traces keep file and line, and the compiler
+                #needs 1/3 of the memory (GCC ASAN needs >3 GB with -g for the flat_map tests)
+                B2_ARGS+=("debug-symbols=on" "visibility=global" "cxxflags=-g1")
             else
                 #Only one debug-symbols value: b2 builds every value it receives
                 B2_ARGS+=("debug-symbols=off")
@@ -1493,7 +1497,9 @@ jobs:
             #Common UBSAN / ASAN / TSAN options
             if [ -n "${{matrix.asan}}" ] || [ -n "${{matrix.ubsan}}" ] || [ -n "${{matrix.tsan}}" ]
             then
-                B2_ARGS+=("debug-symbols=on" "visibility=global")
+                #-g1 (line tables only) after -g: stack traces keep file and line, and the compiler
+                #needs 1/3 of the memory (GCC ASAN needs >3 GB with -g for the flat_map tests)
+                B2_ARGS+=("debug-symbols=on" "visibility=global" "cxxflags=-g1")
             else
                 #Only one debug-symbols value: b2 builds every value it receives
                 B2_ARGS+=("debug-symbols=off")
