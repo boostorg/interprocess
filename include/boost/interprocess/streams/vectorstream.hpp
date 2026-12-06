@@ -53,12 +53,14 @@
 #include <cstddef>   // ptrdiff_t
 #include <boost/interprocess/interprocess_fwd.hpp>
 #include <boost/interprocess/detail/type_traits.hpp>
+#include <boost/interprocess/detail/mpl.hpp>
 #include <boost/interprocess/detail/stream_move.hpp>
 #if !defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
 #include <locale>    // std::locale in swap()
 #endif
 #include <boost/move/utility_core.hpp>
 #include <boost/move/adl_move_swap.hpp>
+#include <boost/move/detail/type_traits.hpp>   //is_enum
 #include <boost/intrusive/detail/minimal_pair_header.hpp>   //std::pair
 #include <boost/container/container_fwd.hpp>
 #include <boost/assert.hpp>
@@ -117,6 +119,15 @@ struct vectorbuf_resize< std::basic_string<C, Tr, A> >
 };
 
 #endif   //#if defined(__cpp_lib_string_resize_and_overwrite)
+
+//Removes the VectorParameter constructors for enumerations. In some standard
+//libraries (for example MSVC 2015 and older) the openmode constants have an
+//enumeration type and openmode is int: the constructor template is then a
+//better match for std::ios_base::out than the constructor with openmode.
+template<class T>
+struct vectorbuf_param
+   : enable_if_c< !::boost::move_detail::is_enum<T>::value >
+{};
 
 #if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 
@@ -193,7 +204,8 @@ class basic_vectorbuf
    template<class VectorParameter>
    explicit basic_vectorbuf(const VectorParameter &param,
                             std::ios_base::openmode mode
-                                 = std::ios_base::in | std::ios_base::out)
+                                 = std::ios_base::in | std::ios_base::out
+                            BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
       :  base_t(), m_mode(mode), m_vect(param)
    {  this->initialize_pointers();   }
 
@@ -752,7 +764,8 @@ class basic_ivectorstream
    //!throws.
    template<class VectorParameter>
    basic_ivectorstream(const VectorParameter &param,
-                       std::ios_base::openmode mode = std::ios_base::in)
+                       std::ios_base::openmode mode = std::ios_base::in
+                       BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
       : base_t(0) //Initializes first the base class to safely init the virtual basic_ios base
                   //(via basic_ios::init() call in base_t's constructor) without the risk of a
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
@@ -934,7 +947,8 @@ class basic_ovectorstream
    //!throws.
    template<class VectorParameter>
    basic_ovectorstream(const VectorParameter &param,
-                        std::ios_base::openmode mode = std::ios_base::out)
+                        std::ios_base::openmode mode = std::ios_base::out
+                        BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
       : base_t(0) //Initializes first the base class to safely init the virtual basic_ios base
                   //(via basic_ios::init() call in base_t's constructor) without the risk of a
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
@@ -1119,7 +1133,8 @@ class basic_vectorstream
    //!throws.
    template<class VectorParameter>
    basic_vectorstream(const VectorParameter &param, std::ios_base::openmode mode
-                      = std::ios_base::in | std::ios_base::out)
+                      = std::ios_base::in | std::ios_base::out
+                      BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
       : base_t(0) //Initializes first the base class to safely init the virtual basic_ios base
                   //(via basic_ios::init() call in base_t's constructor) without the risk of a
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
