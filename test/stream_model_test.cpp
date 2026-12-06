@@ -67,7 +67,7 @@ enum operation
    //basic_vectorstream only
 ,  op_content, op_reserve, op_swap
    //basic_bufferstream only
-,  op_buffer
+,  op_buffer, op_written_buffer
 ,  op_count
 };
 
@@ -75,7 +75,7 @@ const char *const op_names[op_count] =
 {  "write", "put", "read", "get", "peek", "putback", "unget"
 ,  "seekg", "seekp", "tell", "clear_state"
 ,  "content", "reserve", "swap"
-,  "buffer"
+,  "buffer", "written_buffer"
 };
 
 const unsigned MaxWrite = 40;
@@ -404,7 +404,7 @@ class buffer_model_test
       static const operation ops[] =
       {  op_write, op_put, op_read, op_get, op_peek, op_putback, op_unget
       ,  op_seekg, op_seekp, op_tell, op_clear_state
-      ,  op_buffer
+      ,  op_buffer, op_written_buffer
       };
 
       //Random size and content, equal in both buffers
@@ -474,6 +474,12 @@ class buffer_model_test
                return false;
             }
             return bs.buffer().first == m_buf && bs.buffer().second == m_size;
+         }
+         case op_written_buffer:{
+            //Same offset and size as std::spanbuf::span()
+            const std::pair<char*, std::size_t> w = bs.written_buffer();
+            const std::span<char> s = model.span();
+            return w.first - m_buf == s.data() - m_model_buf && w.second == s.size();
          }
          default:
             return this->apply_common(op, bs, model);

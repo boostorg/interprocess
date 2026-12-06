@@ -109,6 +109,18 @@ class basic_bufferbuf
    std::pair<CharT *, std::size_t> buffer() const
       { return std::pair<CharT *, std::size_t>(m_buffer, m_length); }
 
+   //!Returns the pointer and size of the written part of the buffer: in
+   //!std::ios_base::out mode, from the start of the buffer to the current
+   //!write position. Otherwise, the whole buffer. Like
+   //!std::basic_spanbuf::span(). Does not throw.
+   std::pair<CharT *, std::size_t> written_buffer() const
+   {
+      if(m_mode & std::ios_base::out)
+         return std::pair<CharT *, std::size_t>
+            (this->pbase(), std::size_t(this->pptr() - this->pbase()));
+      return this->buffer();
+   }
+
    //!Sets the underlying buffer to a new value. The read position goes to
    //!the start of the buffer. The write position goes to the start of the
    //!buffer, or to the end of the buffer in std::ios_base::ate mode.
@@ -342,6 +354,12 @@ class basic_ibufferstream :
    std::pair<const CharT *, std::size_t> buffer() const
       { return get_buf().buffer(); }
 
+   //!Returns the pointer and size of the whole buffer, as the stream is not
+   //!in std::ios_base::out mode. Like std::basic_ispanstream::span().
+   //!Does not throw.
+   std::pair<const CharT *, std::size_t> written_buffer() const
+      { return get_buf().written_buffer(); }
+
    //!Sets the underlying buffer to a new value. The read position goes to
    //!the start of the buffer. Does not throw.
    void buffer(const CharT *buf, std::size_t length)
@@ -412,6 +430,13 @@ class basic_obufferstream :
    //!Does not throw.
    std::pair<CharT *, std::size_t> buffer() const
       { return get_buf().buffer(); }
+
+   //!Returns the pointer and size of the written part of the buffer: in
+   //!std::ios_base::out mode, from the start of the buffer to the current
+   //!write position. Otherwise, the whole buffer. Like
+   //!std::basic_spanstream::span(). Does not throw.
+   std::pair<CharT *, std::size_t> written_buffer() const
+      { return get_buf().written_buffer(); }
 
    //!Sets the underlying buffer to a new value. The write position goes to
    //!the start of the buffer, or to the end of the buffer in
@@ -487,6 +512,13 @@ class basic_bufferstream :
    //!Does not throw.
    std::pair<CharT *, std::size_t> buffer() const
       { return get_buf().buffer(); }
+
+   //!Returns the pointer and size of the written part of the buffer: in
+   //!std::ios_base::out mode, from the start of the buffer to the current
+   //!write position. Otherwise, the whole buffer. Like
+   //!std::basic_spanstream::span(). Does not throw.
+   std::pair<CharT *, std::size_t> written_buffer() const
+      { return get_buf().written_buffer(); }
 
    //!Sets the underlying buffer to a new value. The read position goes to
    //!the start of the buffer. The write position goes to the start of the

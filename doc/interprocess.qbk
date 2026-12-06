@@ -5561,6 +5561,12 @@ protection against buffer overflows. This is the interface:
       //!Does not throw.
       std::pair<CharT *, std::size_t> buffer() const;
 
+      //!Returns the pointer and size of the written part of the buffer:
+      //!in std::ios_base::out mode, from the start of the buffer to the
+      //!current write position. Otherwise, the whole buffer.
+      //!Does not throw.
+      std::pair<CharT *, std::size_t> written_buffer() const;
+
       //!Sets the underlying buffer to a new value. Resets
       //!stream position. Does not throw.
       void buffer(CharT *buffer, std::size_t length);
