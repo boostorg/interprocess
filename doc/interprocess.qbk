@@ -7025,6 +7025,24 @@ thank them:
 
 [section:release_notes_boost_1_94_00 Boost 1.94 Release]
 
+* [*Breaking change]: `vector()` of `basic_vectorbuf` and of the vectorstream classes returns a copy
+  of the written characters, not a const reference to the internal mutable vector. This follows the
+  standard practice: `std::basic_stringbuf::str()` and `std::basic_stringstream::str()` also return
+  a copy. It also makes `vector()` thread-safe. Use `written_buffer()` to read the characters without
+  a copy, `extract_vector()` to take the vector, or `swap_vector()` to exchange it.
+
+* Improvements in `bufferstream` and `vectorstream`:
+   * The new `vector()` functions work like `str()` of the standard string streams.
+   * New `extract_vector()` function moves the vector out of the stream without a copy
+     of the characters.
+   * New `written_buffer()` function in `basic_bufferbuf`, `basic_vectorbuf` and their streams
+     returns the pointer and the size of the written characters, like `std::basic_stringbuf::view()`.
+   * `basic_bufferbuf` and the bufferstream classes are movable and swappable but not copyable.
+   * `basic_bufferbuf::setbuf()` is implemented.
+   * `clear(std::ios_base::iostate)` is added to the vectorstream classes.
+   * `getloc()`, `imbue()`, `sync()` and `clear()` of the stream classes are not ambiguous.
+   * Several bugs where fixed in basic_bufferbuf, basic_vectorbuf, and their streams.
+
 * Fixed bugs:
    * [@https://github.com/boostorg/interprocess/pull/286   GitHub #286 (['"Zero the OVERLAPPED passed to LockFileEx in windows_named_sync"])].
 
