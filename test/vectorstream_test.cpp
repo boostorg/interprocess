@@ -421,6 +421,145 @@ static int vectorstream_names_test()
    return 0;
 }
 
+template<class Pair>
+static bool pair_equals(const Pair &p, const char *s)
+{
+   const std::size_t len = std::strlen(s);
+   return p.second == len && (len == 0 || std::memcmp(p.first, s, len) == 0);
+}
+
+//written_buffer() returns the written characters, like
+//std::basic_stringbuf::view(), and does not change the vector
+template<class Vector>
+static int vectorstream_written_buffer_test()
+{
+   {  //Empty stream
+      basic_ovectorstream<Vector> os;
+      if(os.written_buffer().second != 0){
+         return 1;
+      }
+   }
+   {  //Output: the end is the high water mark, not the write position
+      basic_ovectorstream<Vector> os;
+      os << "abcdef";
+      if(!pair_equals(os.written_buffer(), "abcdef")){
+         return 1;
+      }
+      os.seekp(2);
+      if(!pair_equals(os.written_buffer(), "abcdef")){
+         return 1;
+      }
+      os << "X";
+      if(!pair_equals(os.written_buffer(), "abXdef") ||
+         !vector_equals(os.vector(), "abXdef")){
+         return 1;
+      }
+   }
+   {  //Input and output with initial content: the initial size is written
+      basic_vectorstream<Vector> ios(make_vector<Vector>("hello"));
+      ios << "HE";
+      if(!pair_equals(ios.written_buffer(), "HEllo")){
+         return 1;
+      }
+   }
+   {  //Input only: the whole vector
+      basic_ivectorstream<Vector> is(make_vector<Vector>("xyz"));
+      char c;
+      is >> c;
+      if(!pair_equals(is.written_buffer(), "xyz")){
+         return 1;
+      }
+   }
+   return 0;
+}
+
+//vector() returns a copy, vector(v) sets the content and, with rvalue
+//reference qualifiers, std::move(stream).vector() moves the vector out, like
+//str(), str(s) and std::move(stream).str() of std::basic_stringstream.
+template<class Vector>
+static int vectorstream_vector_test()
+{
+   {  //Copy: later writes do not change it
+      basic_ovectorstream<Vector> os;
+      os << "abc";
+      const Vector v(os.vector());
+      os << "d";
+      const basic_ovectorstream<Vector> &cos = os;
+      if(!vector_equals(v, "abc") || !vector_equals(cos.vector(), "abcd")){
+         return 1;
+      }
+   }
+   {  //Set a copy: the write position goes to the start...
+      const Vector src(make_vector<Vector>("hello"));
+      basic_ovectorstream<Vector> os;
+      os << "previous content";
+      os.vector(src);
+      os << "J";
+      if(!vector_equals(src, "hello") || !vector_equals(os.vector(), "Jello")){
+         return 1;
+      }
+      //...or to the end in ate mode
+      basic_ovectorstream<Vector> ate_os(std::ios_base::out | std::ios_base::ate);
+      ate_os.vector(src);
+      ate_os << "!";
+      if(!vector_equals(ate_os.vector(), "hello!")){
+         return 1;
+      }
+   }
+   {  //Set moving the vector, then read it
+      Vector src(make_vector<Vector>("12 34"));
+      basic_ivectorstream<Vector> is;
+      is.vector(boost::move(src));
+      int i = 0, j = 0;
+      is >> i >> j;
+      if(i != 12 || j != 34 || !vector_equals(is.vector(), "12 34")){
+         return 1;
+      }
+   }
+   {  //Extract: the stream is empty after it. A long content, so that the
+      //characters are not in a small buffer of the vector object
+      basic_vectorstream<Vector> s;
+      s << "extracted content that is not short";
+      const char *const data = s.written_buffer().first;
+      const Vector v(s.extract_vector());
+      if(!vector_equals(v, "extracted content that is not short") ||
+         s.written_buffer().second != 0){
+         return 1;
+      }
+      //The characters are not copied (in C++03 this needs NRVO for
+      //standard containers, which all tested compilers do)
+      if(&v[0] != data){
+         return 1;
+      }
+      s << "y";
+      if(!vector_equals(s.vector(), "y")){
+         return 1;
+      }
+   }
+   #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_NO_CXX11_REF_QUALIFIERS)
+   {  //Move out: the stream is empty and can be used again
+      basic_vectorstream<Vector> s;
+      s << "moved out";
+      const Vector v(boost::move(s).vector());
+      if(!vector_equals(v, "moved out") || s.written_buffer().second != 0){
+         return 1;
+      }
+      s << "x";
+      if(!vector_equals(s.vector(), "x")){
+         return 1;
+      }
+      basic_ivectorstream<Vector> is(make_vector<Vector>("xyz"));
+      char c;
+      is >> c;
+      const Vector w(boost::move(is).vector());
+      if(!vector_equals(w, "xyz") || is.written_buffer().second != 0 || (is >> c)){
+         return 1;
+      }
+   }
+   #endif
+   return 0;
+}
+
 //Move and swap keep the vector, the positions, the format and the state.
 //The moved-from stream has an empty vector. Short contents test strings
 //with small buffer optimization, where the characters move to a new address.
@@ -498,6 +637,30 @@ static int vectorstream_move_test()
 
 int main ()
 {
+   if(vectorstream_vector_test<std::string>()){
+      return 1;
+   }
+   if(vectorstream_vector_test<std::vector<char> >()){
+      return 1;
+   }
+   if(vectorstream_vector_test<my_string>()){
+      return 1;
+   }
+   if(vectorstream_vector_test<my_vector>()){
+      return 1;
+   }
+   if(vectorstream_written_buffer_test<std::string>()){
+      return 1;
+   }
+   if(vectorstream_written_buffer_test<std::vector<char> >()){
+      return 1;
+   }
+   if(vectorstream_written_buffer_test<my_string>()){
+      return 1;
+   }
+   if(vectorstream_written_buffer_test<my_vector>()){
+      return 1;
+   }
    if(vectorstream_names_test<std::string>()){
       return 1;
    }

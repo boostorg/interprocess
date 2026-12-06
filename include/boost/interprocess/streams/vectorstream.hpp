@@ -59,10 +59,16 @@
 #endif
 #include <boost/move/utility_core.hpp>
 #include <boost/move/adl_move_swap.hpp>
+#include <boost/intrusive/detail/minimal_pair_header.hpp>   //std::pair
 #include <boost/container/container_fwd.hpp>
 #include <boost/assert.hpp>
 #if BOOST_CXX_VERSION >= 202002L
 #include <version>
+#endif
+
+//vector() && (move out of the stream) needs rvalue reference qualifiers
+#if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_NO_CXX11_REF_QUALIFIERS)
+#  define BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS
 #endif
 
 namespace boost {  namespace interprocess {
@@ -111,6 +117,38 @@ struct vectorbuf_resize< std::basic_string<C, Tr, A> >
 };
 
 #endif   //#if defined(__cpp_lib_string_resize_and_overwrite)
+
+#if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+
+//C++03: moves the storage of v to the returned vector and leaves v empty.
+//The characters are not copied. Types with Boost.Move emulation are move
+//constructed, other types (standard containers) are swapped with an empty
+//vector.
+template<class CharVector, bool MoveEmulation>
+struct vectorbuf_extract
+{
+   BOOST_MOVE_FORCEINLINE static CharVector extract(CharVector &v)
+   {
+      CharVector ret(boost::move(v));
+      //The state of a moved-from vector is not specified
+      v.clear();
+      return BOOST_MOVE_RET(CharVector, ret);
+   }
+};
+
+template<class CharVector>
+struct vectorbuf_extract<CharVector, false>
+{
+   BOOST_MOVE_FORCEINLINE static CharVector extract(CharVector &v)
+   {
+      //The same allocator: swap exchanges the storage
+      CharVector ret(v.get_allocator());
+      ret.swap(v);
+      return ret;
+   }
+};
+
+#endif   //#if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 
 }  //namespace ipcdetail {
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -233,28 +271,103 @@ class basic_vectorbuf
       this->initialize_pointers();
    }
 
-   //!Returns a const reference to the internal vector.
-   //!Does not throw.
-   const vector_type &vector() const
+   //!Returns a copy of the written characters (see written_buffer()). The
+   //!copy uses a copy of the allocator of the internal vector. Like
+   //!std::basic_stringbuf::str(). Does not change the stream.
+   //!Throws if the allocation of the copy throws.
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   vector_type vector() const &
+   #else
+   vector_type vector() const
+   #endif
    {
-      if (this->m_mode & std::ios_base::out){
-         if (mp_high_water < base_t::pptr()){
-            //Restore the vector's size if necessary
-            mp_high_water = base_t::pptr();
-         }
-         //This shouldn't reallocate
-         typedef typename vector_type::size_type size_type;
-         char_type *old_ptr = base_t::pbase();
-         size_type high_pos = size_type(mp_high_water-old_ptr);
-         if(m_vect.size() > high_pos){
-            m_vect.resize(high_pos);
-            //But we must update end write pointer because vector size is now shorter
-            off_type old_pos = base_t::pptr() - base_t::pbase();
-            const_cast<basic_vectorbuf*>(this)->base_t::setp(old_ptr, old_ptr + high_pos);
-            const_cast<basic_vectorbuf*>(this)->pbump(old_pos);
-         }
+      const std::pair<const char_type*, std::size_t> w = this->written_buffer();
+      return vector_type(w.first, w.first + w.second, m_vect.get_allocator());
+   }
+
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   //!Moves the written characters out of the stream, like
+   //!std::basic_stringbuf::str() &&. Same as extract_vector(). Only with
+   //!rvalue reference qualifiers (C++11).
+   //!Does not throw.
+   vector_type vector() &&
+   {  return this->extract_vector();   }
+   #endif
+
+   //!Moves the written characters out of the stream, in all standard
+   //!versions: the returned vector has the storage of the internal vector,
+   //!and its size is the number of written characters. After the call the
+   //!internal vector is empty and the read and write positions are at its
+   //!start. The characters are not copied.
+   //!Does not throw.
+   vector_type extract_vector()
+   {
+      typedef typename vector_type::size_type size_type;
+      //Remove the free capacity from the size (this does not reallocate)
+      m_vect.resize(size_type(this->written_buffer().second));
+      #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+      vector_type ret(boost::move(m_vect));
+      //The state of a moved-from vector is not specified
+      m_vect.clear();
+      #else
+      vector_type ret(ipcdetail::vectorbuf_extract
+         <vector_type, ::boost::has_move_emulation_enabled<vector_type>::value>::extract(m_vect));
+      #endif
+      this->initialize_pointers();
+      //Not BOOST_MOVE_RET: in C++03 it disables NRVO and copies std containers
+      return ret;
+   }
+
+   //!Sets the content of the stream to a copy of v, like
+   //!std::basic_stringbuf::str(s). The read position goes to the start. The
+   //!write position goes to the start, or to the end in std::ios_base::app
+   //!and std::ios_base::ate modes.
+   //!Throws if the copy assignment of the vector throws.
+   void vector(const vector_type &v)
+   {
+      BOOST_INTERPROCESS_TRY{
+         m_vect = v;
       }
-      return m_vect;
+      BOOST_INTERPROCESS_CATCH(...){
+         this->initialize_pointers();
+         BOOST_INTERPROCESS_RETHROW
+      }
+      BOOST_INTERPROCESS_CATCH_END
+      this->initialize_pointers();
+   }
+
+   //!Sets the content of the stream moving v, like
+   //!std::basic_stringbuf::str(std::move(s)). The positions are set as in
+   //!vector(const vector_type &).
+   //!Throws if the move assignment of the vector throws.
+   void vector(BOOST_RV_REF(vector_type) v)
+   {
+      BOOST_INTERPROCESS_TRY{
+         m_vect = boost::move(v);
+      }
+      BOOST_INTERPROCESS_CATCH(...){
+         this->initialize_pointers();
+         BOOST_INTERPROCESS_RETHROW
+      }
+      BOOST_INTERPROCESS_CATCH_END
+      this->initialize_pointers();
+   }
+
+   //!Returns the pointer and size of the written characters: in
+   //!std::ios_base::out mode, from the start of the vector to the end of the
+   //!written characters (high water mark). Otherwise, the whole vector.
+   //!Like std::basic_stringbuf::view(). Unlike vector(), it does not copy
+   //!the characters. The pointer is valid until the next write, or the
+   //!next call to a function that changes the vector. Does not throw.
+   std::pair<const char_type*, std::size_t> written_buffer() const
+   {
+      typedef std::pair<const char_type*, std::size_t> ret_t;
+      if(m_mode & std::ios_base::out){
+         const char_type *const high =
+            mp_high_water < base_t::pptr() ? base_t::pptr() : mp_high_water;
+         return ret_t(base_t::pbase(), std::size_t(high - base_t::pbase()));
+      }
+      return ret_t(base_t::eback(), std::size_t(base_t::egptr() - base_t::eback()));
    }
 
    //!If the stream is in output mode and size is greater than the capacity of
@@ -713,10 +826,41 @@ class basic_ivectorstream
    void swap_vector(vector_type &vect)
    {  get_buf().swap_vector(vect);   }
 
-   //!Returns a const reference to the internal vector.
-   //!Does not throw.
-   const vector_type &vector() const
+   //!Returns a copy of the written characters. See basic_vectorbuf::vector().
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   vector_type vector() const &
+   #else
+   vector_type vector() const
+   #endif
    {  return get_buf().vector();   }
+
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   //!Moves the written characters out of the stream (C++11).
+   //!Same as extract_vector().
+   vector_type vector() &&
+   {  return boost::move(get_buf()).vector();   }
+   #endif
+
+   //!Moves the written characters out of the stream, in all standard
+   //!versions. See basic_vectorbuf::extract_vector().
+   vector_type extract_vector()
+   {  return get_buf().extract_vector();   }
+
+   //!Sets the content of the stream to a copy of v.
+   //!See basic_vectorbuf::vector(const vector_type &).
+   void vector(const vector_type &v)
+   {  get_buf().vector(v);   }
+
+   //!Sets the content of the stream moving v.
+   //!See basic_vectorbuf::vector(vector_type &&).
+   void vector(BOOST_RV_REF(vector_type) v)
+   {  get_buf().vector(boost::move(v));   }
+
+   //!Returns the pointer and size of the written characters. Unlike vector(),
+   //!it does not change the internal vector. See
+   //!basic_vectorbuf::written_buffer(). Does not throw.
+   std::pair<const char_type*, std::size_t> written_buffer() const
+   {  return get_buf().written_buffer();   }
 
    //!If the stream is in output mode and size is greater than the capacity of
    //!the internal vector, calls reserve() method of the internal vector.
@@ -865,10 +1009,41 @@ class basic_ovectorstream
    void swap_vector(vector_type &vect)
    {  get_buf().swap_vector(vect);   }
 
-   //!Returns a const reference to the internal vector.
-   //!Does not throw.
-   const vector_type &vector() const
+   //!Returns a copy of the written characters. See basic_vectorbuf::vector().
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   vector_type vector() const &
+   #else
+   vector_type vector() const
+   #endif
    {  return get_buf().vector();   }
+
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   //!Moves the written characters out of the stream (C++11).
+   //!Same as extract_vector().
+   vector_type vector() &&
+   {  return boost::move(get_buf()).vector();   }
+   #endif
+
+   //!Moves the written characters out of the stream, in all standard
+   //!versions. See basic_vectorbuf::extract_vector().
+   vector_type extract_vector()
+   {  return get_buf().extract_vector();   }
+
+   //!Sets the content of the stream to a copy of v.
+   //!See basic_vectorbuf::vector(const vector_type &).
+   void vector(const vector_type &v)
+   {  get_buf().vector(v);   }
+
+   //!Sets the content of the stream moving v.
+   //!See basic_vectorbuf::vector(vector_type &&).
+   void vector(BOOST_RV_REF(vector_type) v)
+   {  get_buf().vector(boost::move(v));   }
+
+   //!Returns the pointer and size of the written characters. Unlike vector(),
+   //!it does not change the internal vector. See
+   //!basic_vectorbuf::written_buffer(). Does not throw.
+   std::pair<const char_type*, std::size_t> written_buffer() const
+   {  return get_buf().written_buffer();   }
 
    //!If the stream is in output mode and size is greater than the capacity of
    //!the internal vector, calls reserve() method of the internal vector.
@@ -1018,10 +1193,41 @@ class basic_vectorstream
    void swap_vector(vector_type &vect)
    {  get_buf().swap_vector(vect);   }
 
-   //!Returns a const reference to the internal vector.
-   //!Does not throw.
-   const vector_type &vector() const
+   //!Returns a copy of the written characters. See basic_vectorbuf::vector().
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   vector_type vector() const &
+   #else
+   vector_type vector() const
+   #endif
    {  return get_buf().vector();   }
+
+   #if defined(BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+   //!Moves the written characters out of the stream (C++11).
+   //!Same as extract_vector().
+   vector_type vector() &&
+   {  return boost::move(get_buf()).vector();   }
+   #endif
+
+   //!Moves the written characters out of the stream, in all standard
+   //!versions. See basic_vectorbuf::extract_vector().
+   vector_type extract_vector()
+   {  return get_buf().extract_vector();   }
+
+   //!Sets the content of the stream to a copy of v.
+   //!See basic_vectorbuf::vector(const vector_type &).
+   void vector(const vector_type &v)
+   {  get_buf().vector(v);   }
+
+   //!Sets the content of the stream moving v.
+   //!See basic_vectorbuf::vector(vector_type &&).
+   void vector(BOOST_RV_REF(vector_type) v)
+   {  get_buf().vector(boost::move(v));   }
+
+   //!Returns the pointer and size of the written characters. Unlike vector(),
+   //!it does not change the internal vector. See
+   //!basic_vectorbuf::written_buffer(). Does not throw.
+   std::pair<const char_type*, std::size_t> written_buffer() const
+   {  return get_buf().written_buffer();   }
 
    //!If the stream is in output mode and size is greater than the capacity of
    //!the internal vector, calls reserve() method of the internal vector.
@@ -1045,6 +1251,8 @@ class basic_vectorstream
 };
 
 }} //namespace boost {  namespace interprocess {
+
+#undef BOOST_INTERPROCESS_VECTORSTREAM_REF_QUALIFIERS
 
 #include <boost/interprocess/detail/config_end.hpp>
 

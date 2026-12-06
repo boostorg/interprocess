@@ -5489,9 +5489,25 @@ basic_vectorstream here:
       //!Does not throw.
       void swap_vector(vector_type &vect);
 
-      //!Returns a const reference to the internal vector.
-      //!Does not throw.
-      const vector_type &vector() const;
+      //!Returns the pointer and size of the written characters,
+      //!like std::basic_stringbuf::view(). Does not throw.
+      std::pair<const char_type *, std::size_t> written_buffer() const;
+
+      //!Returns a copy of the written characters, like
+      //!std::basic_stringbuf::str().
+      vector_type vector() const &;
+
+      //!Moves the written characters out of the stream (C++11),
+      //!like std::basic_stringbuf::str() &&.
+      vector_type vector() &&;
+
+      //!Sets the content of the stream, like std::basic_stringbuf::str(s).
+      void vector(const vector_type &v);
+      void vector(vector_type &&v);
+
+      //!Moves the written characters out of the stream, without a copy.
+      //!Works in all standard versions.
+      vector_type extract_vector();
 
       //!Preallocates memory from the internal vector.
       //!Resets the stream to the first position.
@@ -5506,12 +5522,19 @@ vector interface and it has contiguous storage. *We can't use std::string*, beca
 although some std::string implementation are vector-based, others can have
 optimizations and reference-counted implementations.
 
-The user can obtain a const reference to the internal vector using
-`vector_type vector() const` function and he also can swap the internal vector
-with an external one calling `void swap_vector(vector_type &vect)`.
-The swap function resets the stream position.
-This functions allow efficient methods to obtain the formatted data avoiding
-all allocations and data copies.
+The user can read the written characters with the
+`std::pair<const char_type *, std::size_t> written_buffer() const` function
+and can swap the internal vector with an external one calling
+`void swap_vector(vector_type &vect)`. The swap function resets the stream
+position. These functions allow efficient methods to obtain the formatted
+data avoiding all allocations and data copies.
+
+The `vector()` functions work like `str()` of [*std::basic_stringstream]:
+`vector()` returns a copy of the written characters, `std::move(stream).vector()`
+(C++11) moves the vector out of the stream, and `vector(v)` sets the content
+of the stream. `extract_vector()` moves the vector out of the stream in all
+standard versions (also in C++03) without copying the characters, and
+`swap_vector(v)` gives a vector to the stream without copying the characters.
 
 Let's see an example to see how to use vectorstream:
 

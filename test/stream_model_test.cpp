@@ -68,6 +68,8 @@ enum operation
 ,  op_seekg, op_seekp, op_tell, op_clear_state
    //basic_vectorstream only
 ,  op_content, op_reserve, op_swap
+,  op_set_vector, op_move_set_vector, op_move_out_vector
+,  op_extract_vector
    //basic_bufferstream only
 ,  op_buffer, op_written_buffer
    //Both
@@ -79,6 +81,8 @@ const char *const op_names[op_count] =
 {  "write", "put", "read", "get", "peek", "putback", "unget"
 ,  "seekg", "seekp", "tell", "clear_state"
 ,  "content", "reserve", "swap"
+,  "set_vector", "move_set_vector", "move_out_vector"
+,  "extract_vector"
 ,  "buffer", "written_buffer"
 ,  "move_stream", "swap_stream"
 };
@@ -254,6 +258,8 @@ class vector_model_test
       {  op_write, op_put, op_read, op_get, op_peek, op_putback, op_unget
       ,  op_seekg, op_seekp, op_tell, op_clear_state
       ,  op_content, op_reserve, op_swap
+      ,  op_set_vector, op_move_set_vector, op_move_out_vector
+      ,  op_extract_vector
       ,  op_move_stream, op_swap_stream
       };
 
@@ -277,10 +283,15 @@ class vector_model_test
 
    private:
 
-   //vector() changes the size of the internal vector, so the content is
-   //compared only in op_content and at the end
-   bool equal_content(stream_t &, std::stringstream &)
-   {  return true;  }
+   //written_buffer() does not change the stream, so the content is compared
+   //after each operation. vector() is compared in op_content and at the end.
+   bool equal_content(stream_t &vs, std::stringstream &model)
+   {
+      const std::pair<const char*, std::size_t> w = vs.written_buffer();
+      const std::string s(model.str());
+      return w.second == s.size() &&
+             (s.empty() || std::memcmp(w.first, s.data(), s.size()) == 0);
+   }
 
    bool apply(operation op, stream_t &vs, std::stringstream &model)
    {
@@ -383,6 +394,46 @@ class vector_model_test
          }
          case op_content:{
             return equal_vector(vs.vector(), model.str());
+         }
+         case op_extract_vector:{
+            //Like std::move(model).str(): written characters, then an empty
+            //stream with the positions at the start, as after str("")
+            const Vector v(vs.extract_vector());
+            const std::string s(model.str());
+            model.str(std::string());
+            return equal_vector(v, s);
+         }
+         case op_set_vector:
+         case op_move_set_vector:{
+            //Like str(s): new content, positions at the start (or at the
+            //end for writes in app/ate modes)
+            std::string s;
+            const unsigned len = this->m_gen.next(20u);
+            for(unsigned i = 0; i != len; ++i){
+               s.push_back(char('a' + this->m_gen.next(26u)));
+            }
+            Vector v(to_vector<Vector>(s));
+            if(op == op_set_vector){
+               vs.vector(v);
+               if(!equal_vector(v, s)){
+                  return false;
+               }
+            }
+            else{
+               vs.vector(boost::move(v));
+            }
+            model.str(s);
+            return true;
+         }
+         case op_move_out_vector:{
+            //Like std::move(model).str() (C++20): the stream is empty after it
+            #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_NO_CXX11_REF_QUALIFIERS)                 && (BOOST_CXX_VERSION >= 202002L)
+            const Vector v(boost::move(vs).vector());
+            const std::string s(std::move(model).str());
+            return equal_vector(v, s);
+            #else
+            return true;
+            #endif
          }
          case op_reserve:{
             //No change in the observable state
