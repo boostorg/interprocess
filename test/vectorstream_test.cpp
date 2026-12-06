@@ -85,10 +85,10 @@ static int vectorstream_test()
          my_stringstream  >> str1 >> number1;
          std_stringstream >> str2 >> number2;
          if((str1 != str2) || (str1 != str3)){
-            assert(0); return 1;
+            return 1;
          }
          if((number1 != number2) || (number1 != i)){
-            assert(0); return 1;
+            return 1;
          }
       }
    }
@@ -117,10 +117,10 @@ static int vectorstream_test()
          my_vectorstream  >> str1 >> number1;
          std_stringstream >> str2 >> number2;
          if((str1 != str2) || (str1 != str3)){
-            assert(0); return 1;
+            return 1;
          }
          if((number1 != number2) || (number1 != i)){
-            assert(0); return 1;
+            return 1;
          }
       }
    }
@@ -137,16 +137,16 @@ static int vectorstream_test()
          std_stringstream << "testline: " << i << std::endl;
       }
       if(std::strcmp(my_stringstream.vector().c_str(), std_stringstream.str().c_str()) != 0){
-         assert(0);   return 1;
+         return 1;
       }
       for(int i = 0; i < 100; ++i){
          my_stringstream  >> str1 >> number1;
          std_stringstream >> str2 >> number2;
          if((str1 != str2) || (str1 != str3)){
-            assert(0); return 1;
+            return 1;
          }
          if((number1 != number2) || (number1 != i)){
-            assert(0); return 1;
+            return 1;
          }
       }
    }

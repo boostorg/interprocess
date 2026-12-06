@@ -59,7 +59,6 @@ static int bufferstream_test()
 
       //We shouldn't have reached the end of the buffer writing
       if(bufstream.bad()){
-         assert(0);
          return 1;
       }
 
@@ -68,15 +67,14 @@ static int bufferstream_test()
          bufstream         >> str1 >> number1;
          std_stringstream  >> str2 >> number2;
          if((str1 != str2) || (str1 != str3)){
-            assert(0); return 1;
+            return 1;
          }
          if((number1 != number2) || (number1 != i)){
-            assert(0); return 1;
+            return 1;
          }
       }
       //We shouldn't have reached the end of the buffer reading
       if(bufstream.eof()){
-         assert(0);
          return 1;
       }
    }
@@ -105,12 +103,10 @@ static int bufferstream_test()
       }
       //The stream shouldn't be in good health
       if(bufstream.good()){
-         assert(0);
          return 1;
       }
          //The bad flag should be active. This indicates overflow attempt
       if(!bufstream.bad()){
-         assert(0);
          return 1;
       }
 
@@ -122,13 +118,11 @@ static int bufferstream_test()
       }
       //The stream shouldn't be in good health
       if(bufstream.good()){
-         assert(0);
          return 1;
       }
       //The eof flag indicates we have reached the end of the
       //buffer while reading
       if(!bufstream.eof()){
-         assert(0);
          return 1;
       }
    }
