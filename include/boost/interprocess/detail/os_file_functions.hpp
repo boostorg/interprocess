@@ -231,7 +231,7 @@ inline bool truncate_file (file_handle_t hnd, std::size_t size)
       }
    }
    else{
-      if(!winapi::set_file_pointer(hnd, static_cast<unsigned long>(size), 0, winapi::file_begin)){
+      if(!winapi::set_file_pointer(hnd, offset_t(size), 0, winapi::file_begin)){
          return false;
       }
       if(!winapi::set_end_of_file(hnd)){
@@ -630,16 +630,16 @@ inline bool get_file_size(file_handle_t hnd, offset_t &size)
 }
 
 inline bool set_file_pointer(file_handle_t hnd, offset_t off, file_pos_t pos)
-{  return ((off_t)(-1)) != BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::lseek(hnd, off, (int)pos)); }
+{  return ((off_t)(-1)) != BOOST_INTERPROCESS_EINTR_RETRY(off_t, -1, ::lseek(hnd, off, (int)pos)); }
 
 inline bool get_file_pointer(file_handle_t hnd, offset_t &off)
 {
-   off = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::lseek(hnd, 0, SEEK_CUR));
+   off = BOOST_INTERPROCESS_EINTR_RETRY(off_t, -1, ::lseek(hnd, 0, SEEK_CUR));
    return off != ((off_t)-1);
 }
 
 inline bool write_file(file_handle_t hnd, const void *data, std::size_t numdata)
-{  return (ssize_t(numdata)) == BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::write(hnd, data, numdata));  }
+{  return (ssize_t(numdata)) == BOOST_INTERPROCESS_EINTR_RETRY(ssize_t, -1, ::write(hnd, data, numdata));  }
 
 inline file_handle_t invalid_file()
 {  return -1;  }

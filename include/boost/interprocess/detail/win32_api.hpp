@@ -898,8 +898,11 @@ inline int set_end_of_file(void *handle)
 inline bool set_file_pointer(void *handle, __int64 distance, __int64 *new_file_pointer, unsigned long move_method)
 {
    boost::winapi::LONG_ highPart = boost::winapi::LONG_(distance >> 32u);
+   //If the low part of the new position is INVALID_SET_FILE_POINTER, only the
+   //last error tells success from failure, so clear it before the call.
+   set_last_error(0);
    boost::winapi::DWORD_ r = boost::winapi::SetFilePointer(handle, (long)distance, &highPart, move_method);
-   bool br = r != boost::winapi::INVALID_SET_FILE_POINTER_ || boost::winapi::GetLastError() != 0;
+   bool br = r != boost::winapi::INVALID_SET_FILE_POINTER_ || boost::winapi::GetLastError() == 0;
    if (br && new_file_pointer){
       *new_file_pointer = (__int64)r + ((__int64)highPart << 32);
    }
