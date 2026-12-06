@@ -615,6 +615,13 @@ class basic_ivectorstream
    vectorbuf_t &       get_buf()      {  return *this;  }
    const vectorbuf_t & get_buf() const{  return *this;  }
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_ivectorstream)
+
+   public:
+   //The private stream buffer base has members with the same names:
+   //select the members of the standard stream
+   using basic_ios_t::getloc;
+   using basic_ios_t::imbue;
+   using base_t::sync;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -761,6 +768,12 @@ class basic_ovectorstream
    vectorbuf_t &       get_buf()      {  return *this;  }
    const vectorbuf_t & get_buf()const {  return *this;  }
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_ovectorstream)
+
+   public:
+   //The private stream buffer base has members with the same names:
+   //select the members of the standard stream
+   using basic_ios_t::getloc;
+   using basic_ios_t::imbue;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -863,6 +876,19 @@ class basic_ovectorstream
    //!Throws if the internals vector's reserve throws.
    void reserve(typename vector_type::size_type size)
    {  get_buf().reserve(size);   }
+
+   //!Calls clear() method of the internal vector.
+   //!Resets the stream to the first position.
+   //!Note: unlike std::basic_stringstream::clear(), this function does not
+   //!change the error state of the stream. Use clear(std::ios_base::iostate)
+   //!to change the error state.
+   void clear()
+   {  get_buf().clear();   }
+
+   //!Calls std::basic_ios::clear(state): sets the error state of the stream.
+   //!Does not change the internal vector.
+   void clear(std::ios_base::iostate state)
+   {  basic_ios_t::clear(state);   }
 };
 
 //!A basic_iostream class that holds a character vector specified by CharVector
@@ -894,6 +920,13 @@ class basic_vectorstream
    vectorbuf_t &       get_buf()      {  return *this;  }
    const vectorbuf_t & get_buf() const{  return *this;  }
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_vectorstream)
+
+   public:
+   //The private stream buffer base has members with the same names:
+   //select the members of the standard stream
+   using basic_ios_t::getloc;
+   using basic_ios_t::imbue;
+   using base_t::sync;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:

@@ -16,6 +16,7 @@
 #include <boost/move/adl_move_swap.hpp>
 #include <sstream>
 #include <cstring>
+#include <locale>
 #include <vector>
 #include <string>
 #include <iostream>
@@ -371,6 +372,55 @@ static int vectorstream_param_ctor_test()
    return 0;
 }
 
+//A facet that makes the test locale different from the classic locale
+struct test_numpunct
+   : std::numpunct<char>
+{
+   protected:
+   char do_decimal_point() const { return ','; }
+};
+
+//getloc(), imbue() and clear(state) are the members of the standard stream,
+//not of the private stream buffer base
+template<class Stream>
+static bool stream_names_test(Stream &s)
+{
+   const std::locale loc(std::locale::classic(), new test_numpunct);
+   s.imbue(loc);
+   if(!(s.getloc() == loc) || !(s.rdbuf()->getloc() == loc)){
+      return false;
+   }
+   s.clear(std::ios_base::badbit);
+   if(!s.bad()){
+      return false;
+   }
+   s.clear(std::ios_base::goodbit);
+   return s.good();
+}
+
+//Input streams also have sync() of std::basic_istream
+template<class Stream>
+static bool istream_names_test(Stream &s)
+{  return stream_names_test(s) && s.sync() == 0;  }
+
+template<class Vector>
+static int vectorstream_names_test()
+{
+   basic_ivectorstream<Vector> is;
+   basic_ovectorstream<Vector> os;
+   basic_vectorstream<Vector>  ios;
+   if(!istream_names_test(is) || !stream_names_test(os) || !istream_names_test(ios)){
+      return 1;
+   }
+   //clear() empties the vector and does not change the error state
+   os << "abc";
+   os.clear();
+   if(!os.vector().empty() || !os.good()){
+      return 1;
+   }
+   return 0;
+}
+
 //Move and swap keep the vector, the positions, the format and the state.
 //The moved-from stream has an empty vector. Short contents test strings
 //with small buffer optimization, where the characters move to a new address.
@@ -417,7 +467,7 @@ static int vectorstream_move_test()
          !a.vector().empty() || !a.good()){
          return 1;
       }
-      static_cast<std::ostream&>(b).clear();
+      b.clear(std::ios_base::goodbit);
       b << "Z";
       a.swap(b);
       if(!vector_equals(a.vector(), "XYZ") || b.width() != 7){
@@ -448,6 +498,12 @@ static int vectorstream_move_test()
 
 int main ()
 {
+   if(vectorstream_names_test<std::string>()){
+      return 1;
+   }
+   if(vectorstream_names_test<my_vector>()){
+      return 1;
+   }
    if(vectorstream_move_test<std::string>()){
       return 1;
    }

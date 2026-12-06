@@ -13,6 +13,7 @@
 #include <boost/move/adl_move_swap.hpp>
 #include <sstream>
 #include <cstring>
+#include <locale>
 
 namespace boost{
 namespace interprocess{
@@ -134,6 +135,49 @@ static int bufferstream_test()
    return 0;
 }
 
+//A facet that makes the test locale different from the classic locale
+struct test_numpunct
+   : std::numpunct<char>
+{
+   protected:
+   char do_decimal_point() const { return ','; }
+};
+
+//getloc(), imbue() and clear(state) are the members of the standard stream,
+//not of the private stream buffer base
+template<class Stream>
+static bool stream_names_test(Stream &s)
+{
+   const std::locale loc(std::locale::classic(), new test_numpunct);
+   s.imbue(loc);
+   if(!(s.getloc() == loc) || !(s.rdbuf()->getloc() == loc)){
+      return false;
+   }
+   s.clear(std::ios_base::badbit);
+   if(!s.bad()){
+      return false;
+   }
+   s.clear(std::ios_base::goodbit);
+   return s.good();
+}
+
+//Input streams also have sync() of std::basic_istream
+template<class Stream>
+static bool istream_names_test(Stream &s)
+{  return stream_names_test(s) && s.sync() == 0;  }
+
+static int bufferstream_names_test()
+{
+   char buf[8] = {};
+   ibufferstream is(buf, sizeof(buf));
+   obufferstream os(buf, sizeof(buf));
+   bufferstream ios(buf, sizeof(buf));
+   if(!istream_names_test(is) || !stream_names_test(os) || !istream_names_test(ios)){
+      return 1;
+   }
+   return 0;
+}
+
 //Move and swap keep the buffer, the positions, the format and the state.
 //The moved-from stream has no buffer.
 static int bufferstream_move_test()
@@ -215,6 +259,9 @@ static int bufferstream_move_test()
 
 int main ()
 {
+   if(bufferstream_names_test()){
+      return 1;
+   }
    if(bufferstream_move_test()){
       return 1;
    }

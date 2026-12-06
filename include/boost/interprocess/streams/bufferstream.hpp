@@ -368,6 +368,13 @@ class basic_ibufferstream :
    bufferbuf_t &       get_buf()      {  return *this;  }
    const bufferbuf_t & get_buf() const{  return *this;  }
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_ibufferstream)
+
+   public:
+   //The private stream buffer base has members with the same names:
+   //select the members of the standard stream
+   using basic_ios_t::getloc;
+   using basic_ios_t::imbue;
+   using basic_istream_t::sync;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -496,6 +503,12 @@ class basic_obufferstream :
    bufferbuf_t &       get_buf()      {  return *this;  }
    const bufferbuf_t & get_buf() const{  return *this;  }
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_obufferstream)
+
+   public:
+   //The private stream buffer base has members with the same names:
+   //select the members of the standard stream
+   using basic_ios_t::getloc;
+   using basic_ios_t::imbue;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
@@ -627,6 +640,13 @@ class basic_bufferstream :
    bufferbuf_t &       get_buf()      {  return *this;  }
    const bufferbuf_t & get_buf() const{  return *this;  }
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_bufferstream)
+
+   public:
+   //The private stream buffer base has members with the same names:
+   //select the members of the standard stream
+   using basic_ios_t::getloc;
+   using basic_ios_t::imbue;
+   using basic_iostream_t::sync;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
