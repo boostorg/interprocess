@@ -238,6 +238,14 @@ const bool model_writes_in_input_only = true;
 const bool model_writes_in_input_only = false;
 #endif
 
+//libstdc++ < 6 loses the characters written after the end of the string
+//(in its small buffer or in its capacity) when std::stringbuf is moved or
+//swapped, so the model is moved or swapped only with other libraries.
+#if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS) && \
+    (!defined(BOOST_LIBSTDCXX_VERSION) || (BOOST_LIBSTDCXX_VERSION >= 60000))
+#  define BOOST_INTERPROCESS_TEST_MOVE_STRINGSTREAM
+#endif
+
 template<class Vector>
 class vector_model_test
    : public model_test_base< vector_model_test<Vector>
@@ -349,7 +357,7 @@ class vector_model_test
          case op_move_stream:{
             //Move to a temporary stream and back: vector, mode, positions
             //and state must not change. Without C++11 standard streams the
-            //model does not move.
+            //model does not move (see BOOST_INTERPROCESS_TEST_MOVE_STRINGSTREAM).
             //The moved-to stream must have the vector and the positions
             const Vector before(vs.vector());
             const std::streampos gpos = vs.rdbuf()->pubseekoff(0, std::ios_base::cur, std::ios_base::in);
@@ -361,7 +369,7 @@ class vector_model_test
                return false;
             }
             vs = boost::move(tmp);
-            #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+            #if defined(BOOST_INTERPROCESS_TEST_MOVE_STRINGSTREAM)
             std::stringstream mtmp(std::move(model));
             model = std::move(mtmp);
             #endif
@@ -385,7 +393,7 @@ class vector_model_test
                return false;
             }
             boost::adl_move_swap(tmp, vs);
-            #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
+            #if defined(BOOST_INTERPROCESS_TEST_MOVE_STRINGSTREAM)
             std::stringstream mtmp;
             mtmp.swap(model);
             swap(mtmp, model);
@@ -426,10 +434,14 @@ class vector_model_test
             return true;
          }
          case op_move_out_vector:{
-            //Like std::move(model).str() (C++20): the stream is empty after it
+            //Like std::move(model).str() (C++20): the stream is empty after it.
+            //The model uses str() and str("") because some standard libraries
+            //(libstdc++ < 11, libc++ < 17) do not have the rvalue str() and
+            //do not empty the stream.
             #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_NO_CXX11_REF_QUALIFIERS)                 && (BOOST_CXX_VERSION >= 202002L)
             const Vector v(boost::move(vs).vector());
-            const std::string s(std::move(model).str());
+            const std::string s(model.str());
+            model.str(std::string());
             return equal_vector(v, s);
             #else
             return true;
