@@ -639,7 +639,7 @@ const unsigned long max_path = 260;
 
 //Keys
 static const  hkey hkey_local_machine = (hkey)(unsigned long*)(long)(0x80000002);
-static unsigned long key_query_value    = 0x0001;
+static const unsigned long key_query_value = 0x0001;
 
 // Registry types
 #define reg_none                       ( 0 )   // No value type
