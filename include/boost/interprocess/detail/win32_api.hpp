@@ -1689,7 +1689,7 @@ struct interprocess_eventlogrecord
 class eventlog_handle_closer
 {
    void *handle_;
-   eventlog_handle_closer(const handle_closer &);
+   eventlog_handle_closer(const eventlog_handle_closer &);
    eventlog_handle_closer& operator=(const eventlog_handle_closer &);
    public:
    explicit eventlog_handle_closer(void *handle) : handle_(handle){}
