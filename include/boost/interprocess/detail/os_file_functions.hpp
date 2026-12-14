@@ -364,8 +364,6 @@ template<class CharT>
 inline bool delete_subdirectories_recursive
    (const std::basic_string<CharT> &refcstrRootDirectory, const CharT *dont_delete_this, unsigned int count)
 {
-   bool               bSubdirectory = false;       // Flag, indicating whether
-                                                   // subdirectories have been found
    void *             hFile;                       // Handle to directory
    std::basic_string<CharT>        strFilePath;                 // Filepath
    std::basic_string<CharT>        strPattern;                  // Pattern
@@ -412,8 +410,8 @@ inline bool delete_subdirectories_recursive
       }
       else
       {
-         //Erase empty subdirectories or original refcstrRootDirectory
-         if(!bSubdirectory && count)
+         //Erase the subdirectory (now empty), but never the root directory
+         if(count)
          {
             // Set directory attributes
             //if(::SetFileAttributes(refcstrRootDirectory.c_str(), FILE_ATTRIBUTE_NORMAL) == 0)
