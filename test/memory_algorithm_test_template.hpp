@@ -980,6 +980,45 @@ bool test_many_deallocation(SegMngr &sm)
    return true;
 }
 
+template<class SegMngr>
+bool test_many_different_allocation_sizeof_element(SegMngr &sm)
+{
+   typedef typename SegMngr::multiallocation_chain multiallocation_chain;
+   typedef typename SegMngr::size_type size_type;
+   const std::size_t ArraySize = 10;
+   size_type requested_sizes[ArraySize];
+   for(std::size_t i = 0; i < ArraySize; ++i){
+      requested_sizes[i] = i + 1u;
+   }
+   const size_type free_memory = sm.get_free_memory();
+
+   for(size_type sizeof_element = 1; sizeof_element <= SegMngr::MemAlignment*2u; sizeof_element *= 2u)
+   for(size_type al = 1; al <= SegMngr::MemAlignment*2u; al *= 2u)
+   {
+      multiallocation_chain chain;
+      sm.allocate_many(std::nothrow, requested_sizes, ArraySize, sizeof_element, al, chain);
+      if(chain.size() != ArraySize)
+         return false;
+
+      //Check the size and the alignment of each element
+      for(std::size_t i = 0; i < ArraySize; ++i){
+         void *const ptr = ipcdetail::to_raw_pointer(chain.pop_front());
+         const size_type bytes = requested_sizes[i]*sizeof_element;
+         if(sm.size(ptr) < bytes)
+            return false;
+         if(i == 0 && !is_aligned(ptr, al))
+            return false;
+         std::memset(ptr, 0, bytes);
+         sm.deallocate(ptr);
+      }
+
+      if(!(free_memory == sm.get_free_memory() &&
+           sm.all_memory_deallocated() && sm.check_sanity()))
+         return false;
+   }
+   return true;
+}
+
 
 //This function calls all tests
 template<class SegMngr>
@@ -1014,6 +1053,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_many_deallocation(sm)){
       std::cout << "test_many_deallocation failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_many_different_allocation_sizeof_element. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_many_different_allocation_sizeof_element(sm)){
+      std::cout << "test_many_different_allocation_sizeof_element failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }

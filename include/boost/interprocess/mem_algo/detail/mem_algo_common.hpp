@@ -239,7 +239,7 @@ class memory_algorithm_common
       , size_type alignment
       , multiallocation_chain &chain)
    {
-      this_type::priv_allocate_many(memory_algo, elem_sizes, n_elements, sizeof_element, alignment, chain);
+      this_type::priv_allocate_many(memory_algo, elem_sizes, n_elements, alignment, sizeof_element, chain);
    }
 
    static void* allocate_aligned(MemoryAlgorithm * const memory_algo, const size_type nbytes, const size_type alignment)
