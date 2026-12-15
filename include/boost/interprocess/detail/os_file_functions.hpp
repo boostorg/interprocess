@@ -149,7 +149,7 @@ inline bool get_temporary_path(wchar_t *buffer, std::size_t buf_len, std::size_t
       return false;
    }
    required_len = winapi::get_temp_path(ulbuflen, buffer);
-   const bool ret = !(buf_len < required_len);
+   const bool ret = required_len && (buf_len > required_len);
    if(ret && buffer[required_len-1] == L'\\'){
       buffer[required_len-1] = L'\0';
    }
