@@ -246,7 +246,7 @@ class mapped_region
    bool priv_shrink_param_check(std::size_t bytes, bool from_back, void *&shrink_page_start, std::size_t &shrink_page_bytes);
    static void priv_size_from_mapping_size
       (offset_t mapping_size, offset_t offset, offset_t page_offset, std::size_t &size);
-   static offset_t priv_page_offset_addr_fixup(offset_t page_offset, const void *&addr);
+   static offset_t priv_page_offset_addr_fixup(offset_t offset, const void *&address);
 
    template<int dummy>
    struct page_size_holder
