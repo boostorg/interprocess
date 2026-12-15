@@ -38,7 +38,9 @@ namespace interprocess{
 //!This class is used as a base class that allows a shared_ptr to the current
 //!object to be obtained from within a member function.
 //!enable_shared_from_this defines two member functions called shared_from_this
-//!that return a shared_ptr<T> and shared_ptr<T const>, depending on constness, to this.
+//!that return a shared_ptr<T> and shared_ptr<T const>, depending on constness, to this,
+//!and two member functions called weak_from_this that return a weak_ptr<T> and
+//!weak_ptr<T const>.
 template<class T, class A, class D>
 class enable_shared_from_this
 {
@@ -71,6 +73,20 @@ class enable_shared_from_this
       BOOST_ASSERT(ipcdetail::to_raw_pointer(p.get()) == this);
       return p;
    }
+
+   //!Returns: a weak_ptr that shares ownership with the shared_ptr objects
+   //!that own *this, or an empty weak_ptr if no shared_ptr owns *this.
+   //!
+   //!Throws: nothing.
+   weak_ptr<T, A, D> weak_from_this()
+   {  return _internal_weak_this;  }
+
+   //!Returns: a weak_ptr that shares ownership with the shared_ptr objects
+   //!that own *this, or an empty weak_ptr if no shared_ptr owns *this.
+   //!
+   //!Throws: nothing.
+   weak_ptr<T const, A, D> weak_from_this() const
+   {  return _internal_weak_this;  }
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    typedef T element_type;

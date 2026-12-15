@@ -82,6 +82,39 @@ void test_enable_shared_this(ManagedMemory &managed_mem)
 }
 
 
+typedef weak_ptr<X, v_allocator_t, x_deleter_t>             v_weak_ptr;
+typedef weak_ptr<const X, v_allocator_t, x_deleter_t>       v_const_weak_ptr;
+
+template<class ManagedMemory>
+void test_weak_from_this(ManagedMemory &managed_mem)
+{
+   v_shared_ptr p(make_managed_shared_ptr
+      (managed_mem.template construct<X>(anonymous_instance)(), managed_mem));
+
+   //An owned object returns a weak_ptr that shares ownership with p
+   v_weak_ptr w = p->weak_from_this();
+   BOOST_TEST(!w.expired());
+   BOOST_TEST(w.use_count() == 1);
+   BOOST_TEST(w.lock() == p);
+
+   //The const overload returns a weak_ptr to const
+   const X &cx = *p;
+   v_const_weak_ptr cw = cx.weak_from_this();
+   BOOST_TEST(!cw.expired());
+   BOOST_TEST(cw.lock().get() == p.get());
+
+   //A copy that no shared_ptr owns returns an empty weak_ptr, and does not throw
+   X v2(*p);
+   BOOST_TEST(v2.weak_from_this().expired());
+   BOOST_TEST(v2.weak_from_this().use_count() == 0);
+
+   //When the last owner goes away, the weak_ptr expires
+   p.reset();
+   BOOST_TEST(w.expired());
+   BOOST_TEST(cw.expired());
+   BOOST_TEST(!w.lock());
+}
+
 int main()
 {
    std::string process_name;
@@ -89,6 +122,7 @@ int main()
    shared_memory_object::remove(process_name.c_str());
    managed_shared_memory shmem(create_only, process_name.c_str(), 65536);
    test_enable_shared_this(shmem);
+   test_weak_from_this(shmem);
    shared_memory_object::remove(process_name.c_str());
    return boost::report_errors();
 }

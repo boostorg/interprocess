@@ -7042,6 +7042,9 @@ thank them:
    * `getloc()`, `imbue()`, `sync()` and `clear()` of the stream classes are not ambiguous.
    * Several bugs where fixed in basic_bufferbuf, basic_vectorbuf, and their streams.
 
+* New `weak_from_this()` functions in `enable_shared_from_this`, like `std::enable_shared_from_this::weak_from_this()`
+  in C++17. They return an empty `weak_ptr` (and do not throw) if no `shared_ptr` owns the object.
+
 * Removed `make_managed_weak_ptr`. It did not compile, because `weak_ptr` has no constructor
   that takes a pointer, an allocator and a deleter. To get a `weak_ptr`, construct it from a
   `shared_ptr` (for example, one returned by `make_managed_shared_ptr`).
