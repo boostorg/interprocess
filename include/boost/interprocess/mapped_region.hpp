@@ -358,7 +358,7 @@ inline void mapped_region::priv_size_from_mapping_size
    if(mapping_size < offset ||
       boost::uintmax_t(mapping_size - (offset - page_offset)) >
          boost::uintmax_t(std::size_t(-1))){
-      error_info err(size_error);
+      const error_info err(size_error);
       throw interprocess_exception(err);
    }
    size = static_cast<std::size_t>(mapping_size - offset);
@@ -407,7 +407,7 @@ inline mapped_region::mapped_region
    :  m_base(0), m_size(0), m_page_offset(0), m_mode(mode)
    ,  m_file_or_mapping_hnd(ipcdetail::invalid_file())
 {
-   mapping_handle_t mhandle = mapping.get_mapping_handle();
+   const mapping_handle_t mhandle = mapping.get_mapping_handle();
    {
       file_handle_t native_mapping_handle = 0;
 
@@ -434,7 +434,7 @@ inline mapped_region::mapped_region
          break;
          default:
             {
-               error_info err(mode_error);
+               const error_info err(mode_error);
                throw interprocess_exception(err);
             }
          break;
@@ -454,7 +454,7 @@ inline mapped_region::mapped_region
 
          //Check if all is correct
          if(!native_mapping_handle){
-            error_info err ((int)winapi::get_last_error());
+            const error_info err ((int)winapi::get_last_error());
             throw interprocess_exception(err);
          }
          handle_to_close = native_mapping_handle;
@@ -474,7 +474,7 @@ inline mapped_region::mapped_region
       if(size == 0){
          offset_t mapping_size;
          if(!winapi::get_file_mapping_size(native_mapping_handle, mapping_size)){
-            error_info err((int)winapi::get_last_error());
+            const error_info err((int)winapi::get_last_error());
             throw interprocess_exception(err);
          }
          //This can throw
@@ -482,7 +482,7 @@ inline mapped_region::mapped_region
       }
 
       //Map with new offsets and size
-      void *base = winapi::map_view_of_file_ex
+      void * const base = winapi::map_view_of_file_ex
                                  (native_mapping_handle,
                                  map_access,
                                  ::boost::ulong_long_type(offset - page_offset),
@@ -490,7 +490,7 @@ inline mapped_region::mapped_region
                                  const_cast<void*>(address));
       //Check error
       if(!base){
-         error_info err((int)winapi::get_last_error());
+         const error_info err((int)winapi::get_last_error());
          throw interprocess_exception(err);
       }
 
@@ -504,7 +504,7 @@ inline mapped_region::mapped_region
    //
    //For mapped files, we duplicate the file handle to be able to FlushFileBuffers
    if(!winapi::duplicate_current_process_handle(mhandle.handle, &m_file_or_mapping_hnd)){
-      error_info err((int)winapi::get_last_error());
+      const error_info err((int)winapi::get_last_error());
       this->priv_close();
       throw interprocess_exception(err);
    }
@@ -563,7 +563,7 @@ inline bool mapped_region::advise(advice_types)
 inline void mapped_region::priv_close()
 {
    if(m_base){
-      void *addr = this->priv_map_address();
+      void * const addr = this->priv_map_address();
       #if !defined(BOOST_INTERPROCESS_FORCE_GENERIC_EMULATION)
       mapped_region::destroy_syncs_in_range<0>(addr, m_size);
       #endif
@@ -599,16 +599,16 @@ inline mapped_region::mapped_region
    , map_options_t map_options)
    : m_base(0), m_size(0), m_page_offset(0), m_mode(mode), m_is_xsi(false)
 {
-   mapping_handle_t map_hnd = mapping.get_mapping_handle();
+   const mapping_handle_t map_hnd = mapping.get_mapping_handle();
 
    //Some systems dont' support XSI shared memory
    #ifdef BOOST_INTERPROCESS_XSI_SHARED_MEMORY_OBJECTS
    if(map_hnd.is_xsi){
       //Get the size
       ::shmid_ds xsi_ds;
-      int ret = ::shmctl(map_hnd.handle, IPC_STAT, &xsi_ds);
+      const int ret = ::shmctl(map_hnd.handle, IPC_STAT, &xsi_ds);
       if(ret == -1){
-         error_info err(system_error_code());
+         const error_info err(system_error_code());
          throw interprocess_exception(err);
       }
       //Compare sizess
@@ -616,7 +616,7 @@ inline mapped_region::mapped_region
          size = (std::size_t)xsi_ds.shm_segsz;
       }
       else if(size != (std::size_t)xsi_ds.shm_segsz){
-         error_info err(size_error);
+         const error_info err(size_error);
          throw interprocess_exception(err);
       }
       //Calculate flag
@@ -625,16 +625,16 @@ inline mapped_region::mapped_region
          flag |= SHM_RDONLY;
       }
       else if(m_mode != read_write){
-         error_info err(mode_error);
+         const error_info err(mode_error);
          throw interprocess_exception(err);
       }
       //Attach memory
       //Some old shmat implementation take the address as a non-const void pointer
       //so uncast it to make code portable.
       void *const final_address = const_cast<void *>(address);
-      void *base = ::shmat(map_hnd.handle, final_address, flag);
+      void * const base = ::shmat(map_hnd.handle, final_address, flag);
       if(base == (void*)-1){
-         error_info err(system_error_code());
+         const error_info err(system_error_code());
          throw interprocess_exception(err);
       }
       //Update members
@@ -653,7 +653,7 @@ inline mapped_region::mapped_region
    if(size == 0){
       struct ::stat buf;
       if(0 != fstat(map_hnd.handle, &buf)){
-         error_info err(system_error_code());
+         const error_info err(system_error_code());
          throw interprocess_exception(err);
       }
       //This can throw
@@ -696,13 +696,13 @@ inline mapped_region::mapped_region
 
       default:
          {
-            error_info err(mode_error);
+            const error_info err(mode_error);
             throw interprocess_exception(err);
          }
    }
 
    //Map it to the address space
-   void* base = mmap ( const_cast<void*>(address)
+   void * const base = mmap ( const_cast<void*>(address)
                      , static_cast<std::size_t>(page_offset) + size
                      , prot
                      , flags
@@ -711,7 +711,7 @@ inline mapped_region::mapped_region
 
    //Check if mapping was successful
    if(base == MAP_FAILED){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 
@@ -722,7 +722,7 @@ inline mapped_region::mapped_region
 
    //Check for fixed mapping error
    if(address && (base != address)){
-      error_info err(busy_error);
+      const error_info err(busy_error);
       this->priv_close();
       throw interprocess_exception(err);
    }
@@ -847,7 +847,7 @@ inline void mapped_region::priv_close()
    if(m_base != 0){
       #ifdef BOOST_INTERPROCESS_XSI_SHARED_MEMORY_OBJECTS
       if(m_is_xsi){
-         int ret = ::shmdt(m_base);
+         const int ret = ::shmdt(m_base);
          BOOST_ASSERT(ret == 0);
          (void)ret;
          return;

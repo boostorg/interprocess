@@ -402,7 +402,7 @@ class managed_open_or_create_impl
          mapped_region region(dev, read_write, 0, 0, addr);
          boost::uint32_t *patomic_word = 0;  //avoid gcc warning
          patomic_word = static_cast<boost::uint32_t*>(region.get_address());
-         boost::uint32_t previous = atomic_cas32(patomic_word, InitializingSegment, UninitializedSegment);
+         const boost::uint32_t previous = atomic_cas32(patomic_word, InitializingSegment, UninitializedSegment);
 
          if(previous == UninitializedSegment){
             BOOST_INTERPROCESS_TRY{
@@ -448,11 +448,11 @@ class managed_open_or_create_impl
 
          //If a file device was used, the creator might be truncating the device, so wait
          //until the file size is enough to map the initial word
-         ustime ustime_start = microsec_clock<ustime>::universal_time();
+         const ustime ustime_start = microsec_clock<ustime>::universal_time();
 
          while(1){
             if(!get_file_size(file_handle_from_mapping_handle(dev.get_mapping_handle()), filesize)){
-               error_info err = system_error_code();
+               const error_info err = system_error_code();
                throw interprocess_exception(err);
             }
             if (filesize != 0)
@@ -475,11 +475,11 @@ class managed_open_or_create_impl
 
       mapped_region  region(dev, ronly ? read_only : (cow ? copy_on_write : read_write), 0, 0, addr);
 
-      boost::uint32_t *patomic_word = static_cast<boost::uint32_t*>(region.get_address());
+      const boost::uint32_t * const patomic_word = static_cast<const boost::uint32_t*>(region.get_address());
       boost::uint32_t value = atomic_read32(patomic_word);
 
       if (value != InitializedSegment){
-         ustime ustime_start = microsec_clock<ustime>::universal_time();
+         const ustime ustime_start = microsec_clock<ustime>::universal_time();
          spin_wait swait;
          while ((value = atomic_read32(patomic_word)) != InitializedSegment){
             if(value == CorruptedSegment){
@@ -572,7 +572,7 @@ class managed_open_or_create_impl
 
       boost::uint32_t *patomic_word = 0;  //avoid gcc warning
       patomic_word = static_cast<boost::uint32_t*>(region.get_address());
-      boost::uint32_t previous = atomic_cas32(patomic_word, InitializingSegment, UninitializedSegment);
+      const boost::uint32_t previous = atomic_cas32(patomic_word, InitializingSegment, UninitializedSegment);
 
       if(previous == UninitializedSegment){
          BOOST_INTERPROCESS_TRY{

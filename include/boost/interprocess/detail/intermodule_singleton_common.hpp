@@ -131,7 +131,7 @@ class intermodule_singleton_common
                //This function solves concurrency issues
                //between threads of several modules
                ThreadSafeGlobalMap *const pmap = get_map_ptr();
-               void *tmp = constructor(*pmap);
+               void * const tmp = constructor(*pmap);
                //Increment the module reference count that reflects how many
                //singletons this module holds, so that we can safely destroy
                //module global map object when no singleton is left
@@ -225,12 +225,12 @@ class intermodule_singleton_common
       spin_wait swait;
       while(1){
          //Try to pass map state to initializing
-         ::boost::uint32_t tmp = atomic_cas32(&this_module_map_initialized, Initializing, Uninitialized);
+         const ::boost::uint32_t tmp = atomic_cas32(&this_module_map_initialized, Initializing, Uninitialized);
          if(tmp == Initialized || tmp == Broken){
             break;
          }
          else if(tmp == Destroyed){
-            tmp = atomic_cas32(&this_module_map_initialized, Uninitialized, Destroyed);
+            atomic_cas32(&this_module_map_initialized, Uninitialized, Destroyed);
             continue;
          }
          //If some other thread is doing the work wait
@@ -248,7 +248,7 @@ class intermodule_singleton_common
                   <ThreadSafeGlobalMap>::construct_map(static_cast<void*>(pmap));
                //Use global map's internal lock to initialize the lock file
                //that will mark this gmem as "in use".
-               typename intermodule_singleton_helpers::thread_safe_global_map_dependant<ThreadSafeGlobalMap>::
+               const typename intermodule_singleton_helpers::thread_safe_global_map_dependant<ThreadSafeGlobalMap>::
                   lock_file_logic f(*pmap);
                //If function failed (maybe a competing process has erased the shared
                //memory between creation and file locking), retry with a new instance.
@@ -279,7 +279,7 @@ class intermodule_singleton_common
          //the global map object of this module
          //and unlink the global map if it's the last
          ThreadSafeGlobalMap * const pmap = get_map_ptr();
-         typename intermodule_singleton_helpers::thread_safe_global_map_dependant<ThreadSafeGlobalMap>::
+         const typename intermodule_singleton_helpers::thread_safe_global_map_dependant<ThreadSafeGlobalMap>::
             unlink_map_logic f(*pmap);
          pmap->~ThreadSafeGlobalMap();
          atomic_write32(&this_module_map_initialized, Destroyed);
@@ -322,7 +322,7 @@ struct ref_count_ptr
    ref_count_ptr(void *p, boost::uint32_t count)
       : ptr(p), singleton_ref_count(count)
    {}
-   void *ptr;
+   void * const ptr;
    //This reference count serves to count the number of attached
    //modules to this singleton
    volatile boost::uint32_t singleton_ref_count;
@@ -373,7 +373,7 @@ class intermodule_singleton_impl
    //This class destructor will trigger singleton destruction
    struct lifetime_type_lazy
    {
-      bool dummy_function()
+      bool dummy_function() const
       {  return m_dummy == 0; }
 
       ~lifetime_type_lazy()
@@ -414,9 +414,9 @@ class intermodule_singleton_impl
          ref_count_ptr *rcount = intermodule_singleton_helpers::thread_safe_global_map_dependant
             <ThreadSafeGlobalMap>::find(m_map, typeid(C).name());
          if(!rcount){
-            C *p = new C;
+            C * const p = new C;
             BOOST_INTERPROCESS_TRY{
-               ref_count_ptr val(p, 0u);
+               const ref_count_ptr val(p, 0u);
                rcount = intermodule_singleton_helpers::thread_safe_global_map_dependant
                            <ThreadSafeGlobalMap>::insert(m_map, typeid(C).name(), val);
             }
@@ -451,7 +451,7 @@ class intermodule_singleton_impl
 
       void operator()()
       {
-         ref_count_ptr *rcount = intermodule_singleton_helpers::thread_safe_global_map_dependant
+         ref_count_ptr * const rcount = intermodule_singleton_helpers::thread_safe_global_map_dependant
             <ThreadSafeGlobalMap>::find(m_map, typeid(C).name());
             //The object must exist
          BOOST_ASSERT(rcount);
@@ -460,9 +460,9 @@ class intermodule_singleton_impl
          if(atomic_sub32(&rcount->singleton_ref_count, 1u) == 1){
             //If last, destroy the object
             BOOST_ASSERT(rcount->ptr != 0);
-            C *pc = static_cast<C*>(rcount->ptr);
+            C * const pc = static_cast<C*>(rcount->ptr);
             //Now destroy map entry
-            bool destroyed = intermodule_singleton_helpers::thread_safe_global_map_dependant
+            const bool destroyed = intermodule_singleton_helpers::thread_safe_global_map_dependant
                         <ThreadSafeGlobalMap>::erase(m_map, typeid(C).name());
             (void)destroyed;  BOOST_ASSERT(destroyed == true);
             delete pc;

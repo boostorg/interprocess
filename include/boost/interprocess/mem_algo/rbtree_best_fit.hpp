@@ -380,10 +380,10 @@ inline typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::size_ty
        rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>
    ::priv_first_block_offset_from_this(const void *this_ptr, size_type extra_hdr_bytes)
 {
-   size_type uint_this      = (std::size_t)this_ptr;
-   size_type main_hdr_end   = uint_this + sizeof(rbtree_best_fit) + extra_hdr_bytes;
-   size_type aligned_main_hdr_end = ipcdetail::get_rounded_size(main_hdr_end, Alignment);
-   size_type block1_off = aligned_main_hdr_end -  uint_this;
+   const size_type uint_this      = (std::size_t)this_ptr;
+   const size_type main_hdr_end   = uint_this + sizeof(rbtree_best_fit) + extra_hdr_bytes;
+   const size_type aligned_main_hdr_end = ipcdetail::get_rounded_size(main_hdr_end, Alignment);
+   const size_type block1_off = aligned_main_hdr_end -  uint_this;
    algo_impl_t::assert_alignment(aligned_main_hdr_end);
    algo_impl_t::assert_alignment(uint_this + block1_off);
    return block1_off;
@@ -399,12 +399,12 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    BOOST_ASSERT(segment_size >= (BlockCtrlBytes + EndCtrlBlockBytes));
 
    //Initialize the first big block and the "end" node
-   block_ctrl *first_big_block = ::new(addr, boost_container_new_t()) block_ctrl;
+   block_ctrl * const first_big_block = ::new(addr, boost_container_new_t()) block_ctrl;
    first_big_block->m_size = (segment_size/Alignment - EndCtrlBlockUnits) & block_ctrl::size_mask;
    BOOST_ASSERT(first_big_block->m_size >= BlockCtrlUnits);
 
    //The "end" node is just a node of size 0 with the "end" bit set
-   SizeHolder *end_block =
+   SizeHolder * const end_block =
       ::new(reinterpret_cast<char*>(addr) + first_big_block->m_size*Alignment, boost_container_new_t()) SizeHolder;
 
    //This will overwrite the prev part of the "end" node
@@ -450,7 +450,7 @@ inline typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_c
 {
    const size_type block1_off = priv_first_block_offset_from_this(this, m_header.m_extra_hdr_bytes);
    const size_type original_first_block_size = (m_header.m_size - block1_off)/Alignment - EndCtrlBlockUnits;
-   block_ctrl *end_block = move_detail::force_ptr<block_ctrl*>
+   block_ctrl * const end_block = move_detail::force_ptr<block_ctrl*>
       (reinterpret_cast<char*>(this) + block1_off + original_first_block_size*Alignment);
    return end_block;
 }
@@ -467,7 +467,7 @@ inline rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    //Now write calculate the offset of the first big block that will
    //cover the whole segment
    BOOST_ASSERT(get_min_size(extra_hdr_bytes) <= segment_size);
-   size_type block1_off  = priv_first_block_offset_from_this(this, extra_hdr_bytes);
+   const size_type block1_off  = priv_first_block_offset_from_this(this, extra_hdr_bytes);
    priv_add_segment(reinterpret_cast<char*>(this) + block1_off, segment_size - block1_off);
 }
 
@@ -483,9 +483,9 @@ template<class MutexFamily, class VoidPointer, std::size_t MemAlignment>
 void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::grow(size_type extra_size)
 {
    //Get the address of the first block
-   block_ctrl *first_block = priv_first_block();
-   block_ctrl *old_end_block = priv_end_block();
-   size_type old_border_offset = (size_type)(reinterpret_cast<char*>(old_end_block) -
+   block_ctrl * const first_block = priv_first_block();
+   block_ctrl * const old_end_block = priv_end_block();
+   const size_type old_border_offset = (size_type)(reinterpret_cast<char*>(old_end_block) -
                                     reinterpret_cast<char*>(this)) + EndCtrlBlockBytes;
 
    //Update managed buffer's size
@@ -497,8 +497,8 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::grow(size_type ext
    }
 
    //Now create a new block between the old end and the new end
-   size_type align_offset = (m_header.m_size - old_border_offset)/Alignment;
-   block_ctrl *new_end_block = move_detail::force_ptr<block_ctrl*>
+   const size_type align_offset = (m_header.m_size - old_border_offset)/Alignment;
+   block_ctrl * const new_end_block = move_detail::force_ptr<block_ctrl*>
       (reinterpret_cast<char*>(old_end_block) + align_offset*Alignment);
 
    //the last and first block are special:
@@ -517,7 +517,7 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::grow(size_type ext
    BOOST_ASSERT(new_end_block == priv_end_block());
 
    //The old end block is the new block
-   block_ctrl *new_block = old_end_block;
+   block_ctrl * const new_block = old_end_block;
    new_block->m_size = size_type(reinterpret_cast<char*>(new_end_block) -
                                  reinterpret_cast<char*>(new_block))/Alignment & block_ctrl::size_mask;
    BOOST_ASSERT(new_block->m_size >= BlockCtrlUnits);
@@ -534,13 +534,13 @@ template<class MutexFamily, class VoidPointer, std::size_t MemAlignment>
 void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::shrink_to_fit()
 {
    //Get the address of the first block
-   block_ctrl *first_block = priv_first_block();
+   block_ctrl * const first_block = priv_first_block();
    algo_impl_t::assert_alignment(first_block);
 
    //block_ctrl *old_end_block = priv_end_block(first_block);
-   block_ctrl *old_end_block = priv_end_block();
+   block_ctrl * const old_end_block = priv_end_block();
    algo_impl_t::assert_alignment(old_end_block);
-   size_type old_end_block_size = old_end_block->m_size;
+   const size_type old_end_block_size = old_end_block->m_size;
 
    void *unique_buffer = 0;
    block_ctrl *last_block;
@@ -555,7 +555,7 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::shrink_to_fit()
          return;
       //If we can, mark the position just after the new allocation as the new end
       algo_impl_t::assert_alignment(unique_buffer);
-      block_ctrl *unique_block = priv_get_block(unique_buffer);
+      block_ctrl * const unique_block = priv_get_block(unique_buffer);
       BOOST_ASSERT(priv_is_allocated_block(unique_block));
       algo_impl_t::assert_alignment(unique_block);
       last_block = priv_next_block(unique_block);
@@ -570,15 +570,15 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::shrink_to_fit()
       last_block = priv_prev_block(old_end_block);
    }
 
-   size_type last_block_size = last_block->m_size;
+   const size_type last_block_size = last_block->m_size;
 
    //Erase block from the free tree, since we will erase it
    m_header.m_imultiset.erase(Imultiset::s_iterator_to(*last_block));
 
-   size_type shrunk_border_offset = (size_type)(reinterpret_cast<char*>(last_block) -
+   const size_type shrunk_border_offset = (size_type)(reinterpret_cast<char*>(last_block) -
                                        reinterpret_cast<char*>(this)) + EndCtrlBlockBytes;
 
-   block_ctrl *new_end_block = last_block;
+   block_ctrl * const new_end_block = last_block;
    algo_impl_t::assert_alignment(new_end_block);
 
    //Write new end block attributes
@@ -634,7 +634,7 @@ inline bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    //-----------------------
    boost::interprocess::scoped_lock<mutex_type> guard(m_header);
    //-----------------------
-   size_type block1_off  =
+   const size_type block1_off  =
       priv_first_block_offset_from_this(this, m_header.m_extra_hdr_bytes);
 
    return m_header.m_allocated == 0 &&
@@ -658,12 +658,13 @@ bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    }
 
    //Calculate the maximum free memory available in the segment
-   size_type block1_off  =
+   const size_type block1_off  =
       priv_first_block_offset_from_this(this, m_header.m_extra_hdr_bytes);
-   size_type max_free_memory = m_header.m_size - block1_off;
+   const size_type max_free_memory = m_header.m_size - block1_off;
 
    //Iterate through all blocks obtaining their size
-   imultiset_iterator ib(m_header.m_imultiset.begin()), ie(m_header.m_imultiset.end());
+   imultiset_iterator ib(m_header.m_imultiset.begin());
+   const imultiset_iterator ie(m_header.m_imultiset.end());
    size_type free_memory = 0;
    for(; ib != ie; ++ib){
       if(!algo_impl_t::check_alignment(&*ib)){
@@ -721,8 +722,8 @@ inline void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    if(limit_size > max_count || preferred_size > max_count){
       return reuse_ptr = 0, static_cast<void*>(0);
    }
-   size_type l_size = limit_size*sizeof_object;
-   size_type p_size = preferred_size*sizeof_object;
+   const size_type l_size = limit_size*sizeof_object;
+   const size_type p_size = preferred_size*sizeof_object;
    size_type r_size;
 
    {
@@ -752,7 +753,8 @@ inline void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::zero_free_m
    //-----------------------
    boost::interprocess::scoped_lock<mutex_type> guard(m_header);
    //-----------------------
-   imultiset_iterator ib(m_header.m_imultiset.begin()), ie(m_header.m_imultiset.end());
+   imultiset_iterator ib(m_header.m_imultiset.begin());
+   const imultiset_iterator ie(m_header.m_imultiset.end());
 
    //Iterate through all blocks obtaining their size
    while(ib != ie){
@@ -800,19 +802,17 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
 
    if(command & boost::interprocess::expand_bwd){
       //Obtain the real size of the block
-      block_ctrl *reuse = priv_get_block(reuse_ptr);
+      block_ctrl * const reuse = priv_get_block(reuse_ptr);
 
       //Sanity check
       algo_impl_t::assert_alignment(reuse);
-
-      block_ctrl *prev_block;
 
       //If the previous block is not free, there is nothing to do
       if(priv_is_prev_allocated(reuse)){
          return 0;
       }
 
-      prev_block = priv_prev_block(reuse);
+      block_ctrl * const prev_block = priv_prev_block(reuse);
       BOOST_ASSERT(!priv_is_allocated_block(prev_block));
 
       //Some sanity checks
@@ -842,7 +842,7 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
          }
          //We need a minimum size to split the previous one
          if(prev_block->m_size >= (needs_backwards_aligned/Alignment + BlockCtrlUnits)){
-            block_ctrl *new_block = move_detail::force_ptr<block_ctrl*>
+            block_ctrl * const new_block = move_detail::force_ptr<block_ctrl*>
                (reinterpret_cast<char*>(reuse) - needs_backwards_aligned);
 
             //Free old previous buffer
@@ -860,7 +860,7 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
             //If the new size fulfills tree invariants do nothing,
             //otherwise erase() + insert()
             {
-               imultiset_iterator prev_block_it(Imultiset::s_iterator_to(*prev_block));
+               const imultiset_iterator prev_block_it(Imultiset::s_iterator_to(*prev_block));
                imultiset_iterator was_smaller_it(prev_block_it);
                if(prev_block_it != m_header.m_imultiset.begin() &&
                   (--(was_smaller_it = prev_block_it))->m_size > prev_block->m_size){
@@ -877,8 +877,8 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
 
             //If the backwards expansion has remaining bytes in the
             //first bytes, fill them with a pattern
-            void *p = priv_get_user_buffer(new_block);
-            void *user_ptr = reinterpret_cast<char*>(p);
+            void * const p = priv_get_user_buffer(new_block);
+            void * const user_ptr = reinterpret_cast<char*>(p);
             BOOST_ASSERT(size_type(static_cast<char*>(reuse_ptr) - static_cast<char*>(user_ptr)) % sizeof_object == 0);
             algo_impl_t::assert_alignment(user_ptr);
             return user_ptr;
@@ -902,7 +902,7 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
 
             //If the backwards expansion has remaining bytes in the
             //first bytes, fill them with a pattern
-            void *user_ptr = priv_get_user_buffer(prev_block);
+            void * const user_ptr = priv_get_user_buffer(prev_block);
             BOOST_ASSERT(size_type(static_cast<char*>(reuse_ptr) - static_cast<char*>(user_ptr)) % sizeof_object == 0);
             algo_impl_t::assert_alignment(user_ptr);
             return user_ptr;
@@ -940,7 +940,7 @@ void * rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    size_type const preferred_size = prefer_in_recvd_out_size;
    if(command & boost::interprocess::shrink_in_place){
       if(!reuse_ptr)  return static_cast<void*>(0);
-      bool success =
+      const bool success =
          algo_impl_t::shrink(this, reuse_ptr, limit_size, prefer_in_recvd_out_size = preferred_size);
       return success ? reuse_ptr : 0;
    }
@@ -951,15 +951,15 @@ void * rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
       return reuse_ptr = 0, static_cast<void*>(0);
 
    //Number of units to request (including block_ctrl header)
-   size_type preferred_units = priv_get_total_units(preferred_size);
+   const size_type preferred_units = priv_get_total_units(preferred_size);
 
    //Number of units to request (including block_ctrl header)
-   size_type limit_units = priv_get_total_units(limit_size);
+   const size_type limit_units = priv_get_total_units(limit_size);
 
    //Expand in place
    prefer_in_recvd_out_size = preferred_size;
    if(reuse_ptr && (command & (boost::interprocess::expand_fwd | boost::interprocess::expand_bwd))){
-      void *ret = priv_expand_both_sides
+      void * const ret = priv_expand_both_sides
          (command, limit_size, prefer_in_recvd_out_size, reuse_ptr, true, sizeof_object, alignof_object);
       if(ret)
          return ret;
@@ -1034,8 +1034,8 @@ bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
 {
    size_type const preferred_size = prefer_in_recvd_out_size;
    //Obtain the real size of the block
-   block_ctrl *block = priv_get_block(ptr);
-   size_type old_block_units = block->m_size;
+   block_ctrl * const block = priv_get_block(ptr);
+   const size_type old_block_units = block->m_size;
 
    //The block must be marked as allocated and the sizes must be equal
    BOOST_ASSERT(priv_is_allocated_block(block));
@@ -1071,7 +1071,7 @@ bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    }
 
    //Now get the maximum size the user can allocate
-   size_type intended_user_units = (merged_user_units < preferred_user_units) ?
+   const size_type intended_user_units = (merged_user_units < preferred_user_units) ?
       merged_user_units : preferred_user_units;
 
    //These are total units of the merged block (supposing the next block can be split)
@@ -1092,11 +1092,11 @@ bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
       //This fixup must be done in two parts, because the new next block might
       //overwrite the tree hook of the old next block. So we first erase the
       //old if needed and we'll insert the new one after creating the new next
-      imultiset_iterator old_next_block_it(Imultiset::s_iterator_to(*next_block));
+      const imultiset_iterator old_next_block_it(Imultiset::s_iterator_to(*next_block));
       m_header.m_imultiset.erase(old_next_block_it);
 
       //This is the remaining block
-      block_ctrl *rem_block = 
+      block_ctrl * const rem_block = 
          ::new(reinterpret_cast<char*>(block) + intended_units*Alignment, boost_container_new_t()) block_ctrl;
       rem_block->m_size = rem_units & block_ctrl::size_mask;
       algo_impl_t::assert_alignment(rem_block);
@@ -1144,7 +1144,7 @@ typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl *
    //The first block's logic is different from the rest of blocks: stores in m_prev_size the absolute
    //distance with the end block
    BOOST_ASSERT(first_segment_block->m_prev_allocated);
-   block_ctrl *end_block = move_detail::force_ptr<block_ctrl*>
+   block_ctrl * const end_block = move_detail::force_ptr<block_ctrl*>
       (reinterpret_cast<char*>(first_segment_block) + first_segment_block->m_prev_size*Alignment);
    (void)end_block;
    BOOST_ASSERT(end_block->m_allocated == 1);
@@ -1161,7 +1161,7 @@ typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl *
    //The first block's logic is different from the rest of blocks: stores in m_prev_size the absolute
    //distance with the end block
    BOOST_ASSERT(end_segment_block->m_allocated);
-   block_ctrl *first_block = move_detail::force_ptr<block_ctrl*>
+   block_ctrl * const first_block = move_detail::force_ptr<block_ctrl*>
       (reinterpret_cast<char*>(end_segment_block) - end_segment_block->m_size*Alignment);
    (void)first_block;
    BOOST_ASSERT(first_block->m_prev_allocated == 1);
@@ -1184,12 +1184,12 @@ template<class MutexFamily, class VoidPointer, std::size_t MemAlignment> inline
 bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_is_allocated_block
       (typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl *block)
 {
-   bool allocated = block->m_allocated != 0;
+   const bool allocated = block->m_allocated != 0;
    #ifndef NDEBUG
    if(block != priv_end_block()){
-      block_ctrl *next_block = move_detail::force_ptr<block_ctrl*>
+      const block_ctrl * const next_block = move_detail::force_ptr<block_ctrl*>
          (reinterpret_cast<char*>(block) + block->m_size*Alignment);
-      bool next_block_prev_allocated = next_block->m_prev_allocated != 0;
+      const bool next_block_prev_allocated = next_block->m_prev_allocated != 0;
       (void)next_block_prev_allocated;
       BOOST_ASSERT(allocated == next_block_prev_allocated);
    }
@@ -1207,7 +1207,7 @@ bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_is_prev_alloc
    else{
       #ifndef NDEBUG
       if(block != priv_first_block()){
-         block_ctrl *prev = priv_prev_block(block);
+         const block_ctrl * const prev = priv_prev_block(block);
          (void)prev;
          BOOST_ASSERT(!prev->m_allocated);
          BOOST_ASSERT(prev->m_size == block->m_prev_size);
@@ -1231,7 +1231,7 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_mark_as_free_
       (typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl *block)
 {
    block->m_allocated = 0;
-   block_ctrl *next_block = priv_next_block(block);
+   block_ctrl * const next_block = priv_next_block(block);
    next_block->m_prev_allocated = 0;
    next_block->m_prev_size = block->m_size;
 }
@@ -1242,8 +1242,8 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_check_and_al
    ,typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl* block
    ,size_type &received_size)
 {
-   size_type upper_nunits = nunits + BlockCtrlUnits;
-   imultiset_iterator it_old = Imultiset::s_iterator_to(*block);
+   const size_type upper_nunits = nunits + BlockCtrlUnits;
+   const imultiset_iterator it_old = Imultiset::s_iterator_to(*block);
    algo_impl_t::assert_alignment(block);
    BOOST_ASSERT(block->m_size >= nunits);
    BOOST_INTERPROCESS_ASSUME(block->m_size >= nunits);
@@ -1252,12 +1252,12 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_check_and_al
       //This block is bigger than needed, split it in
       //two blocks, the first's size will be "units" and
       //the second's size "block->m_size-units"
-      size_type block_old_size = block->m_size;
+      const size_type block_old_size = block->m_size;
       block->m_size = nunits & block_ctrl::size_mask;
       BOOST_ASSERT(block->m_size >= BlockCtrlUnits);
 
       //This is the remaining block
-      block_ctrl *rem_block =
+      block_ctrl * const rem_block =
          ::new(reinterpret_cast<char*>(block) + Alignment*nunits, boost_container_new_t()) block_ctrl;
       algo_impl_t::assert_alignment(rem_block);
       rem_block->m_size = (block_old_size - nunits) & block_ctrl::size_mask;
@@ -1285,11 +1285,11 @@ void* rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_check_and_al
 
    //Clear the memory occupied by the tree hook, since this won't be
    //cleared with zero_free_memory
-   TreeHook *t = static_cast<TreeHook*>(block);
+   TreeHook * const t = static_cast<TreeHook*>(block);
    //Just clear the memory part reserved for the user
-   std::size_t tree_hook_offset_in_block = std::size_t((char*)t - (char*)block);
+   const std::size_t tree_hook_offset_in_block = std::size_t((char*)t - (char*)block);
    //volatile char *ptr =
-   char *ptr = reinterpret_cast<char*>(block)+tree_hook_offset_in_block;
+   char * const ptr = reinterpret_cast<char*>(block)+tree_hook_offset_in_block;
    const std::size_t s = BlockCtrlBytes - tree_hook_offset_in_block;
    std::memset(ptr, 0, s);
    this->priv_next_block(block)->m_prev_size = 0;
@@ -1311,7 +1311,7 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_deallocate(vo
 {
    if(!addr)   return;
 
-   block_ctrl *block = priv_get_block(addr);
+   block_ctrl * const block = priv_get_block(addr);
 
    //The blocks must be marked as allocated and the sizes must be equal
    BOOST_ASSERT(priv_is_allocated_block(block));
@@ -1319,7 +1319,7 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_deallocate(vo
    //Check if alignment and block size are right
    algo_impl_t::assert_alignment(addr);
 
-   size_type block_old_size = Alignment*(size_type)block->m_size;
+   const size_type block_old_size = Alignment*(size_type)block->m_size;
    BOOST_ASSERT(m_header.m_allocated >= block_old_size);
 
    //Update used memory count

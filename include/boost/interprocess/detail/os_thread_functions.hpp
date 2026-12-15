@@ -212,8 +212,8 @@ inline unsigned long get_system_tick_in_highres_counts()
    }
    else{
       //In femtoseconds
-      __int64 count_fs    = (1000000000000000LL - 1LL)/freq + 1LL;
-      __int64 tick_counts = (static_cast<__int64>(curres)*100000000LL - 1LL)/count_fs + 1LL;
+      const __int64 count_fs    = (1000000000000000LL - 1LL)/freq + 1LL;
+      const __int64 tick_counts = (static_cast<__int64>(curres)*100000000LL - 1LL)/count_fs + 1LL;
       return static_cast<unsigned long>(tick_counts);
    }
 }
@@ -229,7 +229,7 @@ inline OS_highres_count_t get_current_system_highres_count()
 
 inline unsigned get_current_system_highres_rand()
 {
-   unsigned __int64 count = (unsigned __int64) get_current_system_highres_count();
+   const unsigned __int64 count = (unsigned __int64) get_current_system_highres_count();
    return static_cast<unsigned>(count + (count >> 32u));
 }
 
@@ -333,7 +333,7 @@ inline OS_thread_id_t get_current_thread_id()
 
 inline OS_thread_id_t get_invalid_thread_id()
 {
-   static pthread_t invalid_id;
+   static const pthread_t invalid_id = pthread_t();
    return invalid_id;
 }
 
@@ -538,7 +538,7 @@ inline OS_highres_count_t get_current_system_highres_count()
 
 inline unsigned get_current_system_highres_rand()
 {
-   OS_highres_count_t count = get_current_system_highres_count();
+   const OS_highres_count_t count = get_current_system_highres_count();
    #if defined(BOOST_INTERPROCESS_CLOCK_MONOTONIC)
       return static_cast<unsigned>(count.tv_sec + count.tv_nsec);
    #elif defined(BOOST_INTERPROCESS_MATCH_ABSOLUTE_TIME)
@@ -646,7 +646,7 @@ inline void thread_sleep_ms(unsigned int ms)
 //is parsed once and cached instead of re-reading /proc on every call.
 inline unsigned long long read_process_start_time_us()
 {
-   int fd = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::open("/proc/self/stat", O_RDONLY));
+   const int fd = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::open("/proc/self/stat", O_RDONLY));
    if(fd < 0){
       return 0u;
    }
@@ -675,8 +675,8 @@ inline unsigned long long read_process_start_time_us()
    }
    while(*p == ' ') ++p;
 
-   unsigned long long ticks = std::strtoull(p, 0, 10);
-   long clk_tck = ::sysconf(_SC_CLK_TCK);
+   const unsigned long long ticks = std::strtoull(p, 0, 10);
+   const long clk_tck = ::sysconf(_SC_CLK_TCK);
    if(clk_tck <= 0){
       return ticks;
    }
@@ -777,7 +777,7 @@ inline unsigned long long get_current_process_creation_time()
 inline unsigned int get_num_cores()
 {
    #ifdef _SC_NPROCESSORS_ONLN
-      long cores = ::sysconf(_SC_NPROCESSORS_ONLN);
+      const long cores = ::sysconf(_SC_NPROCESSORS_ONLN);
       // sysconf returns -1 if the name is invalid, the option does not exist or
       // does not have a definite limit.
       // if sysconf returns some other negative number, we have no idea
@@ -824,7 +824,7 @@ inline int thread_create(OS_thread_t * thread, void *(*start_routine)(void*), vo
 
 inline void thread_join(OS_thread_t thread)
 {
-   int ret = pthread_join(thread, 0);
+   const int ret = pthread_join(thread, 0);
    (void)ret;
    BOOST_ASSERT(0 == ret);
 }
@@ -846,7 +846,7 @@ inline void get_pid_str(pid_str_t &pid_str)
 
 inline int thread_create( OS_thread_t * thread, boost::ipwinapiext::LPTHREAD_START_ROUTINE_ start_routine, void* arg )
 {
-   void* h = boost::ipwinapiext::CreateThread(0, 0, start_routine, arg, 0, 0);
+   void * const h = boost::ipwinapiext::CreateThread(0, 0, start_routine, arg, 0, 0);
 
    if( h != 0 ){
       thread->m_handle = h;
@@ -860,12 +860,12 @@ inline int thread_create( OS_thread_t * thread, boost::ipwinapiext::LPTHREAD_STA
 inline void thread_join( OS_thread_t thread)
 {
    {
-      unsigned long ret = winapi::wait_for_single_object( thread.handle(), winapi::infinite_time );
+      const unsigned long ret = winapi::wait_for_single_object( thread.handle(), winapi::infinite_time );
       BOOST_ASSERT(0 == ret);
       (void)ret;
    }
    {
-      bool ret = winapi::close_handle(thread.handle());
+      const bool ret = winapi::close_handle(thread.handle());
       BOOST_ASSERT(true == ret);
       (void)ret;
    }
@@ -889,7 +889,7 @@ class os_thread_func_ptr_deleter
    {}
 
    T *release()
-   {  T *p = m_p; m_p = 0; return p;  }
+   {  T * const p = m_p; m_p = 0; return p;  }
 
    T *get() const
    {  return m_p;  }
@@ -906,7 +906,7 @@ class os_thread_func_ptr_deleter
 
 inline void launch_thread_run(void *pv)
 {
-   os_thread_func_ptr_deleter<abstract_thread> pt( static_cast<abstract_thread *>( pv ) );
+   const os_thread_func_ptr_deleter<abstract_thread> pt( static_cast<abstract_thread *>( pv ) );
    BOOST_INTERPROCESS_TRY{
       pt->run();
    }
@@ -958,7 +958,7 @@ inline int thread_launch( OS_thread_t & pt, F f )
 {
    os_thread_func_ptr_deleter<abstract_thread> p( new launch_thread_impl<F>( f ) );
 
-   int r = thread_create(&pt, launch_thread_routine, p.get());
+   const int r = thread_create(&pt, launch_thread_routine, p.get());
    if( r == 0 ){
       p.release();
    }

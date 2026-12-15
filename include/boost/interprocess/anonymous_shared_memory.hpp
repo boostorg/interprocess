@@ -73,18 +73,17 @@ inline mapped_region
 anonymous_shared_memory(std::size_t size, void *address = 0)
 #if (!defined(BOOST_INTERPROCESS_WINDOWS))
 {
-   int flags;
-   int fd = -1;
-
    #if defined(MAP_ANONYMOUS) //Use MAP_ANONYMOUS
-   flags = MAP_ANONYMOUS | MAP_SHARED;
+   const int flags = MAP_ANONYMOUS | MAP_SHARED;
+   const int fd = -1;
    #elif !defined(MAP_ANONYMOUS) && defined(MAP_ANON) //use MAP_ANON
-   flags = MAP_ANON | MAP_SHARED;
+   const int flags = MAP_ANON | MAP_SHARED;
+   const int fd = -1;
    #else // Use "/dev/zero"
-   fd = open("/dev/zero", O_RDWR);
-   flags = MAP_SHARED;
+   const int flags = MAP_SHARED;
+   const int fd = open("/dev/zero", O_RDWR);
    if(fd == -1){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
    #endif
@@ -100,7 +99,7 @@ anonymous_shared_memory(std::size_t size, void *address = 0)
    if(address == MAP_FAILED){
       if(fd != -1)
          close(fd);
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 
@@ -111,7 +110,7 @@ anonymous_shared_memory(std::size_t size, void *address = 0)
 }
 #else
 {
-   windows_shared_memory anonymous_mapping(create_only, (char*)0, read_write, size);
+   const windows_shared_memory anonymous_mapping(create_only, (char*)0, read_write, size);
    return mapped_region(anonymous_mapping, read_write, 0, size, address);
 }
 

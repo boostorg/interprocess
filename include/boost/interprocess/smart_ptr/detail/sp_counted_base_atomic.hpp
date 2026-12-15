@@ -66,7 +66,7 @@ public:
     {
         for( ;; )
         {
-            boost::uint32_t tmp = static_cast< boost::uint32_t const volatile& >( use_count_ );
+            const boost::uint32_t tmp = static_cast< boost::uint32_t const volatile& >( use_count_ );
             if( tmp == 0 ) return false;
             //On success this thread starts using the object, so it must acquire
             //what the thread that created it released. Nothing is published

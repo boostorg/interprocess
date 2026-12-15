@@ -107,7 +107,7 @@ BOOST_INTERPROCESS_FORCEINLINE bool spin_mutex::try_lock(void)
    //Taking the mutex must be an acquire, so that everything the previous owner
    //did before releasing it is visible here. Nothing has to be ordered when the
    //mutex is already taken and the swap fails
-   boost::uint32_t prev_s = ipcdetail::atomic_xchg32_acquire(const_cast<boost::uint32_t*>(&m_s), 1);
+   const boost::uint32_t prev_s = ipcdetail::atomic_xchg32_acquire(const_cast<boost::uint32_t*>(&m_s), 1);
    //A zero previous value means this thread performed the swap and owns the
    //mutex. Re-reading m_s would add nothing: no other thread can change it
    //while it is owned here

@@ -107,7 +107,7 @@ class winapi_semaphore_wrapper
 
    void *release()
    {
-      void *hnd = m_sem_hnd;
+      void * const hnd = m_sem_hnd;
       m_sem_hnd = winapi::invalid_handle_value;
       return hnd;
    }
@@ -157,7 +157,7 @@ class winapi_semaphore_wrapper
    }
 
    void swap(winapi_semaphore_wrapper &other)
-   {  void *tmp = m_sem_hnd; m_sem_hnd = other.m_sem_hnd; other.m_sem_hnd = tmp;   }
+   {  void * const tmp = m_sem_hnd; m_sem_hnd = other.m_sem_hnd; other.m_sem_hnd = tmp;   }
 };
 
 }  //namespace ipcdetail {

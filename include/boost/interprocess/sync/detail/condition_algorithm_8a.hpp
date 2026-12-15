@@ -208,7 +208,7 @@ class condition_algorithm_8a
       lock_inverter<Lock> inverted_lock(lock);
       scoped_lock<lock_inverter<Lock> >   external_unlock(inverted_lock);
 
-      bool bTimedOut = !do_sem_timed_wait(data.get_sem_block_queue(), abs_time, bool_<TimeoutEnabled>());
+      const bool bTimedOut = !do_sem_timed_wait(data.get_sem_block_queue(), abs_time, bool_<TimeoutEnabled>());
 
       {
          scoped_lock<mutex_type> locker(data.get_mtx_unblock_lock());

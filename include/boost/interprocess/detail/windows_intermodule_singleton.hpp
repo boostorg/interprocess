@@ -59,7 +59,7 @@ class windows_semaphore_based_map
    public:
    windows_semaphore_based_map()
    {
-      map_type *m = new map_type;
+      map_type * const m = new map_type;
       boost::uint32_t initial_count = 0;
       boost::uint32_t max_count = 0;
 
@@ -173,8 +173,8 @@ class windows_semaphore_based_map
             void *addr;
             boost::uint64_t addr_uint64;
          } caster;
-         boost::uint32_t max_count(boost::uint32_t(m_sem_map.limit()))
-                       , initial_count(boost::uint32_t(m_sem_map.value()));
+         boost::uint32_t max_count(boost::uint32_t(m_sem_map.limit()));
+         const boost::uint32_t initial_count(boost::uint32_t(m_sem_map.value()));
          //Clear quasi-top bit
          max_count &= boost::uint32_t(0xBFFFFFFF);
          caster.addr_uint64 = max_count;
@@ -188,7 +188,7 @@ class windows_semaphore_based_map
    {
       scoped_lock<winapi_mutex_wrapper> lck(m_mtx_lock);
       map_type &map = this->get_map_unlocked();
-      map_type::iterator it = map.find(boost::container::string(name));
+      const map_type::iterator it = map.find(boost::container::string(name));
       if(it != map.end()){
          return &it->second;
       }
@@ -201,7 +201,7 @@ class windows_semaphore_based_map
    {
       scoped_lock<winapi_mutex_wrapper> lck(m_mtx_lock);
       map_type &map = this->get_map_unlocked();
-      map_type::iterator it = map.insert(map_type::value_type(boost::container::string(name), ref)).first;
+      const map_type::iterator it = map.insert(map_type::value_type(boost::container::string(name), ref)).first;
       return &it->second;
    }
 

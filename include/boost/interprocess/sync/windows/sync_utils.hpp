@@ -53,7 +53,7 @@ inline bool bytes_to_str(const void *mem, const std::size_t mem_length, char *ou
       , '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
 
    std::size_t char_counter = 0;
-   const char *buf = (const char *)mem;
+   const char * const buf = (const char *)mem;
    for(std::size_t i = 0; i != mem_length; ++i){
       out_str[char_counter++] = Characters[(buf[i]&0xF0)>>4];
       out_str[char_counter++] = Characters[(buf[i]&0x0F)];
@@ -75,7 +75,7 @@ inline bool bytes_to_str(const void *mem, const std::size_t mem_length, wchar_t 
       , L'8', L'9', L'A', L'B', L'C', L'D', L'E', L'F' };
 
    std::size_t char_counter = 0;
-   const char *buf = (const char *)mem;
+   const char * const buf = (const char *)mem;
    for(std::size_t i = 0; i != mem_length; ++i){
       out_str[char_counter++] = Characters[(buf[i]&0xF0)>>4];
       out_str[char_counter++] = Characters[(buf[i]&0x0F)];
@@ -165,9 +165,9 @@ class sync_handles
    static const std::size_t StrSize        = LengthOfGlobal + (sizeof(sync_id)*2+1);
    typedef char NameBuf[StrSize];
 
-   void fill_name(NameBuf &name, const sync_id &id)
+   void fill_name(NameBuf &name, const sync_id &id) const
    {
-      const char *n = "Global\\boost.ipc";
+      const char * const n = "Global\\boost.ipc";
       std::size_t i = 0;
       do{
          name[i] = n[i];
@@ -177,10 +177,10 @@ class sync_handles
       bytes_to_str(&id.internal_pod(), sizeof(id.internal_pod()), &name[LengthOfGlobal], len);
    }
 
-   void throw_if_error(void *hnd_val)
+   void throw_if_error(void *hnd_val) const
    {
       if(!hnd_val){
-         error_info err(static_cast<int>(winapi::get_last_error()));
+         const error_info err(static_cast<int>(winapi::get_last_error()));
          throw interprocess_exception(err);
       }
    }
@@ -223,9 +223,9 @@ class sync_handles
 
    void *obtain_mutex(const sync_id &id, const void *mapping_address, bool *popen_created = 0)
    {
-      id_map_type::value_type v(id, (void*)0);
+      const id_map_type::value_type v(id, (void*)0);
       scoped_lock<spin_mutex> lock(mtx_);
-      id_map_type::iterator it = umap_.insert(v).first;
+      const id_map_type::iterator it = umap_.insert(v).first;
       void *&hnd_val = it->second;
       if(!hnd_val){
          BOOST_ASSERT(map_.find(mapping_address) == map_.end());
@@ -244,9 +244,9 @@ class sync_handles
 
    void *obtain_semaphore(const sync_id &id, const void *mapping_address, unsigned int initial_count, bool *popen_created = 0)
    {
-      id_map_type::value_type v(id, (void*)0);
+      const id_map_type::value_type v(id, (void*)0);
       scoped_lock<spin_mutex> lock(mtx_);
-      id_map_type::iterator it = umap_.insert(v).first;
+      const id_map_type::iterator it = umap_.insert(v).first;
       void *&hnd_val = it->second;
       if(!hnd_val){
          BOOST_ASSERT(map_.find(mapping_address) == map_.end());
@@ -265,13 +265,13 @@ class sync_handles
    void destroy_handle(const sync_id &id, const void *mapping_address)
    {
       scoped_lock<spin_mutex> lock(mtx_);
-      id_map_type::iterator it = umap_.find(id);
-      id_map_type::iterator itend = umap_.end();
+      const id_map_type::iterator it = umap_.find(id);
+      const id_map_type::iterator itend = umap_.end();
 
       if(it != itend){
          winapi::close_handle(it->second);
          --num_handles_;
-         std::size_t i = map_.erase(mapping_address);
+         const std::size_t i = map_.erase(mapping_address);
          (void)i;
          BOOST_ASSERT(i == 1);   //The entry should be there
          umap_.erase(it);
@@ -280,19 +280,19 @@ class sync_handles
 
    void destroy_syncs_in_range(const void *addr, std::size_t size)
    {
-      const void *low_id(addr);
-      const void *hig_id(static_cast<const char*>(addr)+size);
+      const void * const low_id(addr);
+      const void * const hig_id(static_cast<const char*>(addr)+size);
       scoped_lock<spin_mutex> lock(mtx_);
-      addr_map_type::iterator itlow(map_.lower_bound(low_id)),
-                         ithig(map_.lower_bound(hig_id)),
-                         it(itlow);
+      const addr_map_type::iterator itlow(map_.lower_bound(low_id)),
+                               ithig(map_.lower_bound(hig_id));
+      addr_map_type::iterator it(itlow);
       for (; it != ithig; ++it){
-         sync_id ukey = it->second;
-         id_map_type::iterator uit = umap_.find(ukey);
+         const sync_id ukey = it->second;
+         const id_map_type::iterator uit = umap_.find(ukey);
          BOOST_ASSERT(uit != umap_.end());
          void * const hnd = uit->second;
          umap_.erase(ukey);
-         int ret = winapi::close_handle(hnd);
+         const int ret = winapi::close_handle(hnd);
          --num_handles_;
          BOOST_ASSERT(ret != 0); (void)ret;  //Sanity check that handle was ok
       }

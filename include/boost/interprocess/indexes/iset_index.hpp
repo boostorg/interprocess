@@ -61,7 +61,7 @@ struct iset_index_aux
    {
       bool operator()(const compare_key_type&i, const value_type &b) const
       {
-         std::size_t blen = b.name_length();
+         const std::size_t blen = b.name_length();
          return (i.m_len < blen) ||
                   (i.m_len == blen &&
                   std::char_traits<char_type>::compare
@@ -70,7 +70,7 @@ struct iset_index_aux
 
       bool operator()(const value_type &b, const compare_key_type&i) const
       {
-         std::size_t blen = b.name_length();
+         const std::size_t blen = b.name_length();
          return (blen < i.m_len) ||
                   (blen == i.m_len &&
                   std::char_traits<char_type>::compare
@@ -79,8 +79,8 @@ struct iset_index_aux
 
       bool operator()(const value_type& a, const value_type& b) const
       {
-         std::size_t alen = a.name_length();
-         std::size_t blen = b.name_length();
+         const std::size_t alen = a.name_length();
+         const std::size_t blen = b.name_length();
          return (alen < blen) ||
             (alen == blen &&
                std::char_traits<char_type>::compare

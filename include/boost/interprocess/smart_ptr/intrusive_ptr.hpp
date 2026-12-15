@@ -157,7 +157,7 @@ class intrusive_ptr
    //!intrusive_ptr_release(to_raw_pointer(m_ptr)). Does not throw
    void reset() BOOST_NOEXCEPT {
       if(m_ptr != 0) {
-        pointer ptr = m_ptr;
+        const pointer ptr = m_ptr;
         m_ptr = 0;
         intrusive_ptr_release(ipcdetail::to_raw_pointer(ptr));
       }

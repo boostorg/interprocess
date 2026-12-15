@@ -321,7 +321,7 @@ inline bool shared_memory_object::remove(const char *filename)
 inline void shared_memory_object::truncate(offset_t length)
 {
    if(!ipcdetail::truncate_file(m_handle, (std::size_t)length)){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 }
@@ -391,7 +391,7 @@ inline bool shared_memory_object::try_open_or_create
       err = mode_error;
       return false;
    }
-   ::mode_t unix_perm = perm.get_permissions();
+   const ::mode_t unix_perm = perm.get_permissions();
 
    switch(type){
       case ipcdetail::DoOpen:
@@ -496,7 +496,7 @@ inline void shared_memory_object::truncate(offset_t length)
    }
 
    if (ret && ret != EOPNOTSUPP && ret != ENODEV && ret != EINVAL){
-      error_info err(ret);
+      const error_info err(ret);
       throw interprocess_exception(err);
    }
    //ftruncate fallback
@@ -506,7 +506,7 @@ inline void shared_memory_object::truncate(offset_t length)
    if (0 != ftruncate(m_handle, length)){
       if (errno == EINTR)
          goto handle_eintr;
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }

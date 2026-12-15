@@ -49,7 +49,7 @@ class mutex_traits
 
 inline void remove_if_can_lock_file(const char *file_path)
 {
-   file_handle_t fhnd = open_existing_file(file_path, read_write);
+   const file_handle_t fhnd = open_existing_file(file_path, read_write);
 
    if(fhnd != invalid_file()){
       bool acquired;
@@ -123,7 +123,7 @@ class robust_mutex_lock_file
          //Creating exclusively must fail with already_exists_error
          //to make sure we've locked the file and no one has
          //deleted it between creation and locking
-         file_handle_t fd2 = create_new_file(fname.c_str(), read_write, p);
+         const file_handle_t fd2 = create_new_file(fname.c_str(), read_write, p);
          if(fd2 != invalid_file()){
             close_file(fd);
             fd = fd2;
@@ -158,7 +158,7 @@ class robust_mutex_lock_file
    class other_process_lock_remover
    {
       public:
-      void operator()(const char *filepath, const char *filename)
+      void operator()(const char *filepath, const char *filename) const
       {
          std::string pid_str;
          //If the lock file is not our own lock file, then try to do the cleanup
@@ -199,15 +199,15 @@ class robust_spin_mutex
    bool timed_lock(const TimePoint &abs_time);
    void unlock();
    void consistent();
-   bool previous_owner_dead();
+   bool previous_owner_dead() const;
 
    private:
    static const unsigned int spin_threshold = 100u;
    bool lock_own_unique_file();
    bool robust_check();
    bool check_if_owner_dead_and_take_ownership_atomically();
-   bool is_owner_dead(boost::uint32_t own);
-   void owner_to_filename(boost::uint32_t own, std::string &s);
+   bool is_owner_dead(boost::uint32_t own) const;
+   void owner_to_filename(boost::uint32_t own, std::string &s) const;
    //The real mutex
    Mutex mtx;
    //The pid of the owner
@@ -258,7 +258,7 @@ inline bool robust_spin_mutex<Mutex>::timed_lock
 {  return try_based_timed_lock(*this, abs_time);   }
 
 template<class Mutex>
-inline void robust_spin_mutex<Mutex>::owner_to_filename(boost::uint32_t own, std::string &s)
+inline void robust_spin_mutex<Mutex>::owner_to_filename(boost::uint32_t own, std::string &s) const
 {
    robust_emulation_helpers::create_and_get_robust_lock_file_path(s, (OS_process_id_t)own);
 }
@@ -279,7 +279,7 @@ inline bool robust_spin_mutex<Mutex>::robust_check()
 template<class Mutex>
 inline bool robust_spin_mutex<Mutex>::check_if_owner_dead_and_take_ownership_atomically()
 {
-   boost::uint32_t cur_owner = static_cast<boost::uint32_t>(get_current_process_id());
+   const boost::uint32_t cur_owner = static_cast<boost::uint32_t>(get_current_process_id());
    boost::uint32_t old_owner = atomic_read32(&this->owner), old_owner2;
    //The cas loop guarantees that only one thread from this or another process
    //will succeed taking ownership
@@ -298,7 +298,7 @@ inline bool robust_spin_mutex<Mutex>::check_if_owner_dead_and_take_ownership_ato
 }
 
 template<class Mutex>
-inline bool robust_spin_mutex<Mutex>::is_owner_dead(boost::uint32_t own)
+inline bool robust_spin_mutex<Mutex>::is_owner_dead(boost::uint32_t own) const
 {
    //If owner is an invalid id, then it's clear it's dead
    if(own == static_cast<boost::uint32_t>(get_invalid_process_id())){
@@ -310,7 +310,7 @@ inline bool robust_spin_mutex<Mutex>::is_owner_dead(boost::uint32_t own)
    this->owner_to_filename(own, file);
 
    //Now the logic is to open and lock it
-   file_handle_t fhnd = open_existing_file(file.c_str(), read_write);
+   const file_handle_t fhnd = open_existing_file(file.c_str(), read_write);
 
    if(fhnd != invalid_file()){
       //If we can open the file, lock it.
@@ -349,7 +349,7 @@ inline void robust_spin_mutex<Mutex>::consistent()
 }
 
 template<class Mutex>
-inline bool robust_spin_mutex<Mutex>::previous_owner_dead()
+inline bool robust_spin_mutex<Mutex>::previous_owner_dead() const
 {
    //Notifies if a owner recovery has been performed in the last lock()
    return atomic_read32(&this->state) == fixing_state;
@@ -373,7 +373,7 @@ template<class Mutex>
 inline bool robust_spin_mutex<Mutex>::lock_own_unique_file()
 {
    //This function forces instantiation of the singleton
-   robust_emulation_helpers::robust_mutex_lock_file* dummy =
+   robust_emulation_helpers::robust_mutex_lock_file * const dummy =
       &ipcdetail::intermodule_singleton
          <robust_emulation_helpers::robust_mutex_lock_file>::get();
    return dummy != 0;

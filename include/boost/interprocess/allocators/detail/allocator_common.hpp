@@ -186,7 +186,7 @@ template<class NodePool>
 inline void destroy_node_pool_if_last_link(NodePool *pool)
 {
    //Get segment manager
-   typename NodePool::segment_manager *mngr = pool->get_segment_manager();
+   typename NodePool::segment_manager * const mngr = pool->get_segment_manager();
    //Execute destruction functor atomically
    destroy_if_last_link_func<NodePool>func(pool);
    mngr->atomic_func(func);
@@ -264,7 +264,7 @@ class cache_impl
       BOOST_INTERPROCESS_TRY{
          //If don't have any cached node, we have to get a new list of free nodes from the pool
          while(!m_cached_nodes.empty() && count--){
-            void *ret = ipcdetail::to_raw_pointer(m_cached_nodes.pop_front());
+            void * const ret = ipcdetail::to_raw_pointer(m_cached_nodes.pop_front());
             chain.push_back(ret);
             ++allocated;
          }
@@ -535,7 +535,7 @@ class node_pool_allocation_impl
    pointer allocate(size_type count)
    {
       typedef typename node_pool<0>::type node_pool_t;
-      node_pool_t *pool = node_pool<0>::get(this->derived()->get_node_pool());
+      node_pool_t * const pool = node_pool<0>::get(this->derived()->get_node_pool());
       if(size_overflows<sizeof(T)>(count)){
          throw bad_alloc();
       }
@@ -554,7 +554,7 @@ class node_pool_allocation_impl
    {
       (void)count;
       typedef typename node_pool<0>::type node_pool_t;
-      node_pool_t *pool = node_pool<0>::get(this->derived()->get_node_pool());
+      node_pool_t * const pool = node_pool<0>::get(this->derived()->get_node_pool());
       
       BOOST_IF_CONSTEXPR(Version == 1)
       if(count == 1){
@@ -572,7 +572,7 @@ class node_pool_allocation_impl
    pointer allocate_one()
    {
       typedef typename node_pool<0>::type node_pool_t;
-      node_pool_t *pool = node_pool<0>::get(this->derived()->get_node_pool());
+      node_pool_t * const pool = node_pool<0>::get(this->derived()->get_node_pool());
       return pointer(static_cast<value_type*>(pool->allocate_node()));
    }
 
@@ -585,7 +585,7 @@ class node_pool_allocation_impl
    void allocate_individual(size_type num_elements, multiallocation_chain &chain)
    {
       typedef typename node_pool<0>::type node_pool_t;
-      node_pool_t *pool = node_pool<0>::get(this->derived()->get_node_pool());
+      node_pool_t * const pool = node_pool<0>::get(this->derived()->get_node_pool());
       pool->allocate_nodes(num_elements, chain);
    }
 
@@ -595,7 +595,7 @@ class node_pool_allocation_impl
    void deallocate_one(const pointer &p)
    {
       typedef typename node_pool<0>::type node_pool_t;
-      node_pool_t *pool = node_pool<0>::get(this->derived()->get_node_pool());
+      node_pool_t * const pool = node_pool<0>::get(this->derived()->get_node_pool());
       pool->deallocate_node(ipcdetail::to_raw_pointer(p));
    }
 

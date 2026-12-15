@@ -115,7 +115,7 @@ inline spin_recursive_mutex::~spin_recursive_mutex(){}
 inline void spin_recursive_mutex::lock()
 {
    const OS_systemwide_thread_id_t thr_id(ipcdetail::get_current_systemwide_thread_id());
-   OS_systemwide_thread_id_t old_id = ipcdetail::load_owner_id(m_nOwner);
+   const OS_systemwide_thread_id_t old_id = ipcdetail::load_owner_id(m_nOwner);
 
    if(thr_id == old_id){
       if((unsigned int)(m_nLockCount+1) == 0){
@@ -133,8 +133,8 @@ inline void spin_recursive_mutex::lock()
 
 inline bool spin_recursive_mutex::try_lock()
 {
-   OS_systemwide_thread_id_t thr_id(ipcdetail::get_current_systemwide_thread_id());
-   OS_systemwide_thread_id_t old_id = ipcdetail::load_owner_id(m_nOwner);
+   const OS_systemwide_thread_id_t thr_id(ipcdetail::get_current_systemwide_thread_id());
+   const OS_systemwide_thread_id_t old_id = ipcdetail::load_owner_id(m_nOwner);
 
    if(thr_id == old_id) {  // we own it
       if((unsigned int)(m_nLockCount+1) == 0){
@@ -155,8 +155,8 @@ inline bool spin_recursive_mutex::try_lock()
 template<class TimePoint>
 inline bool spin_recursive_mutex::timed_lock(const TimePoint &abs_time)
 {
-   OS_systemwide_thread_id_t thr_id(ipcdetail::get_current_systemwide_thread_id());
-   OS_systemwide_thread_id_t old_id = ipcdetail::load_owner_id(m_nOwner);
+   const OS_systemwide_thread_id_t thr_id(ipcdetail::get_current_systemwide_thread_id());
+   const OS_systemwide_thread_id_t old_id = ipcdetail::load_owner_id(m_nOwner);
 
    if(thr_id == old_id) {  // we own it
       if((unsigned int)(m_nLockCount+1) == 0){

@@ -409,12 +409,12 @@ class mq_hdr_t
 
    iterator lower_bound(const msg_hdr_ptr_t & value, priority_functor<VoidPointer> func)
    {
-      iterator begin(this->inserted_ptr_begin()), end(this->inserted_ptr_end());
+      const iterator begin(this->inserted_ptr_begin()), end(this->inserted_ptr_end());
       if(end < begin){
-         iterator idx_end = &mp_index[difference_type(m_max_num_msg)];
+         const iterator idx_end = &mp_index[difference_type(m_max_num_msg)];
          iterator ret = std::lower_bound(begin, idx_end, value, func);
          if(idx_end == ret){
-            iterator idx_beg = &mp_index[0];
+            const iterator idx_beg = &mp_index[0];
             ret = std::lower_bound(idx_beg, end, value, func);
             //sanity check, these cases should not call lower_bound (optimized out)
             BOOST_ASSERT(ret != end);
@@ -432,8 +432,8 @@ class mq_hdr_t
 
    msg_header & insert_at(iterator where)
    {
-      iterator it_inserted_ptr_end = this->inserted_ptr_end();
-      iterator it_inserted_ptr_beg = this->inserted_ptr_begin();
+      const iterator it_inserted_ptr_end = this->inserted_ptr_end();
+      const iterator it_inserted_ptr_beg = this->inserted_ptr_begin();
       if(where == it_inserted_ptr_beg){
          //unsigned integer guarantees underflow
          m_cur_first_msg = m_cur_first_msg ? m_cur_first_msg : m_max_num_msg;
@@ -447,7 +447,7 @@ class mq_hdr_t
       }
       else{
          size_type pos  = size_type(where - &mp_index[0]);
-         size_type circ_pos = pos >= m_cur_first_msg ? pos - m_cur_first_msg : pos + (m_max_num_msg - m_cur_first_msg);
+         const size_type circ_pos = pos >= m_cur_first_msg ? pos - m_cur_first_msg : pos + (m_max_num_msg - m_cur_first_msg);
          //Check if it's more efficient to move back or move front
          if(circ_pos < m_cur_num_msg/2){
             //The queue can't be full so m_cur_num_msg == 0 or m_cur_num_msg <= pos
@@ -514,7 +514,8 @@ class mq_hdr_t
    msg_header & queue_free_msg(unsigned int priority)
    {
       //Get priority queue's range
-      iterator it  (inserted_ptr_begin()), it_end(inserted_ptr_end());
+      iterator it(inserted_ptr_begin());
+      const iterator it_end(inserted_ptr_end());
       //Optimize for non-priority usage
       if(m_cur_num_msg && priority > this->bottom_msg().priority){
          //Check for higher priority than all stored messages
@@ -528,7 +529,7 @@ class mq_hdr_t
             dummy_hdr.priority = priority;
 
             //Get free msg
-            msg_hdr_ptr_t dummy_ptr(&dummy_hdr);
+            const msg_hdr_ptr_t dummy_ptr(&dummy_hdr);
 
             //Check where the free message should be placed
             it = this->lower_bound(dummy_ptr, static_cast<priority_functor<VoidPointer>&>(*this));
@@ -566,7 +567,7 @@ class mq_hdr_t
          r_max_msg_size = ipcdetail::get_rounded_size<size_type>(m_max_msg_size, msg_hdr_align) + sizeof(msg_header);
 
       //Pointer to the index
-      msg_hdr_ptr_t *index =  move_detail::force_ptr<msg_hdr_ptr_t*>
+      msg_hdr_ptr_t * const index =  move_detail::force_ptr<msg_hdr_ptr_t*>
                                  (reinterpret_cast<char*>(this)+r_hdr_size);
 
       //Pointer to the first message header
@@ -626,10 +627,8 @@ class msg_queue_initialization_func_t
 
    bool operator()(void *address, size_type, bool created)
    {
-      char      *mptr;
-
       if(created){
-         mptr     = reinterpret_cast<char*>(address);
+         char * const mptr = reinterpret_cast<char*>(address);
          //Construct the message queue header at the beginning
          BOOST_INTERPROCESS_TRY{
             new (mptr) mq_hdr_t<VoidPointer>(m_maxmsg, m_maxmsgsize);

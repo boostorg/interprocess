@@ -105,15 +105,15 @@ struct iunordered_set_index_aux
 
       std::size_t operator()(const value_type &val) const
       {
-         const char_type* beg = ipcdetail::to_raw_pointer(val.name()),
-                        * end = beg + val.name_length();
+         const char_type * const beg = ipcdetail::to_raw_pointer(val.name()),
+                        * const end = beg + val.name_length();
          return hash_char_range(beg, end);
       }
 
       std::size_t operator()(const compare_key_type&i) const
       {
-         const char_type *beg = i.mp_str,
-                         *end = beg + i.m_len;
+         const char_type * const beg = i.mp_str,
+                         * const end = beg + i.m_len;
          return hash_char_range(beg, end);
       }
    };
@@ -184,7 +184,7 @@ class iunordered_set_index
    static bucket_ptr create_buckets(allocator_type &alloc, size_type num)
    {
       num = index_type::suggested_upper_bucket_count(num);
-      bucket_ptr buckets = alloc.allocate(num);
+      const bucket_ptr buckets = alloc.allocate(num);
       bucket_ptr buckets_init = buckets;
       for(size_type i = 0; i < num; ++i){
          ::new(to_raw_pointer(buckets_init++), boost_container_new_t())bucket_type();
@@ -211,7 +211,7 @@ class iunordered_set_index
          p->~bucket_type();
       }
 
-      bucket_ptr shunk_p = alloc.allocation_command
+      const bucket_ptr shunk_p = alloc.allocation_command
          (boost::interprocess::shrink_in_place | boost::interprocess::nothrow_allocation, received_size, received_size, buckets);
       BOOST_ASSERT(buckets == shunk_p); (void)shunk_p;
 
@@ -228,7 +228,7 @@ class iunordered_set_index
    {
       size_type received_size = new_num;
       bucket_ptr reuse(old_buckets);
-      bucket_ptr ret = alloc.allocation_command
+      const bucket_ptr ret = alloc.allocation_command
             (boost::interprocess::expand_fwd | boost::interprocess::allocate_new, new_num, received_size, reuse);
       if(ret == old_buckets){
          bucket_ptr buckets_init = old_buckets + difference_type(old_num);
@@ -286,10 +286,10 @@ class iunordered_set_index
    void reserve(size_type new_n)
    {
       //Let's maintain a 1.0f load factor
-      size_type old_n  = this->bucket_count();
+      const size_type old_n  = this->bucket_count();
       if(new_n <= old_n)
          return;
-      bucket_ptr old_p = this->bucket_pointer();
+      const bucket_ptr old_p = this->bucket_pointer();
       new_n = index_type::suggested_upper_bucket_count(new_n);
       bucket_ptr new_p;
       //This can throw
@@ -314,17 +314,16 @@ class iunordered_set_index
    //!previously allocated.
    void shrink_to_fit()
    {
-      size_type cur_size   = this->size();
-      size_type cur_count  = this->bucket_count();
-      bucket_ptr old_p = this->bucket_pointer();
+      const size_type cur_size   = this->size();
+      const size_type cur_count  = this->bucket_count();
+      const bucket_ptr old_p = this->bucket_pointer();
 
       if(!this->size() && old_p != bucket_ptr(&this->init_bucket)){
          this->rehash(bucket_traits(bucket_ptr(&this->init_bucket), 1));
          destroy_buckets(this->alloc, old_p, cur_count);
       }
       else{
-         size_type sug_count = 0; //gcc warning
-         sug_count = index_type::suggested_upper_bucket_count(cur_size);
+         const size_type sug_count = index_type::suggested_upper_bucket_count(cur_size);
 
          if(sug_count >= cur_count)
             return;
@@ -355,8 +354,8 @@ class iunordered_set_index
    iterator insert_commit
       (const compare_key_type &, void *, index_data_t &val, insert_commit_data& commit_data)
    {
-      iterator it = index_type::insert_commit(val, commit_data);
-      size_type cur_size      = this->size();
+      const iterator it = index_type::insert_commit(val, commit_data);
+      const size_type cur_size      = this->size();
       if(cur_size > this->bucket_count()){
          BOOST_INTERPROCESS_TRY{
             this->reserve(cur_size);

@@ -90,7 +90,7 @@ class winapi_mutex_wrapper
 
    void *release()
    {
-      void *hnd = m_mtx_hnd;
+      void * const hnd = m_mtx_hnd;
       m_mtx_hnd = 0;
       return hnd;
    }
@@ -123,7 +123,7 @@ class winapi_mutex_wrapper
    }
 
    void swap(winapi_mutex_wrapper &other)
-   {  void *tmp = m_mtx_hnd; m_mtx_hnd = other.m_mtx_hnd; other.m_mtx_hnd = tmp;   }
+   {  void * const tmp = m_mtx_hnd; m_mtx_hnd = other.m_mtx_hnd; other.m_mtx_hnd = tmp;   }
 };
 
 }  //namespace ipcdetail {

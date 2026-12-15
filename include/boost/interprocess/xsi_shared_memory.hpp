@@ -170,7 +170,7 @@ inline void xsi_shared_memory::swap(xsi_shared_memory &other) BOOST_NOEXCEPT
 }
 
 inline mapping_handle_t xsi_shared_memory::get_mapping_handle() const BOOST_NOEXCEPT
-{  mapping_handle_t mhnd = { m_shmid, true};   return mhnd;   }
+{  const mapping_handle_t mhnd = { m_shmid, true};   return mhnd;   }
 
 inline bool xsi_shared_memory::priv_open_or_create
    (ipcdetail::create_enum_t type, const xsi_key &key, const permissions& permissions, std::size_t size)
@@ -205,7 +205,7 @@ inline bool xsi_shared_memory::try_open_or_create
    }
 
    int ret = ::shmget(key.get_key(), size, shmflg);
-   int shmid = ret;
+   const int shmid = ret;
    if((type == ipcdetail::DoOpen) && (-1 != ret)){
       //Now get the size
       ::shmid_ds xsi_ds;

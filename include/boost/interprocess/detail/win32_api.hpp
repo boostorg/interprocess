@@ -901,8 +901,8 @@ inline bool set_file_pointer(void *handle, __int64 distance, __int64 *new_file_p
    //If the low part of the new position is INVALID_SET_FILE_POINTER, only the
    //last error tells success from failure, so clear it before the call.
    set_last_error(0);
-   boost::winapi::DWORD_ r = boost::winapi::SetFilePointer(handle, (long)distance, &highPart, move_method);
-   bool br = r != boost::winapi::INVALID_SET_FILE_POINTER_ || boost::winapi::GetLastError() == 0;
+   const boost::winapi::DWORD_ r = boost::winapi::SetFilePointer(handle, (long)distance, &highPart, move_method);
+   const bool br = r != boost::winapi::INVALID_SET_FILE_POINTER_ || boost::winapi::GetLastError() == 0;
    if (br && new_file_pointer){
       *new_file_pointer = (__int64)r + ((__int64)highPart << 32);
    }
@@ -1020,7 +1020,7 @@ struct function_address_holder
    static hmodule get_module_from_id(unsigned int id)
    {
       BOOST_ASSERT(id < (unsigned int)NumModule);
-      hmodule addr = get_module_handle(ModuleNames[id]);
+      const hmodule addr = get_module_handle(ModuleNames[id]);
       BOOST_ASSERT(addr);
       return addr;
    }
@@ -1047,7 +1047,7 @@ struct function_address_holder
    static farproc_t get_address_from_dll(const unsigned int id)
    {
       BOOST_ASSERT(id < (unsigned int)NumFunction);
-      farproc_t addr = get_proc_address(get_module(FunctionModules[id]), FunctionNames[id]);
+      const farproc_t addr = get_proc_address(get_module(FunctionModules[id]), FunctionNames[id]);
       BOOST_ASSERT(addr);
       return addr;
    }
@@ -1126,7 +1126,7 @@ struct dll_func
 //Complex winapi based functions...
 struct library_unloader
 {
-   hmodule lib_;
+   const hmodule lib_;
    library_unloader(hmodule module) : lib_(module){}
    ~library_unloader(){ free_library(lib_);  }
 };
@@ -1134,10 +1134,10 @@ struct library_unloader
 
 inline bool get_system_time_of_day_information(system_timeofday_information &info)
 {
-   NtQuerySystemInformation_t pNtQuerySystemInformation = reinterpret_cast<NtQuerySystemInformation_t>
+   const NtQuerySystemInformation_t pNtQuerySystemInformation = reinterpret_cast<NtQuerySystemInformation_t>
          (dll_func::get(dll_func::NtQuerySystemInformation));
    unsigned long res;
-   long status = pNtQuerySystemInformation(system_time_of_day_information, &info, sizeof(info), &res);
+   const long status = pNtQuerySystemInformation(system_time_of_day_information, &info, sizeof(info), &res);
    if(status){
       return false;
    }
@@ -1147,7 +1147,7 @@ inline bool get_system_time_of_day_information(system_timeofday_information &inf
 inline bool get_boot_time(unsigned char (&bootstamp) [BootstampLength])
 {
    system_timeofday_information info;
-   bool ret = get_system_time_of_day_information(info);
+   const bool ret = get_system_time_of_day_information(info);
    if(!ret){
       return false;
    }
@@ -1158,7 +1158,7 @@ inline bool get_boot_time(unsigned char (&bootstamp) [BootstampLength])
 inline bool get_boot_and_system_time(unsigned char (&bootsystemstamp) [BootAndSystemstampLength])
 {
    system_timeofday_information info;
-   bool ret = get_system_time_of_day_information(info);
+   const bool ret = get_system_time_of_day_information(info);
    if(!ret){
       return false;
    }
@@ -1174,7 +1174,7 @@ inline void buffer_to_wide_str(const void *buf, std::size_t length, wchar_t *str
       { L'0', L'1', L'2', L'3', L'4', L'5', L'6', L'7'
       , L'8', L'9', L'A', L'B', L'C', L'D', L'E', L'F' };
    std::size_t char_counter = 0;
-   const char *chbuf = static_cast<const char *>(buf);
+   const char * const chbuf = static_cast<const char *>(buf);
    for(std::size_t i = 0; i != length; ++i){
       str[char_counter++] = Characters[(chbuf[i]&0xF0)>>4];
       str[char_counter++] = Characters[(chbuf[i]&0x0F)];
@@ -1189,7 +1189,7 @@ inline void buffer_to_narrow_str(const void *buf, std::size_t length, char *str)
       { '0', '1', '2', '3', '4', '5', '6', '7'
       , '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
    std::size_t char_counter = 0;
-   const char *chbuf = static_cast<const char *>(buf);
+   const char * const chbuf = static_cast<const char *>(buf);
    for(std::size_t i = 0; i != length; ++i){
       str[char_counter++] = Characters[(chbuf[i]&0xF0)>>4];
       str[char_counter++] = Characters[(chbuf[i]&0x0F)];
@@ -1202,7 +1202,7 @@ inline bool get_boot_time_str(char *bootstamp_str, std::size_t &s)
    if(s < (BootstampLength*2))
       return false;
    system_timeofday_information info;
-   bool ret = get_system_time_of_day_information(info);
+   const bool ret = get_system_time_of_day_information(info);
    if(!ret){
       return false;
    }
@@ -1218,7 +1218,7 @@ inline bool get_boot_and_system_time_wstr(wchar_t *bootsystemstamp, std::size_t 
    if(s < (BootAndSystemstampLength*2))
       return false;
    system_timeofday_information info;
-   bool ret = get_system_time_of_day_information(info);
+   const bool ret = get_system_time_of_day_information(info);
    if(!ret){
       return false;
    }
@@ -1230,7 +1230,7 @@ inline bool get_boot_and_system_time_wstr(wchar_t *bootsystemstamp, std::size_t 
 
 class handle_closer
 {
-   void *handle_;
+   void * const handle_;
    handle_closer(const handle_closer &);
    handle_closer& operator=(const handle_closer &);
    public:
@@ -1253,7 +1253,7 @@ class c_heap_deleter
 
    void realloc_mem(std::size_t num_bytes)
    {
-      void *oldBuf = m_buf;
+      void * const oldBuf = m_buf;
       m_buf = ::realloc(m_buf, num_bytes);
       if (!m_buf){
          free(oldBuf);
@@ -1297,11 +1297,11 @@ inline bool unlink_file(const CharT *filename)
    //     Otherwise it will be used by already connected handles but the
    //     file name can't be used to open this file again
    BOOST_INTERPROCESS_TRY{
-      NtSetInformationFile_t pNtSetInformationFile =
+      const NtSetInformationFile_t pNtSetInformationFile =
          reinterpret_cast<NtSetInformationFile_t>(dll_func::get(dll_func::NtSetInformationFile));
 
       //First step: Obtain a handle to the file using Win32 rules. This resolves relative paths
-      void *fh = create_file(filename, delete_access, open_existing, 0, 0);
+      void * const fh = create_file(filename, delete_access, open_existing, 0, 0);
       if(fh == invalid_handle_value){
          return false;
       }
@@ -1384,8 +1384,8 @@ inline bool unlink_file(const CharT *filename)
       {
          //Don't use pNtSetInformationFile with file_disposition_information as it can return STATUS_CANNOT_DELETE
          //if the file is still mapped. Reopen it with NtOpenFile and file_delete_on_close
-         NtOpenFile_t pNtOpenFile = reinterpret_cast<NtOpenFile_t>(dll_func::get(dll_func::NtOpenFile));
-         NtClose_t pNtClose = reinterpret_cast<NtClose_t>(dll_func::get(dll_func::NtClose));
+         const NtOpenFile_t pNtOpenFile = reinterpret_cast<NtOpenFile_t>(dll_func::get(dll_func::NtOpenFile));
+         const NtClose_t pNtClose = reinterpret_cast<NtClose_t>(dll_func::get(dll_func::NtClose));
          const wchar_t empty_str [] = L"";
          unicode_string_t ustring = { sizeof(empty_str) - sizeof (wchar_t)   //length in bytes without null
                                     , sizeof(empty_str)   //total size in bytes of memory allocated for Buffer.
@@ -1410,7 +1410,7 @@ inline bool unlink_file(const CharT *filename)
 
 struct reg_closer
 {
-   hkey key_;
+   const hkey key_;
    reg_closer(hkey key) : key_(key){}
    ~reg_closer(){ reg_close_key(key_);  }
 };
@@ -1518,7 +1518,7 @@ inline void get_registry_value(const CharT *folder, const CharT *value_key, std:
 
 inline bool is_directory(const char *path)
 {
-   unsigned long attrib = GetFileAttributesA(path);
+   const unsigned long attrib = GetFileAttributesA(path);
 
    return (attrib != invalid_file_attributes &&
            (attrib & file_attribute_directory));
@@ -1526,11 +1526,11 @@ inline bool is_directory(const char *path)
 
 inline bool get_file_mapping_size(void *file_mapping_hnd, __int64 &size)
 {
-   NtQuerySection_t pNtQuerySection =
+   const NtQuerySection_t pNtQuerySection =
       reinterpret_cast<NtQuerySection_t>(dll_func::get(dll_func::NtQuerySection));
    //Obtain file name
    interprocess_section_basic_information info;
-   long ntstatus =
+   const long ntstatus =
       pNtQuerySection(file_mapping_hnd, section_basic_information, &info, sizeof(info), 0);
    size = info.section_size;
    return !ntstatus;
@@ -1539,10 +1539,10 @@ inline bool get_file_mapping_size(void *file_mapping_hnd, __int64 &size)
 inline bool get_semaphore_info(void *handle, long &count, long &limit)
 {
    winapi::interprocess_semaphore_basic_information info;
-   winapi::NtQuerySemaphore_t pNtQuerySemaphore =
+   const winapi::NtQuerySemaphore_t pNtQuerySemaphore =
          reinterpret_cast<winapi::NtQuerySemaphore_t>(dll_func::get(winapi::dll_func::NtQuerySemaphore));
    unsigned int ret_len;
-   long status = pNtQuerySemaphore(handle, winapi::semaphore_basic_information, &info, sizeof(info), &ret_len);
+   const long status = pNtQuerySemaphore(handle, winapi::semaphore_basic_information, &info, sizeof(info), &ret_len);
    count = (long)info.count;
    limit = (long)info.limit;
    return !status;
@@ -1550,7 +1550,7 @@ inline bool get_semaphore_info(void *handle, long &count, long &limit)
 
 inline bool query_timer_resolution(unsigned long *lowres, unsigned long *highres, unsigned long *curres)
 {
-   winapi::NtQueryTimerResolution_t pNtQueryTimerResolution =
+   const winapi::NtQueryTimerResolution_t pNtQueryTimerResolution =
          reinterpret_cast<winapi::NtQueryTimerResolution_t>(dll_func::get(winapi::dll_func::NtQueryTimerResolution));
    return !pNtQueryTimerResolution(lowres, highres, curres);
 }
@@ -1688,7 +1688,7 @@ struct interprocess_eventlogrecord
 
 class eventlog_handle_closer
 {
-   void *handle_;
+   void * const handle_;
    eventlog_handle_closer(const eventlog_handle_closer &);
    eventlog_handle_closer& operator=(const eventlog_handle_closer &);
    public:
@@ -1704,10 +1704,10 @@ inline bool find_record_in_buffer( const void* pBuffer, unsigned long dwBytesRea
                                  , unsigned int id_to_find, const interprocess_eventlogrecord *&pevent_log_record)
 {
    const unsigned char * pRecord = static_cast<const unsigned char*>(pBuffer);
-   const unsigned char * pEndOfRecords = pRecord + dwBytesRead;
+   const unsigned char * const pEndOfRecords = pRecord + dwBytesRead;
 
    while (pRecord < pEndOfRecords){
-      const interprocess_eventlogrecord *pTypedRecord = (const interprocess_eventlogrecord*)(const void*)pRecord;
+      const interprocess_eventlogrecord * const pTypedRecord = (const interprocess_eventlogrecord*)(const void*)pRecord;
       // Check provider, written at the end of the fixed-part of the record
 
       const CharT *const pName = static_cast<const CharT*>(static_cast<const void*>(pRecord + sizeof(interprocess_eventlogrecord)));
@@ -1731,8 +1731,8 @@ inline bool find_record_in_buffer( const void* pBuffer, unsigned long dwBytesRea
 //Adapted from http://msdn.microsoft.com/en-us/library/windows/desktop/bb427356.aspx
 inline bool get_last_bootup_time(std::string &stamp)
 {
-   const char *source_name = "System";
-   const char *provider_name = "EventLog";
+   const char * const source_name = "System";
+   const char * const provider_name = "EventLog";
    const unsigned short event_id = 6005u;
 
    unsigned long status = 0;
@@ -1741,7 +1741,7 @@ inline bool get_last_bootup_time(std::string &stamp)
    unsigned long dwMinimumBytesToRead = 0;
 
    // The source name (provider) must exist as a subkey of Application.
-   void *hEventLog = OpenEventLogA(0, source_name);
+   void * const hEventLog = OpenEventLogA(0, source_name);
    if (hEventLog){
       eventlog_handle_closer hnd_closer(hEventLog); (void)hnd_closer;
       // Allocate an initial block of memory used to read event records. The number
@@ -1797,8 +1797,8 @@ inline bool get_last_bootup_time(std::string &stamp)
 
 inline bool get_last_bootup_time(std::wstring &stamp)
 {
-   const wchar_t *source_name = L"System";
-   const wchar_t *provider_name = L"EventLog";
+   const wchar_t * const source_name = L"System";
+   const wchar_t * const provider_name = L"EventLog";
    const unsigned short event_id = 6005u;
 
    unsigned long status = 0;
@@ -1807,7 +1807,7 @@ inline bool get_last_bootup_time(std::wstring &stamp)
    unsigned long dwMinimumBytesToRead = 0;
 
    // The source name (provider) must exist as a subkey of Application.
-   void *hEventLog = OpenEventLogW(0, source_name);
+   void * const hEventLog = OpenEventLogW(0, source_name);
    if (hEventLog){
       eventlog_handle_closer hnd_closer(hEventLog); (void)hnd_closer;
       // Allocate an initial block of memory used to read event records. The number

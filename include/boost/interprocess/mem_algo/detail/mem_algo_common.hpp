@@ -149,7 +149,7 @@ class memory_algorithm_common
       size_type current_forward;
       //Swap if necessary
       if(max < min){
-         size_type tmp = min;
+         const size_type tmp = min;
          min = max;
          max = tmp;
       }
@@ -267,8 +267,8 @@ class memory_algorithm_common
       size_type const preferred_size = received_size;
       (void)memory_algo;
       //Obtain the real block
-      block_ctrl *block = memory_algo->priv_get_block(ptr);
-      size_type old_block_units = (size_type)block->m_size;
+      block_ctrl * const block = memory_algo->priv_get_block(ptr);
+      const size_type old_block_units = (size_type)block->m_size;
 
       //The block must be marked as allocated
       BOOST_ASSERT(memory_algo->priv_is_allocated_block(block));
@@ -288,7 +288,7 @@ class memory_algorithm_common
          return false;
 
       //Check if the block is smaller than the requested minimum
-      size_type old_user_units = old_block_units - AllocatedCtrlUnits;
+      const size_type old_user_units = old_block_units - AllocatedCtrlUnits;
 
       if(old_user_units < preferred_user_units)
          return false;
@@ -297,7 +297,7 @@ class memory_algorithm_common
       if(old_user_units == preferred_user_units)
          return true;
 
-      size_type shrunk_user_units =
+      const size_type shrunk_user_units =
          ((BlockCtrlUnits - AllocatedCtrlUnits) >= preferred_user_units)
          ? (BlockCtrlUnits - AllocatedCtrlUnits)
          : preferred_user_units;
@@ -322,8 +322,8 @@ class memory_algorithm_common
    {
       size_type const preferred_size = received_size;
       //Obtain the real block
-      block_ctrl *block = memory_algo->priv_get_block(ptr);
-      size_type old_block_units = (size_type)block->m_size;
+      block_ctrl * const block = memory_algo->priv_get_block(ptr);
+      const size_type old_block_units = (size_type)block->m_size;
 
       if(!try_shrink(memory_algo, ptr, max_size, received_size)){
          return false;
@@ -338,7 +338,7 @@ class memory_algorithm_common
       BOOST_ASSERT(block->m_size >= BlockCtrlUnits);
 
       //We create the new block
-      block_ctrl *new_block = move_detail::force_ptr<block_ctrl*>
+      block_ctrl * const new_block = move_detail::force_ptr<block_ctrl*>
                   (reinterpret_cast<char*>(block) + block->m_size*Alignment);
       //Write control data to simulate this new block was previously allocated
       //and deallocate it
@@ -385,7 +385,7 @@ class memory_algorithm_common
             max_value(user_buffer_ceil_units(nbytes) + AllocatedCtrlUnits, size_type(BlockCtrlUnits));
          //We can create a new block in the end of the segment
          if(orig_first_units >= (first_min_units + BlockCtrlUnits)){
-            block_ctrl *second =  move_detail::force_ptr<block_ctrl*>
+            block_ctrl * const second =  move_detail::force_ptr<block_ctrl*>
                (reinterpret_cast<char*>(first) + Alignment*first_min_units);
             //Update first size
             first->m_size  = first_min_units & block_ctrl::size_mask;
@@ -524,7 +524,7 @@ class memory_algorithm_common
       if(total_request_units && !multiplication_overflows(total_request_units, Alignment)){
          size_type low_idx = 0;
          while(low_idx < n_elements){
-            size_type total_bytes = total_request_units*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
+            const size_type total_bytes = total_request_units*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
             size_type min_allocation = (!sizeof_element)
                ?  elem_units
                :  memory_algo->priv_get_total_units(elem_sizes[low_idx]*sizeof_element);
@@ -532,13 +532,13 @@ class memory_algorithm_common
 
             size_type received_size = total_bytes;
             void *ignore_reuse = 0;
-            void *ret = memory_algo->priv_allocate
+            void * const ret = memory_algo->priv_allocate
                (boost::interprocess::allocate_new, min_allocation, received_size, ignore_reuse, 1, alignment);
             if(!ret){
                break;
             }
 
-            block_ctrl *block = memory_algo->priv_get_block(ret);
+            block_ctrl * const block = memory_algo->priv_get_block(ret);
             size_type received_units = (size_type)block->m_size;
             char *block_address = reinterpret_cast<char*>(block);
 
@@ -552,7 +552,7 @@ class memory_algorithm_common
                   break;
                total_request_units -= elem_units;
                //This is the position where the new block must be created
-               block_ctrl *new_block = move_detail::force_ptr<block_ctrl*>(block_address);
+               block_ctrl * const new_block = move_detail::force_ptr<block_ctrl*>(block_address);
                assert_alignment(new_block);
 
                //The last block should take all the remaining space
@@ -569,9 +569,9 @@ class memory_algorithm_common
                   //If the remaining units are bigger than needed and we can
                   //split it obtaining a new free memory block do it.
                   if((received_units - total_used_units) >= (elem_units + MemoryAlgorithm::BlockCtrlUnits)){
-                     size_type shrunk_request = elem_units*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
+                     const size_type shrunk_request = elem_units*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
                      size_type shrunk_received = shrunk_request;
-                     bool shrink_ok = shrink
+                     const bool shrink_ok = shrink
                            (memory_algo
                            ,memory_algo->priv_get_user_buffer(new_block)
                            ,shrunk_request
@@ -597,7 +597,7 @@ class memory_algorithm_common
                total_used_units += (size_type)new_block->m_size;
                //Check we have enough room to overwrite the intrusive pointer
                BOOST_ASSERT((new_block->m_size*Alignment - AllocatedCtrlUnits) >= sizeof(void_pointer));
-               void_pointer p = ::new(memory_algo->priv_get_user_buffer(new_block), boost_container_new_t())void_pointer(0);
+               const void_pointer p = ::new(memory_algo->priv_get_user_buffer(new_block), boost_container_new_t())void_pointer(0);
                chain.push_back(p);
                ++low_idx;
             }

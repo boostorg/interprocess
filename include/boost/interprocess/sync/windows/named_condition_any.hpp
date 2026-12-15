@@ -288,7 +288,7 @@ class winapi_named_condition_any
          perm.set_unrestricted();
          std::basic_string<CharT> aux_str  = str_t::ipc_cond();
          aux_str += id_name;
-         std::size_t pos = aux_str.size();
+         const std::size_t pos = aux_str.size();
 
          //sem_block_queue
          aux_str += str_t::bq();

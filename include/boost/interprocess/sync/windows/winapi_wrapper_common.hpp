@@ -33,7 +33,7 @@ namespace ipcdetail {
 
 inline bool do_winapi_wait(void *handle, unsigned long dwMilliseconds)
 {
-   unsigned long ret = winapi::wait_for_single_object(handle, dwMilliseconds);
+   const unsigned long ret = winapi::wait_for_single_object(handle, dwMilliseconds);
    if(ret == winapi::wait_object_0){
       return true;
    }
@@ -45,7 +45,7 @@ inline bool do_winapi_wait(void *handle, unsigned long dwMilliseconds)
       throw interprocess_exception(owner_dead_error);
    }
    else{
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 }

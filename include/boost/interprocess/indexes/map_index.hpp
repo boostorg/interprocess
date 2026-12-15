@@ -115,7 +115,7 @@ class map_index
       (const compare_key_type &k, void *context, index_data_t &index_data, insert_commit_data& )
    {
       //Now commit the insertion using previous context data
-      iterator it = this->base_type::insert(value_type(key_type(k.str(), k.len()), mapped_type(context))).first;
+      const iterator it = this->base_type::insert(value_type(key_type(k.str(), k.len()), mapped_type(context))).first;
       return (index_data = it);
    }
 

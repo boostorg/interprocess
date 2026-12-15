@@ -169,26 +169,26 @@ inline posix_condition::posix_condition()
 
 inline posix_condition::~posix_condition()
 {
-    int res = pthread_cond_destroy(&m_condition);
+    const int res = pthread_cond_destroy(&m_condition);
     BOOST_ASSERT(res == 0); (void)res;
 }
 
 inline void posix_condition::notify_one()
 {
-    int res = pthread_cond_signal(&m_condition);
+    const int res = pthread_cond_signal(&m_condition);
     BOOST_ASSERT(res == 0); (void)res;
 }
 
 inline void posix_condition::notify_all()
 {
-    int res = pthread_cond_broadcast(&m_condition);
+    const int res = pthread_cond_broadcast(&m_condition);
     BOOST_ASSERT(res == 0); (void)res;
 }
 
 inline void posix_condition::do_wait(posix_mutex &mut)
 {
-   pthread_mutex_t* pmutex = &mut.m_mut;
-   int res = pthread_cond_wait(&m_condition, pmutex);
+   pthread_mutex_t * const pmutex = &mut.m_mut;
+   const int res = pthread_cond_wait(&m_condition, pmutex);
    BOOST_ASSERT(res == 0); (void)res;
 }
 
@@ -196,10 +196,9 @@ template<class TimePoint>
 inline bool posix_condition::do_timed_wait
    (const TimePoint &abs_time, posix_mutex &mut)
 {
-   timespec ts = timepoint_to_timespec(abs_time);
-   pthread_mutex_t* pmutex = &mut.m_mut;
-   int res = 0;
-   res = pthread_cond_timedwait(&m_condition, pmutex, &ts);
+   const timespec ts = timepoint_to_timespec(abs_time);
+   pthread_mutex_t * const pmutex = &mut.m_mut;
+   const int res = pthread_cond_timedwait(&m_condition, pmutex, &ts);
    BOOST_ASSERT(res == 0 || res == ETIMEDOUT);
 
    return res != ETIMEDOUT;

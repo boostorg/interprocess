@@ -67,8 +67,8 @@ class named_creation_functor
    {  return sizeof(T);  }
 
    private:
-   create_enum_t m_creation_type;
-   Arg m_arg;
+   const create_enum_t m_creation_type;
+   const Arg m_arg;
 };
 
 }  //namespace ipcdetail {

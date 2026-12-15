@@ -75,8 +75,8 @@ inline int open_or_create_and_lock_file(const char *name)
    permissions p;
    p.set_unrestricted();
    while(1){
-      file_handle_t handle = create_or_open_file(name, read_write, p);
-      int fd = _open_osfhandle((intptr_t)handle, _O_TEXT);
+      const file_handle_t handle = create_or_open_file(name, read_write, p);
+      const int fd = _open_osfhandle((intptr_t)handle, _O_TEXT);
       if(fd < 0){
          close_file(handle);
          return fd;
@@ -97,8 +97,8 @@ inline int open_or_create_and_lock_file(const char *name)
 
 inline int try_open_and_lock_file(const char *name)
 {
-   file_handle_t handle = open_existing_file(name, read_write);
-   int fd = _open_osfhandle((intptr_t)handle, _O_TEXT);
+   const file_handle_t handle = open_existing_file(name, read_write);
+   const int fd = _open_osfhandle((intptr_t)handle, _O_TEXT);
    if(fd < 0){
       close_file(handle);
       return fd;
@@ -190,7 +190,7 @@ inline int open_or_create_and_lock_file(const char *name)
    permissions p;
    p.set_unrestricted();
    while(1){
-      int fd = create_or_open_file(name, read_write, p);
+      const int fd = create_or_open_file(name, read_write, p);
       if(fd < 0){
          return fd;
       }
@@ -210,7 +210,7 @@ inline int open_or_create_and_lock_file(const char *name)
 
 inline int try_open_and_lock_file(const char *name)
 {
-   int fd = open_existing_file(name, read_write);
+   const int fd = open_existing_file(name, read_write);
    if(fd < 0){
       return fd;
    }

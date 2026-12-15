@@ -61,7 +61,7 @@ class char_wchar_holder
    char_wchar_holder& operator=(const char *nstr)
    {
       //Copy before freeing: nstr might point to our own buffer
-      char *tmp = priv_dup(nstr);
+      char * const tmp = priv_dup(nstr);
       this->delete_mem();
       m_str.n = tmp;
       m_is_wide = false;
@@ -71,7 +71,7 @@ class char_wchar_holder
    char_wchar_holder& operator=(const wchar_t *wstr)
    {
       //Copy before freeing: wstr might point to our own buffer
-      wchar_t *tmp = priv_dup(wstr);
+      wchar_t * const tmp = priv_dup(wstr);
       this->delete_mem();
       m_str.w = tmp;
       m_is_wide = true;
@@ -82,12 +82,12 @@ class char_wchar_holder
    {
       if(this != &other){
          if(other.m_is_wide){
-            wchar_t *tmp = other.m_str.w ? priv_dup(other.m_str.w) : 0;
+            wchar_t * const tmp = other.m_str.w ? priv_dup(other.m_str.w) : 0;
             this->delete_mem();
             m_str.w = tmp;
          }
          else{
-            char *tmp = other.m_str.n ? priv_dup(other.m_str.n) : 0;
+            char * const tmp = other.m_str.n ? priv_dup(other.m_str.n) : 0;
             this->delete_mem();
             m_str.n = tmp;
          }
@@ -114,7 +114,7 @@ class char_wchar_holder
       std::memcpy(&m_str, &other.m_str, sizeof(char_wchar));
       std::memcpy(&other.m_str, &tmp, sizeof(char_wchar));
       //
-      bool b_tmp(m_is_wide);
+      const bool b_tmp(m_is_wide);
       m_is_wide = other.m_is_wide;
       other.m_is_wide = b_tmp;
    }
@@ -123,14 +123,14 @@ class char_wchar_holder
 
    static char *priv_dup(const char *nstr)
    {
-      char *p = new char [std::strlen(nstr)+1];
+      char * const p = new char [std::strlen(nstr)+1];
       std::strcpy(p, nstr);
       return p;
    }
 
    static wchar_t *priv_dup(const wchar_t *wstr)
    {
-      wchar_t *p = new wchar_t [std::wcslen(wstr)+1];
+      wchar_t * const p = new wchar_t [std::wcslen(wstr)+1];
       std::wcscpy(p, wstr);
       return p;
    }

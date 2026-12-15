@@ -115,7 +115,7 @@ class file_lock
    //!Does not throw.
    void swap(file_lock &other) BOOST_NOEXCEPT
    {
-      file_handle_t tmp = m_file_hnd;
+      const file_handle_t tmp = m_file_hnd;
       m_file_hnd = other.m_file_hnd;
       other.m_file_hnd = tmp;
    }
@@ -249,7 +249,7 @@ inline file_lock::file_lock(const char *name)
    m_file_hnd = ipcdetail::open_existing_file(name, read_write);
 
    if(m_file_hnd == ipcdetail::invalid_file()){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }
@@ -259,7 +259,7 @@ inline file_lock::file_lock(open_or_create_t, const char *name, const permission
    m_file_hnd = ipcdetail::create_or_open_file(name, read_write, perm);
 
    if(m_file_hnd == ipcdetail::invalid_file()){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }
@@ -271,7 +271,7 @@ inline file_lock::file_lock(const wchar_t *name)
    m_file_hnd = ipcdetail::open_existing_file(name, read_write);
 
    if(m_file_hnd == ipcdetail::invalid_file()){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }
@@ -281,7 +281,7 @@ inline file_lock::file_lock(open_or_create_t, const wchar_t *name, const permiss
    m_file_hnd = ipcdetail::create_or_open_file(name, read_write, perm);
 
    if(m_file_hnd == ipcdetail::invalid_file()){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }
@@ -299,7 +299,7 @@ inline file_lock::~file_lock()
 inline void file_lock::lock()
 {
    if(!ipcdetail::acquire_file_lock(m_file_hnd)){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }
@@ -308,7 +308,7 @@ inline bool file_lock::try_lock()
 {
    bool result;
    if(!ipcdetail::try_acquire_file_lock(m_file_hnd, result)){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
    return result;
@@ -321,7 +321,7 @@ inline bool file_lock::timed_lock(const TimePoint &abs_time)
 inline void file_lock::unlock()
 {
    if(!ipcdetail::release_file_lock(m_file_hnd)){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }
@@ -329,7 +329,7 @@ inline void file_lock::unlock()
 inline void file_lock::lock_sharable()
 {
    if(!ipcdetail::acquire_file_lock_sharable(m_file_hnd)){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }
@@ -338,7 +338,7 @@ inline bool file_lock::try_lock_sharable()
 {
    bool result;
    if(!ipcdetail::try_acquire_file_lock_sharable(m_file_hnd, result)){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
    return result;
@@ -354,7 +354,7 @@ inline bool file_lock::timed_lock_sharable(const TimePoint &abs_time)
 inline void file_lock::unlock_sharable()
 {
    if(!ipcdetail::release_file_lock_sharable(m_file_hnd)){
-      error_info err(system_error_code());
+      const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
 }

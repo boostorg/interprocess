@@ -171,7 +171,7 @@ inline file_mapping::file_mapping
 {
    //Check accesses
    if (mode != read_write && mode != read_only){
-      error_info err = other_error;
+      const error_info err = other_error;
       throw interprocess_exception(err);
    }
 
@@ -180,7 +180,7 @@ inline file_mapping::file_mapping
 
    //Check for error
    if(m_handle == ipcdetail::invalid_file()){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       this->priv_close();
       throw interprocess_exception(err);
    }
@@ -197,7 +197,7 @@ inline file_mapping::file_mapping
 {
    //Check accesses
    if (mode != read_write && mode != read_only){
-      error_info err = other_error;
+      const error_info err = other_error;
       throw interprocess_exception(err);
    }
 
@@ -206,7 +206,7 @@ inline file_mapping::file_mapping
 
    //Check for error
    if(m_handle == ipcdetail::invalid_file()){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       this->priv_close();
       throw interprocess_exception(err);
    }

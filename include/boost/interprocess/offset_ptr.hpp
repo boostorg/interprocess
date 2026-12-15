@@ -261,7 +261,7 @@ namespace ipcdetail {
          return 1;
       }
       else{
-         OffsetType offset = caster_t(ptr).offset() - caster_t(this_ptr).offset();
+         const OffsetType offset = caster_t(ptr).offset() - caster_t(this_ptr).offset();
          BOOST_ASSERT(offset != 1);
          BOOST_INTERPROCESS_ASSUME(offset != 1);
          return offset;
@@ -669,7 +669,7 @@ class offset_ptr
    BOOST_INTERPROCESS_FORCEINLINE reference operator*() const BOOST_NOEXCEPT
    {
       BOOST_ASSERT(this->internal.m_offset != 1);
-      pointer p = static_cast<pointer>
+      const pointer p = static_cast<pointer>
          (ipcdetail::offset_ptr_to_raw_pointer_unchecked(this, this->internal.m_offset));
       reference r = *p;
       return r;

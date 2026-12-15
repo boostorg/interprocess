@@ -103,7 +103,7 @@ inline bool semaphore_open
       break;
       default:
       {
-         error_info err(other_error);
+         const error_info err(other_error);
          throw interprocess_exception(err);
       }
    }
@@ -150,19 +150,19 @@ inline bool semaphore_unlink(const char *semname)
 
 inline void semaphore_init(sem_t *handle, unsigned int initialCount)
 {
-   int ret = sem_init(handle, 1, initialCount);
+   const int ret = sem_init(handle, 1, initialCount);
    //According to SUSV3 version 2003 edition, the return value of a successful
    //sem_init call is not defined, but -1 is returned on failure.
    //In the future, a successful call might be required to return 0.
    if(ret == -1){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 }
 
 inline void semaphore_destroy(sem_t *handle)
 {
-   int ret = sem_destroy(handle);
+   const int ret = sem_destroy(handle);
    if(ret != 0){
       BOOST_ASSERT(0);
    }
@@ -172,31 +172,31 @@ inline void semaphore_destroy(sem_t *handle)
 
 inline void semaphore_post(sem_t *handle)
 {
-   int ret = sem_post(handle);
+   const int ret = sem_post(handle);
    if(ret != 0){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 }
 
 inline void semaphore_wait(sem_t *handle)
 {
-   int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, sem_wait(handle));
+   const int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, sem_wait(handle));
    if(ret != 0){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 }
 
 inline bool semaphore_try_wait(sem_t *handle)
 {
-   int res = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, sem_trywait(handle));
+   const int res = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, sem_trywait(handle));
    if(res == 0)
       return true;
    if(system_error_code() == EAGAIN){
       return false;
    }
-   error_info err = system_error_code();
+   const error_info err = system_error_code();
    throw interprocess_exception(err);
 }
 
@@ -230,9 +230,9 @@ inline bool semaphore_timed_wait(sem_t *handle, const TimePoint &abs_time)
       return true;
    }
 
-   timespec tspec = timepoint_to_timespec(abs_time);
+   const timespec tspec = timepoint_to_timespec(abs_time);
    for (;;){
-      int res = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, sem_timedwait(handle, &tspec));
+      const int res = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, sem_timedwait(handle, &tspec));
       if(res == 0)
          return true;
       if (res > 0){
@@ -242,7 +242,7 @@ inline bool semaphore_timed_wait(sem_t *handle, const TimePoint &abs_time)
       if(system_error_code() == ETIMEDOUT){
          return false;
       }
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
    //Every path inside the loop above returns or throws, so this is only needed

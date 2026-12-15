@@ -127,7 +127,7 @@ inline bool get_temporary_path(char *buffer, std::size_t buf_len, std::size_t &r
    required_len = 0;
    //std::size_t is always bigger or equal than unsigned long in Windows systems
    //In case std::size_t is bigger than unsigned long
-   unsigned long ulbuflen = static_cast<unsigned long>(buf_len); //Potentially losing convertion in 64 bits
+   const unsigned long ulbuflen = static_cast<unsigned long>(buf_len); //Potentially losing convertion in 64 bits
    if(buf_len != ulbuflen){   //maybe overflowed
       return false;
    }
@@ -144,7 +144,7 @@ inline bool get_temporary_path(wchar_t *buffer, std::size_t buf_len, std::size_t
    required_len = 0;
    //std::size_t is always bigger or equal than unsigned long in Windows systems
    //In case std::size_t is bigger than unsigned long
-   unsigned long ulbuflen = static_cast<unsigned long>(buf_len); //Potentially losing convertion in 64 bits
+   const unsigned long ulbuflen = static_cast<unsigned long>(buf_len); //Potentially losing convertion in 64 bits
    if(buf_len != ulbuflen){   //maybe overflowed
       return false;
    }
@@ -160,7 +160,7 @@ template<class CharT>
 inline file_handle_t create_new_file
    (const CharT *name, mode_t mode, const permissions & perm = permissions(), bool temporary = false)
 {
-   unsigned long attr = winapi::file_attribute_not_content_indexed
+   const unsigned long attr = winapi::file_attribute_not_content_indexed
       | (temporary ? winapi::file_attribute_temporary : 0);
    return winapi::create_file
       ( name, (unsigned int)mode, winapi::create_new, attr
@@ -171,7 +171,7 @@ template <class CharT>
 inline file_handle_t create_or_open_file
    (const CharT *name, mode_t mode, const permissions & perm = permissions(), bool temporary = false)
 {
-   unsigned long attr = winapi::file_attribute_not_content_indexed
+   const unsigned long attr = winapi::file_attribute_not_content_indexed
       | (temporary ? winapi::file_attribute_temporary : 0);
    return winapi::create_file
       ( name, (unsigned int)mode, winapi::open_always, attr
@@ -184,7 +184,7 @@ inline file_handle_t open_existing_file
 {
    //Note: CreateFile ignores dwFlagsAndAttributes when opening an existing file,
    //so this attribute has no effect here; kept for symmetry with the other overloads.
-   unsigned long attr = winapi::file_attribute_not_content_indexed
+   const unsigned long attr = winapi::file_attribute_not_content_indexed
       | (temporary ? winapi::file_attribute_temporary : 0);
    return winapi::create_file
       (name, (unsigned int)mode, winapi::open_existing, attr, 0);
@@ -511,15 +511,15 @@ inline file_handle_t file_handle_from_mapping_handle(mapping_handle_t hnd)
 
 inline bool create_directory(const char *path)
 {
-   ::mode_t m = ::mode_t(0777);
-   int r = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::mkdir(path, m));
+   const ::mode_t m = ::mode_t(0777);
+   const int r = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::mkdir(path, m));
    return  r == 0;
 }
 
 inline bool open_or_create_directory(const char *path)
 {
-   ::mode_t m = ::mode_t(0777);
-   int r = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::mkdir(path, m));
+   const ::mode_t m = ::mode_t(0777);
+   const int r = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::mkdir(path, m));
    return r == 0 || (errno == EEXIST);
 }
 
@@ -553,9 +553,9 @@ inline file_handle_t create_new_file
    (const char *name, mode_t mode, const permissions & perm = permissions(), bool temporary = false)
 {
    (void)temporary;
-   int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::open(name, ((int)mode) | O_EXCL | O_CREAT, perm.get_permissions()));
+   const int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::open(name, ((int)mode) | O_EXCL | O_CREAT, perm.get_permissions()));
    if(ret >= 0){
-      int rc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fchmod(ret, perm.get_permissions()));
+      const int rc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fchmod(ret, perm.get_permissions()));
       (void)rc;
    }
    return ret;
@@ -574,7 +574,7 @@ inline file_handle_t create_or_open_file
    while(true){
       ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::open(name, ((int)mode) | O_EXCL | O_CREAT, perm.get_permissions()));
       if(ret >= 0){
-         int rc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fchmod(ret, perm.get_permissions()));
+         const int rc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fchmod(ret, perm.get_permissions()));
          (void)rc;
          break;
       }
@@ -620,7 +620,7 @@ inline bool truncate_file (file_handle_t hnd, std::size_t size)
 inline bool get_file_size(file_handle_t hnd, offset_t &size)
 {
    struct stat data;
-   bool ret = 0 == BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fstat(hnd, &data));
+   const bool ret = 0 == BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fstat(hnd, &data));
    if(ret){
       size = data.st_size;
    }
@@ -662,7 +662,7 @@ inline bool try_acquire_file_lock(file_handle_t hnd, bool &acquired)
    lock.l_whence  = SEEK_SET;
    lock.l_start   = 0;
    lock.l_len     = 0;
-   int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fcntl(hnd, F_SETLK, &lock));
+   const int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fcntl(hnd, F_SETLK, &lock));
    if(ret == -1){
       return (errno == EAGAIN || errno == EACCES) ?
                (acquired = false, true) : false;
@@ -697,7 +697,7 @@ inline bool try_acquire_file_lock_sharable(file_handle_t hnd, bool &acquired)
    lock.l_whence  = SEEK_SET;
    lock.l_start   = 0;
    lock.l_len     = 0;
-   int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fcntl(hnd, F_SETLK, &lock));
+   const int ret = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::fcntl(hnd, F_SETLK, &lock));
    if(ret == -1){
       return (errno == EAGAIN || errno == EACCES) ?
                (acquired = false, true) : false;
@@ -739,14 +739,14 @@ inline bool release_file_lock_sharable(file_handle_t hnd)
 inline bool delete_subdirectories_recursive
    (const std::string &refcstrRootDirectory, const char *dont_delete_this)
 {
-   DIR *d = opendir(refcstrRootDirectory.c_str());
+   DIR * const d = opendir(refcstrRootDirectory.c_str());
    if(!d) {
       return false;
    }
 
    struct dir_close
    {
-      DIR *d_;
+      DIR * const d_;
       dir_close(DIR *dirp) : d_(dirp) {}
       ~dir_close() { ::closedir(d_); }
    } dc(d); (void)dc;
@@ -786,16 +786,16 @@ inline bool delete_subdirectories_recursive
 template<class Function>
 inline bool for_each_file_in_dir(const char *dir, Function f)
 {
-   std::string refcstrRootDirectory(dir);
+   const std::string refcstrRootDirectory(dir);
 
-   DIR *d = opendir(refcstrRootDirectory.c_str());
+   DIR * const d = opendir(refcstrRootDirectory.c_str());
    if(!d) {
       return false;
    }
 
    struct dir_close
    {
-      DIR *d_;
+      DIR * const d_;
       dir_close(DIR *dirp) : d_(dirp) {}
       ~dir_close() { ::closedir(d_); }
    } dc(d); (void)dc;

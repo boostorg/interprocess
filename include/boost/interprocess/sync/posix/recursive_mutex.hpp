@@ -81,13 +81,13 @@ inline posix_recursive_mutex::posix_recursive_mutex()
 
 inline posix_recursive_mutex::~posix_recursive_mutex()
 {
-   int res = pthread_mutex_destroy(&m_mut);
+   const int res = pthread_mutex_destroy(&m_mut);
    BOOST_ASSERT(res == 0);(void)res;
 }
 
 inline void posix_recursive_mutex::lock()
 {
-   int res = pthread_mutex_lock(&m_mut);
+   const int res = pthread_mutex_lock(&m_mut);
    #ifdef BOOST_INTERPROCESS_POSIX_ROBUST_MUTEXES
    if (res == EOWNERDEAD)
    {
@@ -106,7 +106,7 @@ inline void posix_recursive_mutex::lock()
 
 inline bool posix_recursive_mutex::try_lock()
 {
-   int res = pthread_mutex_trylock(&m_mut);
+   const int res = pthread_mutex_trylock(&m_mut);
    #ifdef BOOST_INTERPROCESS_POSIX_ROBUST_MUTEXES
    if (res == EOWNERDEAD)
    {
@@ -134,8 +134,8 @@ inline bool posix_recursive_mutex::timed_lock(const TimePoint &abs_time)
       return true;
    }
 
-   timespec ts = timepoint_to_timespec(abs_time);
-   int res = pthread_mutex_timedlock(&m_mut, &ts);
+   const timespec ts = timepoint_to_timespec(abs_time);
+   const int res = pthread_mutex_timedlock(&m_mut, &ts);
    #ifdef BOOST_INTERPROCESS_POSIX_ROBUST_MUTEXES
    if (res == EOWNERDEAD)
    {
@@ -161,7 +161,7 @@ inline bool posix_recursive_mutex::timed_lock(const TimePoint &abs_time)
 
 inline void posix_recursive_mutex::unlock()
 {
-   int res = pthread_mutex_unlock(&m_mut);
+   const int res = pthread_mutex_unlock(&m_mut);
    BOOST_ASSERT(res == 0); (void)res;
 }
 

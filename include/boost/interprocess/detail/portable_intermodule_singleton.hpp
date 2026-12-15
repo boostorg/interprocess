@@ -53,7 +53,7 @@ static void create_tmp_subdir_and_get_pid_based_filepath
    s += "/";
    s += subdir_name;
    if(!open_or_create_shared_directory(s.c_str())){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
    s += "/";
@@ -75,7 +75,7 @@ static bool check_if_filename_complies_with_pid
 {
    //Check if filename complies with lock file name pattern
    std::string fname(filename);
-   std::string fprefix(prefix);
+   const std::string fprefix(prefix);
    if(fname.size() <= fprefix.size()){
       return false;
    }
@@ -91,14 +91,14 @@ static bool check_if_filename_complies_with_pid
    get_pid_str(pid_str, pid);
    file_suffix = pid_str;
    if(creation_time){
-      std::size_t p = fname.find('_');
+      const std::size_t p = fname.find('_');
       if (p == std::string::npos){
          return false;
       }
       std::string save_suffix(fname);
       fname.erase(p);
       fname.swap(file_suffix);
-      bool ret = (file_suffix == fname);
+      const bool ret = (file_suffix == fname);
       file_suffix.swap(save_suffix);
       return ret;
    }
@@ -135,7 +135,7 @@ struct thread_safe_global_map_dependant<managed_global_memory>
 
       void operator()()
       {
-         locking_file_serial_id *pserial_id = shm_.find<locking_file_serial_id>("lock_file_fd").first;
+         locking_file_serial_id * const pserial_id = shm_.find<locking_file_serial_id>("lock_file_fd").first;
          if(pserial_id){
             pserial_id->fd = GMemMarkToBeRemoved;
          }
@@ -209,7 +209,7 @@ struct thread_safe_global_map_dependant<managed_global_memory>
          retry_with_new_map = false;
 
          //First find the file locking descriptor id
-         locking_file_serial_id *pserial_id =
+         locking_file_serial_id * const pserial_id =
             mshm.find<locking_file_serial_id>("lock_file_fd").first;
 
          int fd;
@@ -227,7 +227,7 @@ struct thread_safe_global_map_dependant<managed_global_memory>
             //Create a unique current pid based lock file path
             create_and_get_singleton_lock_file_path(lck_str);
             //Open or create and lock file
-            int fd_lockfile = open_or_create_and_lock_file(lck_str.c_str());
+            const int fd_lockfile = open_or_create_and_lock_file(lck_str.c_str());
             //If failed, write a bad file descriptor to notify other modules that
             //something was wrong and unlink shared memory. Mark the function object
             //to tell caller to retry with another shared memory
@@ -275,7 +275,7 @@ struct thread_safe_global_map_dependant<managed_global_memory>
       private:
       locking_file_serial_id * register_lock_file(int fd)
       {
-         locking_file_serial_id *pinfo = mshm.construct<locking_file_serial_id>("lock_file_fd")();
+         locking_file_serial_id * const pinfo = mshm.construct<locking_file_serial_id>("lock_file_fd")();
          fill_file_serial_id(fd, *pinfo);
          return pinfo;
       }
@@ -288,7 +288,7 @@ struct thread_safe_global_map_dependant<managed_global_memory>
    {
       std::string s;
       intermodule_singleton_helpers::get_map_name(s);
-      const char *MapName = s.c_str();
+      const char * const MapName = s.c_str();
       const std::size_t MapSize = intermodule_singleton_helpers::get_map_size();;
       ::new (addr)managed_global_memory(open_or_create, MapName, MapSize);
    }
@@ -301,12 +301,12 @@ struct thread_safe_global_map_dependant<managed_global_memory>
 
       void operator()()
       {
-         locking_file_serial_id *pserial_id =
+         locking_file_serial_id * const pserial_id =
             mshm_.find<locking_file_serial_id>
                ("lock_file_fd").first;
          BOOST_ASSERT(0 != pserial_id);
          if(1 == atomic_sub32(&pserial_id->modules_attached_to_gmem_count, 1u)){
-            int fd = pserial_id->fd;
+            const int fd = pserial_id->fd;
             if(fd > 0){
                pserial_id->fd = GMemMarkToBeRemoved;
                std::string s;

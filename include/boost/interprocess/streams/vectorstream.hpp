@@ -436,7 +436,7 @@ class basic_vectorbuf
       // The initial write position is the beginning of the vector.
       if(m_mode & std::ios_base::out){
          //First get real size
-         off_type real_size = static_cast<off_type>(m_vect.size());
+         const off_type real_size = static_cast<off_type>(m_vect.size());
          //Then maximize size for high watermarking
          this->resize_uninitialized(m_vect.capacity());
          BOOST_ASSERT(m_vect.size() == m_vect.capacity());
@@ -449,7 +449,7 @@ class basic_vectorbuf
                this->setg(0, 0, 0);
          }
          else{
-            char_type *p = &m_vect[0];
+            char_type * const p = &m_vect[0];
             this->setp(p, p + m_vect.size());
             if(m_mode & std::ios_base::in)
                this->setg(p, p, p + real_size);
@@ -575,7 +575,7 @@ class basic_vectorbuf
                typedef typename vector_type::difference_type dif_t;
                //The new output position is the previous one plus one
                //because 'overflow' requires putting 'c' on the buffer
-               dif_t new_outpos = base_t::pptr() - base_t::pbase() + 1;
+               const dif_t new_outpos = base_t::pptr() - base_t::pbase() + 1;
                //Adjust high water if necessary
                dif_t hipos = mp_high_water - base_t::pbase();
                if (hipos < new_outpos)
@@ -584,7 +584,7 @@ class basic_vectorbuf
                m_vect.push_back(CharTraits::to_char_type(c));
                this->resize_uninitialized(m_vect.capacity());
                BOOST_ASSERT(m_vect.size() == m_vect.capacity());
-               char_type* p = const_cast<char_type*>(&m_vect[0]);
+               char_type* const p = const_cast<char_type*>(&m_vect[0]);
                //A reallocation might have happened, update pointers
                base_t::setp(p, p + (dif_t)m_vect.size());
                mp_high_water = p + hipos;
@@ -620,7 +620,7 @@ class basic_vectorbuf
       this->resize_uninitialized(std::size_t(outpos + dif_t(n)));
       this->resize_uninitialized(m_vect.capacity());
       BOOST_ASSERT(m_vect.size() == m_vect.capacity());
-      char_type* p = &m_vect[0];
+      char_type* const p = &m_vect[0];
       //A reallocation might have happened, update pointers
       base_t::setp(p, p + (dif_t)m_vect.size());
       this->pbump((off_type)outpos);
@@ -637,7 +637,7 @@ class basic_vectorbuf
                                  = std::ios_base::in | std::ios_base::out) BOOST_OVERRIDE
    {
       //Get seek mode
-      bool in(0 != (mode & std::ios_base::in)), out(0 != (mode & std::ios_base::out));
+      const bool in(0 != (mode & std::ios_base::in)), out(0 != (mode & std::ios_base::out));
       //Test for logic errors
       if(!in & !out)
          return pos_type(off_type(-1));

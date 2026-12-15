@@ -88,7 +88,7 @@ inline void windows_named_sync::close(windows_named_sync_interface &sync_interfa
    if(winapi::lock_file_ex
       (m_file_hnd, winapi::lockfile_exclusive_lock, 0, 1, 0, &overlapped)){
       if(winapi::set_file_pointer(m_file_hnd, sizeof(sync_id::internal_type), 0, winapi::file_begin)){
-         const void *buf = sync_interface.buffer_with_final_data_to_file();
+         const void * const buf = sync_interface.buffer_with_final_data_to_file();
 
          unsigned long written_or_read = 0;
          if(winapi::write_file(m_file_hnd, buf, buflen, &written_or_read, 0)){
@@ -147,7 +147,7 @@ inline void windows_named_sync::open_or_create
                if(static_cast<std::size_t>(filesize) != sizeof_file_info){
                   winapi::set_end_of_file(m_file_hnd);
                   sync_id::generate(unique_id_val, this);
-                  const void *buf = sync_interface.buffer_with_init_data_to_file();
+                  const void * const buf = sync_interface.buffer_with_init_data_to_file();
                   //Write unique ID in file. This ID will be used to calculate the semaphore name
                   if(winapi::write_file(m_file_hnd, &unique_id_val, sizeof(unique_id_val), &written_or_read, 0)  &&
                      written_or_read == sizeof(unique_id_val) &&
@@ -159,7 +159,7 @@ inline void windows_named_sync::open_or_create
                   BOOST_ASSERT(std::size_t(filesize) == sizeof_file_info);
                }
                else{
-                  void *buf = sync_interface.buffer_to_store_init_data_from_file();
+                  void * const buf = sync_interface.buffer_to_store_init_data_from_file();
                   if(winapi::read_file(m_file_hnd, &unique_id_val, sizeof(unique_id_val), &written_or_read, 0)  &&
                      written_or_read == sizeof(unique_id_val) &&
                      winapi::read_file(m_file_hnd, buf, buflen, &written_or_read, 0)  &&

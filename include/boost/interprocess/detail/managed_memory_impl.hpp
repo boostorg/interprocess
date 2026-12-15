@@ -196,7 +196,7 @@ class basic_managed_memory_impl
    //!Frees resources. Never throws.
    bool close_impl()
    {
-      bool ret = mp_header != 0;
+      const bool ret = mp_header != 0;
       mp_header = 0;
       return ret;
    }

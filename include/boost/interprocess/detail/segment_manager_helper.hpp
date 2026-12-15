@@ -155,7 +155,7 @@ struct block_header
    {
       //      BOOST_ASSERT(is_ptr_aligned(value, algn));
       const std::size_t algn = ::boost::container::dtl::alignment_of<T>::value;
-      block_header* hdr =
+      block_header * const hdr =
          const_cast<block_header*>
          (move_detail::force_ptr<const block_header*>(reinterpret_cast<const char*>(value) -
             get_rounded_size(sizeof(block_header), algn)));
@@ -169,7 +169,7 @@ struct block_header
    template<class Header>
    static block_header *from_first_header(Header *header)
    {
-      block_header * hdr =
+      block_header * const hdr =
          move_detail::force_ptr<block_header*>(reinterpret_cast<char*>(header) +
        get_rounded_size( size_type(sizeof(Header))
                        , size_type(::boost::container::dtl::alignment_of<block_header >::value)));
@@ -184,7 +184,7 @@ struct block_header
    template<class Header>
    static Header *to_first_header(block_header *bheader)
    {
-      Header * hdr =
+      Header * const hdr =
          move_detail::force_ptr<Header*>(reinterpret_cast<char*>(bheader) -
        get_rounded_size( size_type(sizeof(Header))
                        , size_type(::boost::container::dtl::alignment_of<block_header >::value)));
@@ -330,7 +330,7 @@ struct block_header
    static block_header *block_header_from_value(T *value)
    {
       BOOST_ASSERT(is_ptr_aligned(value, ::boost::container::dtl::alignment_of<T>::value));
-      block_header* hdr =
+      block_header * const hdr =
          const_cast<block_header*>
             (move_detail::force_ptr<const block_header*>
                (reinterpret_cast<const char*>(value) - value_offset()));
@@ -359,7 +359,7 @@ struct block_header
    static Header *to_first_header(block_header *bheader)
    {
       BOOST_ASSERT(is_ptr_aligned(bheader));
-      Header * hdr = move_detail::force_ptr<Header*>(
+      Header * const hdr = move_detail::force_ptr<Header*>(
          reinterpret_cast<char*>(bheader) - sm_between_headers<block_header, Header>::value);
       //Some sanity checks
       BOOST_ASSERT(is_ptr_aligned(hdr));
@@ -425,8 +425,8 @@ struct intrusive_compare_key
       return m_len;
    }
 
-   const CharT* mp_str;
-   std::size_t    m_len;
+   const CharT * const mp_str;
+   const std::size_t m_len;
 };
 
 //!This struct indicates an anonymous object creation
@@ -499,7 +499,7 @@ class char_ptr_holder
       : m_name(reinterpret_cast<CharType*>(-1))
    {}
 
-   operator const CharType *()
+   operator const CharType *() const
    {  return m_name;  }
 
    const CharType *get() const

@@ -67,7 +67,7 @@ inline int system_error_code() // artifact of POSIX and WINDOWS error reporting
 inline void fill_system_message(int sys_err_code, std::string &str)
 {
    void *lpMsgBuf;
-   unsigned long ret = winapi::format_message(
+   const unsigned long ret = winapi::format_message(
       winapi::format_message_allocate_buffer |
       winapi::format_message_from_system |
       winapi::format_message_ignore_inserts,
@@ -194,8 +194,8 @@ static const ec_xlate ec_table[] =
 
 inline error_code_t lookup_error(native_error_t err)
 {
-   const ec_xlate *cur  = &ec_table[0],
-                  *end  = cur + sizeof(ec_table)/sizeof(ec_xlate);
+   const ec_xlate *cur = &ec_table[0];
+   const ec_xlate * const end = cur + sizeof(ec_table)/sizeof(ec_xlate);
    for  (;cur != end; ++cur ){
       if ( err == cur->sys_ec ) return cur->ec;
    }

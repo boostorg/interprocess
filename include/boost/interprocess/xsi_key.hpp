@@ -69,16 +69,10 @@ class xsi_key
    //!Throws interprocess_exception if ftok fails.
    xsi_key(const char *path, boost::uint8_t id)
    {
-      key_t key;
-      if(path){
-         key  = ::ftok(path, id);
-         if(((key_t)-1) == key){
-            error_info err = system_error_code();
-            throw interprocess_exception(err);
-         }
-      }
-      else{
-         key = IPC_PRIVATE;
+      const key_t key = path ? ::ftok(path, id) : IPC_PRIVATE;
+      if(path && ((key_t)-1) == key){
+         const error_info err = system_error_code();
+         throw interprocess_exception(err);
       }
       m_key = key;
    }

@@ -159,7 +159,7 @@ inline boost::uint64_t universal_time_u64_us()
    #elif defined(BOOST_HAS_FTIME)
       boost::winapi::FILETIME_ ft;
       boost::winapi::GetSystemTimeAsFileTime(&ft);
-      boost::uint64_t micros = file_time_to_microseconds(ft); // it will not wrap, since ft is the current time
+      const boost::uint64_t micros = file_time_to_microseconds(ft); // it will not wrap, since ft is the current time
                                                                // and cannot be before 1970-Jan-01
    #else
       #error "Unsupported date-time error: neither gettimeofday nor FILETIME support is detected"
@@ -187,23 +187,23 @@ class microsec_clock<TimeType, typename enable_if_ptime<TimeType>::type>
       #ifdef BOOST_HAS_GETTIMEOFDAY
          timeval tv;
          gettimeofday(&tv, 0); //gettimeofday does not support TZ adjust on Linux.
-         std::time_t t = tv.tv_sec;
-         boost::uint32_t sub_sec = static_cast<boost::uint32_t>(tv.tv_usec);
+         const std::time_t t = tv.tv_sec;
+         const boost::uint32_t sub_sec = static_cast<boost::uint32_t>(tv.tv_usec);
       #elif defined(BOOST_HAS_FTIME)
          boost::winapi::FILETIME_ ft;
          boost::winapi::GetSystemTimeAsFileTime(&ft);
-         boost::uint64_t micros = file_time_to_microseconds(ft); // it will not wrap, since ft is the current time
+         const boost::uint64_t micros = file_time_to_microseconds(ft); // it will not wrap, since ft is the current time
                                                                   // and cannot be before 1970-Jan-01
-         std::time_t t = static_cast<std::time_t>(micros / 1000000UL); // seconds since epoch
+         const std::time_t t = static_cast<std::time_t>(micros / 1000000UL); // seconds since epoch
          // microseconds -- static casts suppress warnings
-         boost::uint32_t sub_sec = static_cast<boost::uint32_t>(micros % 1000000UL);
+         const boost::uint32_t sub_sec = static_cast<boost::uint32_t>(micros % 1000000UL);
       #else
          #error "Unsupported date-time error: neither gettimeofday nor FILETIME support is detected"
       #endif
 
       std::tm curr;
-      std::tm* curr_ptr = interprocess_gmtime(&t, &curr);
-      date_type d(static_cast< typename date_type::year_type::value_type >(curr_ptr->tm_year + 1900),
+      const std::tm * const curr_ptr = interprocess_gmtime(&t, &curr);
+      const date_type d(static_cast< typename date_type::year_type::value_type >(curr_ptr->tm_year + 1900),
                   static_cast< typename date_type::month_type::value_type >(curr_ptr->tm_mon + 1),
                   static_cast< typename date_type::day_type::value_type >(curr_ptr->tm_mday));
 
@@ -211,9 +211,9 @@ class microsec_clock<TimeType, typename enable_if_ptime<TimeType>::type>
       //of the current time system.  For example, if the time system
       //doesn't support fractional seconds then res_adjust returns 0
       //and all the fractional seconds return 0.
-      unsigned adjust = static_cast< unsigned >(resolution_traits_type::res_adjust() / 1000000);
+      const unsigned adjust = static_cast< unsigned >(resolution_traits_type::res_adjust() / 1000000);
 
-      time_duration_type td(static_cast< typename time_duration_type::hour_type >(curr_ptr->tm_hour),
+      const time_duration_type td(static_cast< typename time_duration_type::hour_type >(curr_ptr->tm_hour),
                               static_cast< typename time_duration_type::min_type >(curr_ptr->tm_min),
                               static_cast< typename time_duration_type::sec_type >(curr_ptr->tm_sec),
                               static_cast< typename time_duration_type::fractional_seconds_type >(sub_sec * adjust)

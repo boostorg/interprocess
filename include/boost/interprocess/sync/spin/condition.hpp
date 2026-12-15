@@ -173,7 +173,7 @@ class spin_condition
             //Check for timeout
             if(TimeoutEnabled){
                typedef typename microsec_clock<TimePoint>::time_point time_point;
-               time_point now = get_now<TimePoint>(bool_<TimeoutEnabled>());
+               const time_point now = get_now<TimePoint>(bool_<TimeoutEnabled>());
 
                if(now >= abs_time){
                   //If we can lock the mutex it means that no notification
@@ -214,7 +214,7 @@ class spin_condition
             //used, the only one that also orders the failed compare with
             //acquire semantics (atomic_cas32_acquire only guarantees it when
             //the swap succeeds)
-            boost::uint32_t result = atomic_cas32_acq_rel
+            const boost::uint32_t result = atomic_cas32_acq_rel
                            (const_cast<boost::uint32_t*>(&m_command), SLEEP, NOTIFY_ONE);
             if(result == SLEEP){
                //Other thread has been notified and since it was a NOTIFY one

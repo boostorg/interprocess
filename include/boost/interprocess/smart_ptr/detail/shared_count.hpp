@@ -171,7 +171,7 @@ class shared_count
    shared_count & operator= (shared_count const & r) // nothrow
    {
       m_px = r.m_px;
-      counted_impl_ptr tmp = r.m_pi;
+      const counted_impl_ptr tmp = r.m_pi;
       if( tmp != m_pi ){
          if(tmp != 0)   tmp->add_ref_copy();
          if(m_pi != 0)  m_pi->release();
@@ -184,7 +184,7 @@ class shared_count
    shared_count & operator= (shared_count<Y, VoidAllocator, Deleter> const & r) // nothrow
    {
       m_px = r.m_px;
-      counted_impl_ptr tmp = r.m_pi;
+      const counted_impl_ptr tmp = r.m_pi;
       if( tmp != m_pi ){
          if(tmp != 0)   tmp->add_ref_copy();
          if(m_pi != 0)  m_pi->release();
@@ -282,7 +282,7 @@ class weak_count
    weak_count & operator= (shared_count<Y, VoidAllocator, Deleter> const & r) // nothrow
    {
       m_px = r.m_px;
-      counted_impl_ptr tmp = r.m_pi;
+      const counted_impl_ptr tmp = r.m_pi;
       if(tmp != 0)   tmp->weak_add_ref();
       if(m_pi != 0)  m_pi->weak_release();
       m_pi = tmp;
@@ -292,7 +292,7 @@ class weak_count
    weak_count & operator= (weak_count const & r) // nothrow
    {
       m_px = r.m_px;
-      counted_impl_ptr tmp = r.m_pi;
+      const counted_impl_ptr tmp = r.m_pi;
       if(tmp != 0) tmp->weak_add_ref();
       if(m_pi != 0) m_pi->weak_release();
       m_pi = tmp;
@@ -305,7 +305,7 @@ class weak_count
    template<class Y>
    weak_count & operator= (weak_count<Y, VoidAllocator, Deleter> const& r) // nothrow
    {
-      counted_impl_ptr tmp = r.m_pi;
+      const counted_impl_ptr tmp = r.m_pi;
       if(tmp != 0) tmp->weak_add_ref();
       if(m_pi != 0) m_pi->weak_release();
       m_pi = tmp;

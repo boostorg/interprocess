@@ -218,7 +218,7 @@ class spin_wait
 
    void init_limits()
    {
-      unsigned int num_cores = ipcdetail::num_core_holder<0>::get();
+      const unsigned int num_cores = ipcdetail::num_core_holder<0>::get();
       m_k = num_cores > 1u ? 0u : nop_pause_limit;
    }
 

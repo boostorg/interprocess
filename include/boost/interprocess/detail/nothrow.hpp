@@ -30,11 +30,11 @@ template <int Dummy = 0>
 struct nothrow
 {
    static const std::nothrow_t &get()   {  return *pnothrow;  }
-   static std::nothrow_t *pnothrow;
+   static std::nothrow_t * const pnothrow;
 };
 
 template <int Dummy>
-std::nothrow_t *nothrow<Dummy>::pnothrow =
+std::nothrow_t * const nothrow<Dummy>::pnothrow =
    reinterpret_cast<std::nothrow_t *>(0x1234);  //Avoid sanitizer warnings on references to null
 
 }}  //namespace boost{ namespace interprocess {

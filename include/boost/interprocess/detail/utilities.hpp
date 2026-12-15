@@ -178,7 +178,7 @@ class pointer_offset_caster<T*, OffsetType>
    {   return reinterpret_cast<T*>(m_offset);   }
 
    private:
-   OffsetType m_offset;
+   const OffsetType m_offset;
 };
 
 
@@ -200,7 +200,7 @@ class value_eraser
 
    private:
    Cont                   &m_cont;
-   typename Cont::iterator m_index_it;
+   const typename Cont::iterator m_index_it;
    bool                    m_erase;
 };
 

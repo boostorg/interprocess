@@ -293,7 +293,7 @@ class upgradable_lock
    //!Postconditions: mutex() == 0 and owns() == false.
    mutex_type* release() BOOST_NOEXCEPT
    {
-      mutex_type *mut = mp_mutex;
+      mutex_type * const mut = mp_mutex;
       mp_mutex = 0;
       m_locked = false;
       return mut;

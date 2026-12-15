@@ -187,7 +187,7 @@ inline void windows_shared_memory::swap(windows_shared_memory &other) BOOST_NOEX
 }
 
 inline mapping_handle_t windows_shared_memory::get_mapping_handle() const BOOST_NOEXCEPT
-{  mapping_handle_t mhnd = { m_handle, true};   return mhnd;   }
+{  const mapping_handle_t mhnd = { m_handle, true};   return mhnd;   }
 
 inline mode_t windows_shared_memory::get_mode() const BOOST_NOEXCEPT
 {  return m_mode; }

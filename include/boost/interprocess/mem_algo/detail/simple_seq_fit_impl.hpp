@@ -243,7 +243,7 @@ class simple_seq_fit_impl
    block_ctrl *priv_next_block_if_free(block_ctrl *ptr);
 
    //!Check if this block is free (not allocated)
-   bool priv_is_allocated_block(block_ctrl *ptr);
+   bool priv_is_allocated_block(block_ctrl *ptr) const;
 
    //!Returns previous block's if it's free.
    //!Returns 0 if previous block is not free.
@@ -286,10 +286,10 @@ simple_seq_fit_impl<MutexFamily, VoidPointer>
    ::priv_first_block_offset(const void *this_ptr, size_type extra_hdr_bytes)
 {
    //First align "this" pointer
-   size_type uint_this         = (std::size_t)this_ptr;
-   size_type uint_aligned_this = uint_this/Alignment*Alignment;
-   size_type this_disalignment = (uint_this - uint_aligned_this);
-   size_type block1_off =
+   const size_type uint_this         = (std::size_t)this_ptr;
+   const size_type uint_aligned_this = uint_this/Alignment*Alignment;
+   const size_type this_disalignment = (uint_this - uint_aligned_this);
+   const size_type block1_off =
       ipcdetail::get_rounded_size(sizeof(simple_seq_fit_impl) + extra_hdr_bytes + this_disalignment, Alignment)
       - this_disalignment;
    algo_impl_t::assert_alignment(this_disalignment + block1_off);
@@ -302,10 +302,10 @@ simple_seq_fit_impl<MutexFamily, VoidPointer>
    ::priv_block_end_offset() const
 {
    //First align "this" pointer
-   size_type uint_this         = (std::size_t)this;
-   size_type uint_aligned_this = uint_this/Alignment*Alignment;
-   size_type this_disalignment = (uint_this - uint_aligned_this);
-   size_type old_end =
+   const size_type uint_this         = (std::size_t)this;
+   const size_type uint_aligned_this = uint_this/Alignment*Alignment;
+   const size_type this_disalignment = (uint_this - uint_aligned_this);
+   const size_type old_end =
       ipcdetail::get_truncated_size(m_header.m_size + this_disalignment, Alignment)
       - this_disalignment;
    algo_impl_t::assert_alignment(old_end + this_disalignment);
@@ -322,7 +322,7 @@ inline simple_seq_fit_impl<MutexFamily, VoidPointer>::
    m_header.m_extra_hdr_bytes = extra_hdr_bytes;
 
    //Initialize pointers
-   size_type block1_off = priv_first_block_offset(this, extra_hdr_bytes);
+   const size_type block1_off = priv_first_block_offset(this, extra_hdr_bytes);
 
    m_header.m_root.m_next  = move_detail::force_ptr<block_ctrl*>
       ((reinterpret_cast<char*>(this) + block1_off));
@@ -343,7 +343,7 @@ template<class MutexFamily, class VoidPointer>
 inline void simple_seq_fit_impl<MutexFamily, VoidPointer>::grow(size_type extra_size)
 {
    //Old highest address block's end offset
-   size_type old_end = this->priv_block_end_offset();
+   const size_type old_end = this->priv_block_end_offset();
 
    //Update managed buffer's size
    m_header.m_size += extra_size;
@@ -355,7 +355,7 @@ inline void simple_seq_fit_impl<MutexFamily, VoidPointer>::grow(size_type extra_
 
    //We'll create a new free block with extra_size bytes
 
-   block_ctrl *new_block = move_detail::force_ptr<block_ctrl*>
+   block_ctrl * const new_block = move_detail::force_ptr<block_ctrl*>
       (reinterpret_cast<char*>(this) + old_end);
 
    algo_impl_t::assert_alignment(new_block);
@@ -372,7 +372,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::shrink_to_fit()
    block_ctrl *prev                 = &m_header.m_root;
    block_ctrl *last                 = &m_header.m_root;
    block_ctrl *block                = ipcdetail::to_raw_pointer(last->m_next);
-   block_ctrl *root                 = &m_header.m_root;
+   block_ctrl * const root          = &m_header.m_root;
 
    //No free block?
    if(block == root) return;
@@ -384,7 +384,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::shrink_to_fit()
       block = ipcdetail::to_raw_pointer(block->m_next);
    }
 
-   char *last_free_end_address   = reinterpret_cast<char*>(last) + last->m_size*Alignment;
+   const char * const last_free_end_address   = reinterpret_cast<char*>(last) + last->m_size*Alignment;
    if(last_free_end_address != (reinterpret_cast<char*>(this) + priv_block_end_offset())){
       //there is an allocated block in the end of this block
       //so no shrinking is possible
@@ -403,10 +403,10 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::shrink_to_fit()
       last = ipcdetail::to_raw_pointer(m_header.m_root.m_next);
       BOOST_ASSERT(last_free_end_address == (reinterpret_cast<char*>(last) + last->m_size*Alignment));
    }
-   size_type last_units = last->m_size;
+   const size_type last_units = last->m_size;
 
    size_type received_size;
-   void *addr = priv_check_and_allocate(last_units, prev, last, received_size);
+   void * const addr = priv_check_and_allocate(last_units, prev, last, received_size);
    (void)addr;
    BOOST_ASSERT(addr);
    BOOST_ASSERT(received_size == last_units*Alignment - AllocatedCtrlBytes);
@@ -454,7 +454,7 @@ inline void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_add_segment(void
    if(segment_size < BlockCtrlBytes)
       return;
    //Construct big block using the new segment
-   block_ctrl *new_block   = static_cast<block_ctrl *>(addr);
+   block_ctrl * const new_block = static_cast<block_ctrl *>(addr);
    new_block->m_size       = segment_size/Alignment;
    new_block->m_next       = 0;
    //Simulate this block was previously allocated
@@ -533,7 +533,7 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
       if(!algo_impl_t::check_alignment(block))
          return false;
       //Free blocks's next must be always valid
-      block_ctrl *next = ipcdetail::to_raw_pointer(block->m_next);
+      block_ctrl * const next = ipcdetail::to_raw_pointer(block->m_next);
       if(!next){
          return false;
       }
@@ -582,11 +582,11 @@ inline void* simple_seq_fit_impl<MutexFamily, VoidPointer>::
                        size_type &prefer_in_recvd_out_size, void *&reuse_ptr, size_type sizeof_object, size_type /*alignof_object*/)
 {
    size_type const preferred_size = prefer_in_recvd_out_size;
-   size_type max_count = m_header.m_size/sizeof_object;
+   const size_type max_count = m_header.m_size/sizeof_object;
    if(limit_size > max_count || preferred_size > max_count){
       return reuse_ptr = 0, static_cast<void*>(0);
    }
-   size_type l_size = limit_size*sizeof_object;
+   const size_type l_size = limit_size*sizeof_object;
    size_type r_size = preferred_size*sizeof_object;
    void *ret = 0;
    {
@@ -606,7 +606,7 @@ simple_seq_fit_impl<MutexFamily, VoidPointer>::size(const void *ptr) const
    //We need no synchronization since this block is not going
    //to be modified
    //Obtain the real size of the block
-   const block_ctrl *block = static_cast<const block_ctrl*>(priv_get_block(ptr));
+   const block_ctrl * const block = static_cast<const block_ctrl*>(priv_get_block(ptr));
    return block->get_user_bytes();
 }
 
@@ -649,7 +649,7 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
    size_type const preferred_size = prefer_in_recvd_out_size;
    if(command & boost::interprocess::shrink_in_place){
       if(!reuse_ptr)  return static_cast<void*>(0);
-      bool success = algo_impl_t::shrink(this, reuse_ptr, limit_size, prefer_in_recvd_out_size);
+      const bool success = algo_impl_t::shrink(this, reuse_ptr, limit_size, prefer_in_recvd_out_size);
       return success ? reuse_ptr : 0;
    }
    prefer_in_recvd_out_size = 0;
@@ -659,12 +659,12 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
    }
 
    //Number of units to request (including block_ctrl header)
-   size_type nunits = ipcdetail::get_rounded_size(preferred_size, Alignment)/Alignment + BlockCtrlUnits;
+   const size_type nunits = ipcdetail::get_rounded_size(preferred_size, Alignment)/Alignment + BlockCtrlUnits;
 
    //Get the root and the first memory block
    block_ctrl *prev                 = &m_header.m_root;
    block_ctrl *block                = ipcdetail::to_raw_pointer(prev->m_next);
-   block_ctrl *root                 = &m_header.m_root;
+   block_ctrl * const root          = &m_header.m_root;
    block_ctrl *biggest_block        = 0;
    block_ctrl *prev_biggest_block   = 0;
    size_type biggest_size         = 0;
@@ -690,7 +690,7 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
                biggest_block = block;
             }
             algo_impl_t::assert_alignment(block);
-            void *addr = this->priv_check_and_allocate(nunits, prev, block, prefer_in_recvd_out_size);
+            void * const addr = this->priv_check_and_allocate(nunits, prev, block, prefer_in_recvd_out_size);
             if(addr){
                algo_impl_t::assert_alignment(addr);
                return reuse_ptr = 0, addr;
@@ -704,11 +704,11 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
       //Bad luck finding preferred_size, now if we have any biggest_block
       //try with this block
       if(biggest_block){
-         size_type limit_units = ipcdetail::get_rounded_size(limit_size, Alignment)/Alignment + BlockCtrlUnits;
+         const size_type limit_units = ipcdetail::get_rounded_size(limit_size, Alignment)/Alignment + BlockCtrlUnits;
          if(biggest_block->m_size < limit_units){
             return reuse_ptr = 0, static_cast<void*>(0);
          }
-         void *ret = this->priv_check_and_allocate
+         void * const ret = this->priv_check_and_allocate
             (biggest_block->m_size, prev_biggest_block, biggest_block, prefer_in_recvd_out_size = biggest_block->m_size*Alignment - BlockCtrlUnits);
          BOOST_ASSERT(ret != 0);
          algo_impl_t::assert_alignment(ret);
@@ -720,7 +720,7 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
 
 template<class MutexFamily, class VoidPointer> inline
 bool simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_is_allocated_block
-      (typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *block)
+      (typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *block) const
 {  return block->m_next == 0;  }
 
 template<class MutexFamily, class VoidPointer>
@@ -730,13 +730,13 @@ inline typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *
          (typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *ptr)
 {
    //Take the address where the next block should go
-   block_ctrl *next_block = move_detail::force_ptr<block_ctrl*>
+   block_ctrl * const next_block = move_detail::force_ptr<block_ctrl*>
       (reinterpret_cast<char*>(ptr) + ptr->m_size*Alignment);
 
    //Check if the adjacent block is in the managed segment
-   char *this_char_ptr = reinterpret_cast<char*>(this);
-   char *next_char_ptr = reinterpret_cast<char*>(next_block);
-   size_type distance = (size_type)(next_char_ptr - this_char_ptr)/Alignment;
+   char * const this_char_ptr = reinterpret_cast<char*>(this);
+   char * const next_char_ptr = reinterpret_cast<char*>(next_block);
+   const size_type distance = (size_type)(next_char_ptr - this_char_ptr)/Alignment;
 
    if(distance >= (m_header.m_size/Alignment)){
       //"next_block" does not exist so we can't expand "block"
@@ -759,7 +759,7 @@ inline
 {
    typedef std::pair<block_ctrl *, block_ctrl *> prev_pair_t;
    //Take the address where the previous block should go
-   block_ctrl *root           = &m_header.m_root;
+   block_ctrl * const root    = &m_header.m_root;
    block_ctrl *prev_2_block   = root;
    block_ctrl *prev_block = ipcdetail::to_raw_pointer(root->m_next);
 
@@ -774,9 +774,9 @@ inline
       return prev_pair_t(static_cast<block_ctrl*>(0), static_cast<block_ctrl*>(0));
 
    //Check if the previous block is in the managed segment
-   char *this_char_ptr = reinterpret_cast<char*>(this);
-   char *prev_char_ptr = reinterpret_cast<char*>(prev_block);
-   size_type distance = (size_type)(prev_char_ptr - this_char_ptr)/Alignment;
+   char * const this_char_ptr = reinterpret_cast<char*>(this);
+   char * const prev_char_ptr = reinterpret_cast<char*>(prev_block);
+   const size_type distance = (size_type)(prev_char_ptr - this_char_ptr)/Alignment;
 
    if(distance >= (m_header.m_size/Alignment)){
       //"previous_block" does not exist so we can't expand "block"
@@ -797,8 +797,8 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
 
    size_type preferred_size = received_size;
    //Obtain the real size of the block
-   block_ctrl *block = move_detail::force_ptr<block_ctrl*>(priv_get_block(ptr));
-   size_type old_block_size = block->m_size;
+   block_ctrl * const block = move_detail::force_ptr<block_ctrl*>(priv_get_block(ptr));
+   const size_type old_block_size = block->m_size;
 
    //All used blocks' next is marked with 0 so check it
    BOOST_ASSERT(block->m_next == 0);
@@ -814,18 +814,18 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
    if(min_size > preferred_size)
       return false;
 
-   size_type data_size = old_block_size - BlockCtrlUnits;
+   const size_type data_size = old_block_size - BlockCtrlUnits;
 
    if(data_size >= min_size)
       return true;
 
-   block_ctrl *next_block = priv_next_block_if_free(block);
+   block_ctrl * const next_block = priv_next_block_if_free(block);
    if(!next_block){
       return false;
    }
 
    //Is "block" + "next_block" big enough?
-   size_type merged_size = old_block_size + next_block->m_size;
+   const size_type merged_size = old_block_size + next_block->m_size;
 
    //Now we can expand this block further than before
    received_size = merged_size*Alignment - BlockCtrlBytes;
@@ -851,7 +851,7 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
 
    //Now use check and allocate to do the allocation logic
    preferred_size += BlockCtrlUnits;
-   size_type nunits = preferred_size < merged_size ? preferred_size : merged_size;
+   const size_type nunits = preferred_size < merged_size ? preferred_size : merged_size;
 
    //This must success since nunits is less than merged_size!
    if(!this->priv_check_and_allocate (nunits, prev, block, received_size)){
@@ -870,17 +870,17 @@ void* simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_check_and_allocate
    ,typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl* block
    ,size_type &received_size)
 {
-   size_type upper_nunits = nunits + BlockCtrlUnits;
+   const size_type upper_nunits = nunits + BlockCtrlUnits;
    bool found = false;
 
    if (block->m_size > upper_nunits){
       //This block is bigger than needed, split it in
       //two blocks, the first's size will be "units"
       //the second's size will be "block->m_size-units"
-      size_type total_size = block->m_size;
+      const size_type total_size = block->m_size;
       block->m_size  = nunits;
 
-      block_ctrl *new_block = move_detail::force_ptr<block_ctrl*>
+      block_ctrl * const new_block = move_detail::force_ptr<block_ctrl*>
          (reinterpret_cast<char*>(block) + Alignment*nunits);
       new_block->m_size  = total_size - nunits;
       new_block->m_next  = block->m_next;
@@ -929,7 +929,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_deallocate(void* addr)
    //(lower address) block
    block_ctrl * prev  = &m_header.m_root;
    block_ctrl * pos   = ipcdetail::to_raw_pointer(m_header.m_root.m_next);
-   block_ctrl * block = move_detail::force_ptr<block_ctrl*>(priv_get_block(addr));
+   block_ctrl * const block = move_detail::force_ptr<block_ctrl*>(priv_get_block(addr));
 
    //All used blocks' next is marked with 0 so check it
    BOOST_ASSERT(block->m_next == 0);
@@ -937,7 +937,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_deallocate(void* addr)
    //Check if alignment and block size are right
    algo_impl_t::assert_alignment(addr);
 
-   size_type total_size = Alignment*block->m_size;
+   const size_type total_size = Alignment*block->m_size;
    BOOST_ASSERT(m_header.m_allocated >= total_size);
 
    //Update used memory count
@@ -953,7 +953,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_deallocate(void* addr)
    }
 
    //Try to combine with upper block
-   char *block_char_ptr = reinterpret_cast<char*>(ipcdetail::to_raw_pointer(block));
+   const char * const block_char_ptr = reinterpret_cast<char*>(ipcdetail::to_raw_pointer(block));
 
    if ((block_char_ptr + Alignment*block->m_size) ==
          reinterpret_cast<char*>(ipcdetail::to_raw_pointer(pos))){

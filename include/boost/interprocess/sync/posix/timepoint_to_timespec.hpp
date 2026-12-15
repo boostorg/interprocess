@@ -39,7 +39,7 @@ inline timespec timepoint_to_timespec ( const TimePoint &tm
    const TimePoint epoch(date_type(1970,1,1));
 
    //Avoid negative absolute times
-   time_duration_type duration  = (tm <= epoch) ? time_duration_type(epoch - epoch)
+   const time_duration_type duration  = (tm <= epoch) ? time_duration_type(epoch - epoch)
                                                 : time_duration_type(tm - epoch);
    timespec ts;
    ts.tv_sec  = static_cast<time_t>(duration.total_seconds());
@@ -61,7 +61,7 @@ inline timespec timepoint_to_timespec ( const TimePoint &tm
                                       , typename enable_if_time_point<TimePoint>::type * = 0)
 {
    typedef typename TimePoint::duration duration_t;
-   duration_t d(tm.time_since_epoch());
+   const duration_t d(tm.time_since_epoch());
 
    timespec ts;
    const typename duration_t::rep cnt = d.count();

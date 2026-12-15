@@ -132,7 +132,7 @@ class segment_manager_base
    //!on failure
    BOOST_INTERPROCESS_MALLOC_LIKE void * allocate(size_type nbytes)
    {
-      void * ret = MemoryAlgorithm::allocate(nbytes);
+      void * const ret = MemoryAlgorithm::allocate(nbytes);
       if(!ret)
          throw bad_alloc();
       return ret;
@@ -149,7 +149,7 @@ class segment_manager_base
    //!single-segment management. Throws bad_alloc when fails
    BOOST_INTERPROCESS_MALLOC_LIKE void * allocate_aligned(size_type nbytes, size_type alignment)
    {
-      void * ret = MemoryAlgorithm::allocate_aligned(nbytes, alignment);
+      void * const ret = MemoryAlgorithm::allocate_aligned(nbytes, alignment);
       if(!ret)
          throw bad_alloc();
       return ret;
@@ -214,7 +214,7 @@ class segment_manager_base
    //!Throws bad_alloc on failure. chain.size() is not increased on failure.
    void allocate_many(size_type elem_bytes, size_type n_elements, size_type alignment, multiallocation_chain &chain)
    {
-      size_type prev_size = chain.size();
+      const size_type prev_size = chain.size();
       MemoryAlgorithm::allocate_many(elem_bytes, n_elements, alignment, chain);
       //A request for 0 elements is not an error, although the chain does not grow
       if(n_elements && (!elem_bytes || chain.size() == prev_size)){
@@ -227,7 +227,7 @@ class segment_manager_base
    //!Throws bad_alloc on failure. chain.size() is not increased on failure.
    void allocate_many(const size_type *element_lengths, size_type n_elements, size_type sizeof_element, size_type alignment, multiallocation_chain &chain)
    {
-      size_type prev_size = chain.size();
+      const size_type prev_size = chain.size();
       MemoryAlgorithm::allocate_many(element_lengths, n_elements, sizeof_element, alignment, chain);
       //A request for 0 elements is not an error, although the chain does not grow
       if(n_elements && (!sizeof_element || chain.size() == prev_size)){
@@ -271,7 +271,7 @@ class segment_manager_base
    void *allocation_command ( boost::interprocess::allocation_type command, size_type limit_size
                             , size_type &prefer_in_recvd_out_size, void *&reuse, size_type sizeof_object, size_type alignof_object )
    {
-      void *ret = MemoryAlgorithm::allocation_command
+      void * const ret = MemoryAlgorithm::allocation_command
          (command | boost::interprocess::nothrow_allocation, limit_size, prefer_in_recvd_out_size, reuse, sizeof_object, alignof_object);
       if(!(command & boost::interprocess::nothrow_allocation) && !ret)
          throw bad_alloc();
@@ -700,7 +700,7 @@ class segment_manager
    std::pair<T*, size_type> priv_find_impl (const ipcdetail::unique_instance_t*, bool lock)
    {
       size_type size;
-      void *ret = priv_generic_find<T>(typeid(T).name(), m_header.m_unique_index, size, lock);
+      void * const ret = priv_generic_find<T>(typeid(T).name(), m_header.m_unique_index, size, lock);
       return std::pair<T*, size_type>(static_cast<T*>(ret), size);
    }
 
@@ -710,7 +710,7 @@ class segment_manager
    {
       typedef typename Proxy::object_type object_type;
       BOOST_CONSTEXPR_OR_CONST std::size_t t_alignment = boost::move_detail::alignment_of<object_type>::value;
-      block_header_t block_info (  size_type(sizeof(object_type)*num)
+      const block_header_t block_info (  size_type(sizeof(object_type)*num)
                                  , size_type(t_alignment)
                                  , anonymous_type
                                  , 1
@@ -719,9 +719,9 @@ class segment_manager
       //Check if there is enough memory
       const std::size_t total_size = block_info.template total_anonymous_size<t_alignment>();
       #if (BOOST_INTERPROCESS_SEGMENT_MANAGER_ABI < 2)
-      void *ptr_struct = this->allocate(total_size, nothrow<>::get());
+      void * const ptr_struct = this->allocate(total_size, nothrow<>::get());
       #else
-      void* ptr_struct = this->allocate_aligned(total_size, t_alignment, nothrow<>::get());
+      void * const ptr_struct = this->allocate_aligned(total_size, t_alignment, nothrow<>::get());
       #endif
       if(!ptr_struct){
          return ipcdetail::null_or_bad_alloc<object_type>(dothrow);
@@ -736,8 +736,7 @@ class segment_manager
 
       block_header_t * const hdr = ::new((char*)ptr_struct + front_space, boost_container_new_t()) block_header_t(block_info);
       BOOST_ASSERT(is_ptr_aligned(hdr));
-      void *ptr = 0; //avoid gcc warning
-      ptr = hdr->value();
+      void * const ptr = hdr->value();
 
       //Now call constructors
       pr.construct_n(ptr, this, num);
@@ -755,7 +754,7 @@ class segment_manager
    {
       BOOST_ASSERT(is_ptr_aligned(object));
       //Get control data from associated with this object
-      block_header_t *ctrl_data = block_header_t::block_header_from_value(object);
+      block_header_t * const ctrl_data = block_header_t::block_header_from_value(object);
 
       //-------------------------------
       //scoped_lock<rmutex> guard(m_header);
@@ -778,7 +777,7 @@ class segment_manager
    void priv_destroy_ptr(const T *ptr)
    {
       BOOST_ASSERT(is_ptr_aligned(ptr));
-      block_header_t *ctrl_data = block_header_t::block_header_from_value(ptr);
+      block_header_t * const ctrl_data = block_header_t::block_header_from_value(ptr);
       switch(ctrl_data->alloc_type()){
          case anonymous_type:
             this->priv_anonymous_destroy(ptr);
@@ -812,14 +811,14 @@ class segment_manager
    //!functions. Does not throw
    static const CharType *priv_get_instance_name(block_header_t *ctrl_data)
    {
-      boost::interprocess::allocation_type type = ctrl_data->alloc_type();
+      const boost::interprocess::allocation_type type = ctrl_data->alloc_type();
       if(type == anonymous_type){
          BOOST_ASSERT(ctrl_data->name_length() == 0);
          return 0;
       }
 
       BOOST_ASSERT(ctrl_data->name_length() != 0);
-      CharType *name = static_cast<CharType*>(ctrl_data->template name<CharType>());
+      const CharType * const name = static_cast<const CharType*>(ctrl_data->template name<CharType>());
 
       //Sanity checks
       BOOST_ASSERT(ctrl_data->name_length() == std::char_traits<CharType>::length(name));
@@ -864,8 +863,8 @@ class segment_manager
       scoped_lock<rmutex> guard(priv_get_lock(use_lock));
       //-------------------------------
       //Find name in index
-      compare_key_t key (name, std::char_traits<CharT>::length(name));
-      index_it it = index.find(key);
+      const compare_key_t key(name, std::char_traits<CharT>::length(name));
+      const index_it it = index.find(key);
 
       //Initialize return values
       void *ret_ptr  = 0;
@@ -874,7 +873,7 @@ class segment_manager
       //If found, assign values
       if(it != index.end()){
          //Get header
-         block_header_t *ctrl_data = priv_block_header_from_it(it, is_intrusive_t());
+         const block_header_t * const ctrl_data = priv_block_header_from_it(it, is_intrusive_t());
 
          //Sanity check
          BOOST_ASSERT((ctrl_data->value_bytes() % sizeof(T)) == 0);
@@ -894,7 +893,7 @@ class segment_manager
       typedef IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> >  index_t;
       typedef typename index_t::index_data_t         index_data_t;
 
-      index_data_t* si = block_header_t::template to_first_header<index_data_t>(block_header);
+      index_data_t * const si = block_header_t::template to_first_header<index_data_t>(block_header);
       return this->priv_generic_named_destroy_impl<T, CharT>(*si, index);
    }
 
@@ -905,7 +904,7 @@ class segment_manager
      ,ipcdetail::false_ is_node_index)
    {
       (void)is_node_index;
-      CharT *name = static_cast<CharT*>(block_header->template name<CharT>());
+      const CharT * const name = static_cast<const CharT*>(block_header->template name<CharT>());
       return this->priv_generic_named_destroy<T, CharT>(name, index);
    }
 
@@ -921,8 +920,8 @@ class segment_manager
       scoped_lock<rmutex> guard(m_header);
       //-------------------------------
       //Find name in index
-      compare_key_t key(name, std::char_traits<CharT>::length(name));
-      index_it it = index.find(key);
+      const compare_key_t key(name, std::char_traits<CharT>::length(name));
+      const index_it it = index.find(key);
 
       //If not found, return false
       if(it == index.end()){
@@ -944,7 +943,7 @@ class segment_manager
       //Get allocation parameters
       BOOST_CONSTEXPR_OR_CONST std::size_t t_alignment =
          boost::move_detail::alignment_of<T>::value;
-      block_header_t *ctrl_data = priv_block_header_from_it(it, is_intrusive_t());
+      block_header_t * const ctrl_data = priv_block_header_from_it(it, is_intrusive_t());
 
       //Sanity checks
       BOOST_ASSERT((ctrl_data->value_bytes() % sizeof(T)) == 0);
@@ -954,7 +953,7 @@ class segment_manager
 
       void *memory;
       BOOST_IF_CONSTEXPR(is_node_index_t::value || is_intrusive_t::value){
-         index_data_t*ihdr = block_header_t::template to_first_header<index_data_t>(ctrl_data);
+         index_data_t * const ihdr = block_header_t::template to_first_header<index_data_t>(ctrl_data);
          const std::size_t front_space = block_header_t::template front_space_with_header<t_alignment, index_data_t>();
          memory = (char*)ihdr - front_space;
          ihdr->~index_data_t();
@@ -992,10 +991,10 @@ class segment_manager
       IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> > &index)
    {
       typedef typename Proxy::object_type object_type;
-      std::size_t namelen  = std::char_traits<CharT>::length(name);
+      const std::size_t namelen  = std::char_traits<CharT>::length(name);
       BOOST_CONSTEXPR_OR_CONST std::size_t t_alignment = boost::move_detail::alignment_of<object_type>::value;
 
-      block_header_t block_info ( size_type(sizeof(object_type)*num)
+      const block_header_t block_info ( size_type(sizeof(object_type)*num)
                                 , size_type(t_alignment)
                                 , type
                                 , sizeof(CharT)
@@ -1020,7 +1019,7 @@ class segment_manager
       commit_data_t	      commit_data;
       BOOST_INTERPROCESS_TRY{
          typedef std::pair<index_it, bool>                  index_ib;
-         index_ib insert_ret = index.insert_check(compare_key_t(name, namelen), commit_data);
+         const index_ib insert_ret = index.insert_check(compare_key_t(name, namelen), commit_data);
          existing_it = insert_ret.first;
          found = !insert_ret.second;
       }
@@ -1083,17 +1082,17 @@ class segment_manager
       ipcdetail::mem_algo_deallocator<segment_manager_base_type> mem
          (buffer_ptr, *static_cast<segment_manager_base_type*>(this));
 
-      void *ptr = hdr->value();
+      void * const ptr = hdr->value();
 
       //Copy name to memory segment and insert data
       hdr->store_name_length(static_cast<typename block_header_t::name_len_t>(namelen));
-      CharT *name_ptr = static_cast<CharT *>(hdr->template name<CharT>());
+      CharT * const name_ptr = static_cast<CharT *>(hdr->template name<CharT>());
       std::char_traits<CharT>::copy(name_ptr, name, namelen+1);
 
       index_it it;
       BOOST_INTERPROCESS_TRY{
          BOOST_IF_CONSTEXPR(is_node_index_t::value || is_intrusive_t::value) {
-            index_data_t* index_data = ::new((char*)buffer_ptr + front_space, boost_container_new_t()) index_data_t();
+            index_data_t * const index_data = ::new((char*)buffer_ptr + front_space, boost_container_new_t()) index_data_t();
             BOOST_ASSERT(is_ptr_aligned(index_data));
             it = index.insert_commit(compare_key_t(name_ptr, namelen), hdr, *index_data, commit_data);
          }

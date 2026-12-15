@@ -67,7 +67,7 @@ struct shared_dir_constants<wchar_t>
          {
             //Throw if bootstamp not available
             if(!winapi::get_last_bootup_time(stamp)){
-               error_info err = system_error_code();
+               const error_info err = system_error_code();
                throw interprocess_exception(err);
             }
          }
@@ -106,10 +106,10 @@ struct shared_dir_constants<wchar_t>
 
          std::size_t char_counter = 0;
          //32 bit values to allow 32 and 64 bit process IPC
-         boost::uint32_t fields[2] = { boost::uint32_t(result.tv_sec), boost::uint32_t(result.tv_usec) };
+         const boost::uint32_t fields[2] = { boost::uint32_t(result.tv_sec), boost::uint32_t(result.tv_usec) };
          for(std::size_t field = 0; field != 2; ++field){
             for(std::size_t i = 0; i != sizeof(fields[0]); ++i){
-               const char *ptr = (const char *)&fields[field];
+               const char * const ptr = (const char *)&fields[field];
                bootstamp_str[char_counter++] = Characters[(ptr[i]&0xF0)>>4];
                bootstamp_str[char_counter++] = Characters[(ptr[i]&0x0F)];
             }
@@ -138,7 +138,7 @@ inline void get_shared_dir_root(std::basic_string<CharT> &dir_path)
 
    //We always need this path, so throw on error
    if(dir_path.empty()){
-      error_info err = system_error_code();
+      const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
 
@@ -210,7 +210,7 @@ inline void create_shared_dir_and_clean_old(std::basic_string<CharT> &shared_dir
 
       //If fails, check that it's because already exists
       if(!open_or_create_shared_directory(root_shared_dir.c_str())){
-         error_info info(system_error_code());
+         const error_info info(system_error_code());
          throw interprocess_exception(info);
       }
 
@@ -219,7 +219,7 @@ inline void create_shared_dir_and_clean_old(std::basic_string<CharT> &shared_dir
 
          //If fails, check that it's because already exists
          if(!open_or_create_shared_directory(shared_dir.c_str())){
-            error_info info(system_error_code());
+            const error_info info(system_error_code());
             throw interprocess_exception(info);
          }
          //Now erase all old directories created in the previous boot sessions
