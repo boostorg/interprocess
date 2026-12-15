@@ -108,7 +108,7 @@ class windows_shared_memory
    //!After the call, "moved" does not represent any shared memory object.
    //!Does not throw
    windows_shared_memory(BOOST_RV_REF(windows_shared_memory) moved) BOOST_NOEXCEPT
-      : m_handle(0)
+      : m_handle(0), m_mode()
    {  this->swap(moved);   }
 
    //!Moves the ownership of "moved"'s shared memory to *this.
