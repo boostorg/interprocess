@@ -3434,6 +3434,10 @@ The object construction API allows constructing a type `T` in a managed memory s
    * with the same parameters for all elements:
       * Invoked as `ms.construct<T>("Name"/unique_instance/anonymous_instance)[N])(args...)`
       * All array elements are constructed as `T(args...)`
+      * Do not use rvalue arguments, such as `boost::move(x)`, to construct more than one element. The same
+        arguments are forwarded to each constructor, so the first element can take the value, and the
+        other elements receive a moved-from object. To move a different object into each element, use
+        `construct_it` with move iterators.
    * with a different parameter for each element coming from a derefenced iterator `it`
       * Invoked as `ms.construct_it<T>("Name"/unique_instance/anonymous_instance)[N])(it)`
       * Elements are constructed as `T(*(it++))`
@@ -3453,7 +3457,7 @@ can construct a single object or an array of objects.
    MyType *ptr = managed_memory_segment.construct<MyType>("Name") (par1, par2...);
 
    //!Allocates and uses-allocator constructs an array of objects of type MyType (throwing version).
-   //!Each object receives the same parameters.
+   //!Each object receives the same parameters, so do not use rvalues if count > 1.
    MyType *ptr = managed_memory_segment.construct<MyType>("Name")[count](par1, par2...);
 
    //!Tries to find a previously created object. If not present, allocates
@@ -3462,7 +3466,7 @@ can construct a single object or an array of objects.
 
    //!Tries to find a previously created object. If not present, allocates and
    //!uses-allocator constructs an array of objects of type MyType (throwing version). Each object
-   //!receives the same parameters (par1, par2, ...)
+   //!receives the same parameters (par1, par2, ...), so do not use rvalues if count > 1.
    MyType *ptr = managed_memory_segment.find_or_construct<MyType>("Name")[count](par1, par2...);
 
    //!Allocates and uses-allocator constructs an array of objects of type MyType (throwing version)

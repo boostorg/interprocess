@@ -350,6 +350,8 @@ class basic_managed_memory_impl
    //!associates this with the given name and returns a pointer to the
    //!created object. If an array is being constructed all objects are
    //!created using the same parameters given to this function.
+   //!Do not use rvalue parameters (e.g. boost::move(x)) to construct more than one
+   //!object: the first object can take the value, and the rest receive a moved-from one.
    //!
    //!-> If the name was previously used, returns 0.
    //!
@@ -374,6 +376,8 @@ class basic_managed_memory_impl
    //!associates this with the given name and returns a pointer to the
    //!created object. If an array is being constructed all objects are
    //!created using the same parameters given to this function.
+   //!Do not use rvalue parameters (e.g. boost::move(x)) to construct more than one
+   //!object: the first object can take the value, and the rest receive a moved-from one.
    //!
    //!-> Throws boost::interprocess::bad_alloc if there is no available memory
    //!
@@ -393,6 +397,8 @@ class basic_managed_memory_impl
    //!associates this with the given name and returns a pointer to the
    //!created object. If an array is being constructed all objects are
    //!created using the same parameters given to this function.
+   //!Do not use rvalue parameters (e.g. boost::move(x)) to construct more than one
+   //!object: the first object can take the value, and the rest receive a moved-from one.
    //!
    //!-> If the name was previously used, returns 0.
    //!
@@ -416,6 +422,8 @@ class basic_managed_memory_impl
    //!associates this with the given name and returns a pointer to the
    //!created object. If an array is being constructed all objects are
    //!created using the same parameters given to this function.
+   //!Do not use rvalue parameters (e.g. boost::move(x)) to construct more than one
+   //!object: the first object can take the value, and the rest receive a moved-from one.
    //!
    //!-> Returns 0 if there is no available memory
    //!
