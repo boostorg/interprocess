@@ -5790,8 +5790,7 @@ And the creation of a shared pointer can be simplified to this:
 
 [*Boost.Interprocess] also offers a weak pointer named
 [classref boost::interprocess::weak_ptr weak_ptr] (with its corresponding
-[classref boost::interprocess::managed_weak_ptr managed_weak_ptr] and
-[funcref boost::interprocess::make_managed_weak_ptr make_managed_weak_ptr] utilities)
+[classref boost::interprocess::managed_weak_ptr managed_weak_ptr] utility)
 to implement non-owning observers of an object owned by
 [classref boost::interprocess::shared_ptr shared_ptr].
 
@@ -7042,6 +7041,13 @@ thank them:
    * `clear(std::ios_base::iostate)` is added to the vectorstream classes.
    * `getloc()`, `imbue()`, `sync()` and `clear()` of the stream classes are not ambiguous.
    * Several bugs where fixed in basic_bufferbuf, basic_vectorbuf, and their streams.
+
+* Removed `make_managed_weak_ptr`. It did not compile, because `weak_ptr` has no constructor
+  that takes a pointer, an allocator and a deleter. To get a `weak_ptr`, construct it from a
+  `shared_ptr` (for example, one returned by `make_managed_shared_ptr`).
+
+* Removed the unused header `sync/spin/interprocess_barrier.hpp`. It did not compile, because
+  no header declares the `barrier` class that it implements.
 
 * Fixed bugs:
    * [@https://github.com/boostorg/interprocess/pull/286   GitHub #286 (['"Zero the OVERLAPPED passed to LockFileEx in windows_named_sync"])].

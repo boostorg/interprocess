@@ -248,20 +248,6 @@ struct managed_weak_ptr
    > type;
 };
 
-//!Returns an instance of a weak pointer constructed
-//!with the default allocator and deleter from a pointer
-//!of type T that has been allocated in the passed managed segment
-template<class T, class ManagedMemory>
-inline typename managed_weak_ptr<T, ManagedMemory>::type
-   make_managed_weak_ptr(T *constructed_object, ManagedMemory &managed_memory)
-{
-   return typename managed_weak_ptr<T, ManagedMemory>::type
-   ( constructed_object
-   , managed_memory.template get_allocator<void>()
-   , managed_memory.template get_deleter<T>()
-   );
-}
-
 } // namespace interprocess
 } // namespace boost
 
