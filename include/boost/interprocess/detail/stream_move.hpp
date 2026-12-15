@@ -39,7 +39,7 @@ namespace ipcdetail {
 //Copies the format and the state of src to dst. Throws std::ios_base::failure
 //only if the state of src has a bit that is in its exception mask.
 template<class CharT, class CharTraits>
-void ios_move_state(std::basic_ios<CharT, CharTraits> &dst, std::basic_ios<CharT, CharTraits> &src)
+void ios_move_state(std::basic_ios<CharT, CharTraits> &dst, const std::basic_ios<CharT, CharTraits> &src)
 {
    if(&dst == &src)
       return;

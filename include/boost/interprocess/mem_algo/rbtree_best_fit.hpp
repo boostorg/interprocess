@@ -321,7 +321,7 @@ class rbtree_best_fit
    static block_ctrl * priv_next_block(block_ctrl *ptr);
 
    //!Check if this block is free (not allocated)
-   bool priv_is_allocated_block(block_ctrl *ptr);
+   bool priv_is_allocated_block(const block_ctrl *ptr);
 
    //!Marks the block as allocated
    void priv_mark_as_allocated_block(block_ctrl *ptr);
@@ -1182,13 +1182,13 @@ typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl *
 
 template<class MutexFamily, class VoidPointer, std::size_t MemAlignment> inline
 bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::priv_is_allocated_block
-      (typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl *block)
+      (const typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::block_ctrl *block)
 {
    const bool allocated = block->m_allocated != 0;
    #ifndef NDEBUG
    if(block != priv_end_block()){
-      const block_ctrl * const next_block = move_detail::force_ptr<block_ctrl*>
-         (reinterpret_cast<char*>(block) + block->m_size*Alignment);
+      const block_ctrl * const next_block = move_detail::force_ptr<const block_ctrl*>
+         (reinterpret_cast<const char*>(block) + block->m_size*Alignment);
       const bool next_block_prev_allocated = next_block->m_prev_allocated != 0;
       (void)next_block_prev_allocated;
       BOOST_ASSERT(allocated == next_block_prev_allocated);

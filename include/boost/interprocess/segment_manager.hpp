@@ -651,7 +651,7 @@ class segment_manager
    //!encapsulated in an object function.
    template<class Proxy>
    typename Proxy::object_type * generic_construct
-      (Proxy& pr, const CharType *name, size_type num, bool try2find, bool dothrow)
+      (const Proxy& pr, const CharType *name, size_type num, bool try2find, bool dothrow)
    {
       typedef typename Proxy::object_type object_type;
 
@@ -809,7 +809,7 @@ class segment_manager
 
    //!Returns the name of an object created with construct/find_or_construct
    //!functions. Does not throw
-   static const CharType *priv_get_instance_name(block_header_t *ctrl_data)
+   static const CharType *priv_get_instance_name(const block_header_t *ctrl_data)
    {
       const boost::interprocess::allocation_type type = ctrl_data->alloc_type();
       if(type == anonymous_type){
@@ -825,7 +825,7 @@ class segment_manager
       return name;
    }
 
-   static size_type priv_get_instance_length(block_header_t *ctrl_data, size_type sizeofvalue)
+   static size_type priv_get_instance_length(const block_header_t *ctrl_data, size_type sizeofvalue)
    {
       //Get header
       BOOST_ASSERT((ctrl_data->value_bytes() %sizeofvalue) == 0);
@@ -834,7 +834,7 @@ class segment_manager
 
    //!Returns is the the name of an object created with construct/find_or_construct
    //!functions. Does not throw
-   static instance_type priv_get_instance_type(block_header_t *ctrl_data)
+   static instance_type priv_get_instance_type(const block_header_t *ctrl_data)
    {
       //Get header
       BOOST_ASSERT((instance_type)ctrl_data->alloc_type() < max_allocation_type);

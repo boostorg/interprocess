@@ -243,11 +243,11 @@ class simple_seq_fit_impl
    block_ctrl *priv_next_block_if_free(block_ctrl *ptr);
 
    //!Check if this block is free (not allocated)
-   bool priv_is_allocated_block(block_ctrl *ptr) const;
+   bool priv_is_allocated_block(const block_ctrl *ptr) const;
 
    //!Returns previous block's if it's free.
    //!Returns 0 if previous block is not free.
-   std::pair<block_ctrl*, block_ctrl*> priv_prev_block_if_free(block_ctrl *ptr);
+   std::pair<block_ctrl*, block_ctrl*> priv_prev_block_if_free(const block_ctrl *ptr);
 
    //!Real expand function implementation
    bool priv_expand(void *ptr, size_type min_size, size_type &prefer_in_recvd_out_size);
@@ -720,7 +720,7 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
 
 template<class MutexFamily, class VoidPointer> inline
 bool simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_is_allocated_block
-      (typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *block) const
+      (const typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *block) const
 {  return block->m_next == 0;  }
 
 template<class MutexFamily, class VoidPointer>
@@ -755,7 +755,7 @@ inline
             ,typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *>
    simple_seq_fit_impl<MutexFamily, VoidPointer>::
       priv_prev_block_if_free
-         (typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *ptr)
+         (const typename simple_seq_fit_impl<MutexFamily, VoidPointer>::block_ctrl *ptr)
 {
    typedef std::pair<block_ctrl *, block_ctrl *> prev_pair_t;
    //Take the address where the previous block should go
@@ -764,7 +764,7 @@ inline
    block_ctrl *prev_block = ipcdetail::to_raw_pointer(root->m_next);
 
    while((reinterpret_cast<char*>(prev_block) + prev_block->m_size*Alignment)
-            != reinterpret_cast<char*>(ptr)
+            != reinterpret_cast<const char*>(ptr)
          && prev_block != root){
       prev_2_block = prev_block;
       prev_block = ipcdetail::to_raw_pointer(prev_block->m_next);
