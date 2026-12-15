@@ -88,6 +88,16 @@ int simple_test()
          //if(s_ptr_empty.get_allocator() != 0){
             //return 1;
          //}
+
+         //Move assignment must transfer the ownership and leave the source empty
+         const base_shared_ptr::pointer raw2 = s_ptr2.get();
+         s_ptr_empty = boost::move(s_ptr2);
+         if(s_ptr_empty.get() != raw2 || s_ptr_empty.use_count() != 1){
+            return 1;
+         }
+         if(s_ptr2.get() != 0 || s_ptr2.use_count() != 0){
+            return 1;
+         }
       }
    }
    shared_memory_object::remove(process_name.c_str());

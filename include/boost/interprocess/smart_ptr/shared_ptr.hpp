@@ -223,7 +223,7 @@ class shared_ptr
    //!Never throws
    shared_ptr & operator=(BOOST_RV_REF(shared_ptr) other) // never throws
    {
-      this_type(other).swap(*this);
+      this_type(boost::move(other)).swap(*this);
       return *this;
    }
 
