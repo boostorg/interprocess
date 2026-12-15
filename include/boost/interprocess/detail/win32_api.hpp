@@ -1501,7 +1501,7 @@ inline void get_registry_value(const CharT *folder, const CharT *value_key, std:
       //Obtain the value
       unsigned long size;
       unsigned long type;
-      const char *const reg_value = value_key;
+      const CharT *const reg_value = value_key;
       //long err = (*pRegQueryValue)( key, reg_value, 0, &type, 0, &size);
       long err = reg_query_value_ex( key, reg_value, 0, &type, 0, &size);
       if(!err){
