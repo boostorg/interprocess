@@ -207,10 +207,9 @@ inline bool xsi_shared_memory::try_open_or_create
    int ret = ::shmget(key.get_key(), size, shmflg);
    const int shmid = ret;
    if((type == ipcdetail::DoOpen) && (-1 != ret)){
-      //Now get the size
+      //Check that the segment can be queried.
       ::shmid_ds xsi_ds;
       ret = ::shmctl(ret, IPC_STAT, &xsi_ds);
-      size = xsi_ds.shm_segsz;
    }
    if(-1 == ret){
       err = system_error_code();
