@@ -792,7 +792,7 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
 {
    if(this->size(ptr) > min_size){
       received_size = this->size(ptr);
-      return ptr;
+      return true;
    }
 
    size_type preferred_size = received_size;
