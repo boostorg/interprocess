@@ -63,39 +63,33 @@ inline const char *get_process_id_name()
 {
    static bool done = false;
    static std::string str;
-   if(!done)
+   if(!done){
       get_process_id_name(str);
+      done = true;
+   }
    return str.c_str();
 }
 
 inline const char *get_process_id_ptr_name(void *ptr)
 {
-   static bool done = false;
    static std::string str;
-   if(!done)
-      get_process_id_ptr_name(str, ptr);
+   get_process_id_ptr_name(str, ptr);
    return str.c_str();
 }
 
 inline const char *add_to_process_id_name(const char *name)
 {
-   static bool done = false;
    static std::string str;
-   if(!done){
-      get_process_id_name(str);
-      str += name;
-   }
+   get_process_id_name(str);
+   str += name;
    return str.c_str();
 }
 
 inline const char *add_to_process_id_ptr_name(const char *name, void *ptr)
 {
-   static bool done = false;
    static std::string str;
-   if(!done){
-      get_process_id_ptr_name(str, ptr);
-      str += name;
-   }
+   get_process_id_ptr_name(str, ptr);
+   str += name;
    return str.c_str();
 }
 
@@ -126,20 +120,19 @@ inline const wchar_t *get_process_id_wname()
 {
    static bool done = false;
    static std::wstring str;
-   if(!done)
+   if(!done){
       get_process_id_wname(str);
+      done = true;
+   }
 
    return str.c_str();
 }
 
 inline const wchar_t *add_to_process_id_name(const wchar_t *name)
 {
-   static bool done = false;
    static std::wstring str;
-   if(!done){
-      get_process_id_wname(str);
-      str += name;
-   }
+   get_process_id_wname(str);
+   str += name;
    return str.c_str();
 }
 
