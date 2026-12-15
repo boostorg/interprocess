@@ -280,7 +280,7 @@ inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename ipcdetail::enable_if_c
 //!Does not throw
 template<class T, class VP>
 inline typename boost::interprocess::intrusive_ptr<T, VP>::pointer
-   to_raw_pointer(intrusive_ptr<T, VP> p) BOOST_NOEXCEPT
+   to_raw_pointer(const intrusive_ptr<T, VP> &p) BOOST_NOEXCEPT
 {  return p.get();   }
 
 /*Emulates static cast operator. Does not throw*/
@@ -322,7 +322,7 @@ inline boost::interprocess::intrusive_ptr<T, VP>reinterpret_pointer_cast
 //!Returns p.get().
 //!Does not throw
 template<class T, class VP>
-inline T *to_raw_pointer(boost::interprocess::intrusive_ptr<T, VP> p) BOOST_NOEXCEPT
+inline T *to_raw_pointer(const boost::interprocess::intrusive_ptr<T, VP> &p) BOOST_NOEXCEPT
 {  return p.get();   }
 #endif
 

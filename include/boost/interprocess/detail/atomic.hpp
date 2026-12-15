@@ -74,13 +74,13 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_sub32_relaxed(volatile boo
 BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_sub32_release(volatile boost::uint32_t *mem, boost::uint32_t val);
 
 //! Atomically read an boost::uint32_t from memory
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(volatile boost::uint32_t *mem);
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(const volatile boost::uint32_t *mem);
 
 //! Atomically read an boost::uint32_t from memory with acquire semantics
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(volatile boost::uint32_t *mem);
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(const volatile boost::uint32_t *mem);
 
 //! Atomically read an boost::uint32_t from memory with relaxed semantics.
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_relaxed(volatile boost::uint32_t *mem);
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_relaxed(const volatile boost::uint32_t *mem);
 
 //! Atomically set an boost::uint32_t in memory
 //! "mem": pointer to the object
@@ -173,7 +173,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_xchg32_acquire
       //sequentially consistent, the same instruction serves both orders.
       #include <intrin.h>
       #define BOOST_INTERPROCESS_ATOMIC_LOAD32(mem) \
-                  (boost::uint32_t)__ldar32(reinterpret_cast<unsigned __int32 volatile *>(mem))
+                  (boost::uint32_t)__ldar32(const_cast<unsigned __int32 volatile *>(reinterpret_cast<const unsigned __int32 volatile *>(mem)))
       #define BOOST_INTERPROCESS_ATOMIC_STORE32(mem, val) \
                   __stlr32(reinterpret_cast<unsigned __int32 volatile *>(mem), (unsigned __int32)(val))
       #define BOOST_INTERPROCESS_ATOMIC_LOAD32_ACQ(mem)       BOOST_INTERPROCESS_ATOMIC_LOAD32(mem)
@@ -274,7 +274,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_sub32_release(volatile boo
 }
 
 //! Atomically read an boost::uint32_t from memory
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(volatile boost::uint32_t *mem)
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(const volatile boost::uint32_t *mem)
 {
    #if defined(BOOST_INTERPROCESS_ATOMIC_LOAD32)
    return BOOST_INTERPROCESS_ATOMIC_LOAD32(mem);
@@ -286,7 +286,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(volatile boost::uin
 }
 
 //! Atomically read an boost::uint32_t from memory with acquire semantics
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(volatile boost::uint32_t *mem)
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(const volatile boost::uint32_t *mem)
 {
    #if defined(BOOST_INTERPROCESS_ATOMIC_LOAD32_ACQ)
    return BOOST_INTERPROCESS_ATOMIC_LOAD32_ACQ(mem);
@@ -298,7 +298,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(volatile bo
 }
 
 //! Same as atomic_read32, but with relaxed semantics
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_relaxed(volatile boost::uint32_t *mem)
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_relaxed(const volatile boost::uint32_t *mem)
 {
    #if defined(__ATOMIC_RELAXED)
    //Clang (clang-cl included) and GCC: the same plain load instruction a
@@ -599,7 +599,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_cas32_acq_rel
 //! Atomically read an boost::uint32_t from memory
 //! Note: this must NOT be a read-modify-write operation, as atomic_read32
 //! is also used on read-only mapped regions
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(volatile boost::uint32_t *mem)
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(const volatile boost::uint32_t *mem)
 {
    #if defined(__ATOMIC_SEQ_CST)
    //GCC 4.7 and later: a real atomic load, the compiler emits the optimal
@@ -613,7 +613,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32(volatile boost::uin
 //! Atomically read an boost::uint32_t from memory with acquire semantics
 //! Note: this must NOT be a read-modify-write operation, as it is also
 //! used on read-only mapped regions
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(volatile boost::uint32_t *mem)
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(const volatile boost::uint32_t *mem)
 {
    #if defined(__ATOMIC_ACQUIRE)
    return __atomic_load_n(mem, __ATOMIC_ACQUIRE);
@@ -623,7 +623,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_acquire(volatile bo
 }
 
 //! Same as atomic_read32, but with relaxed semantics
-BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_relaxed(volatile boost::uint32_t *mem)
+BOOST_INTERPROCESS_FORCEINLINE boost::uint32_t atomic_read32_relaxed(const volatile boost::uint32_t *mem)
 {
    #if defined(__ATOMIC_RELAXED)
    //GCC 4.7 and later, Clang: the same plain load instruction a volatile

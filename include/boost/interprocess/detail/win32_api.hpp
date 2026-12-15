@@ -1009,10 +1009,10 @@ struct function_address_holder
    enum { NtDll_dll, Kernel32_dll, NumModule };
 
    private:
-   static const char *FunctionNames[NumFunction];
-   static const char *ModuleNames[NumModule];
+   static const char *const FunctionNames[NumFunction];
+   static const char *const ModuleNames[NumModule];
    static farproc_t FunctionAddresses[NumFunction];
-   static unsigned int FunctionModules[NumFunction];
+   static const unsigned int FunctionModules[NumFunction];
    static volatile long FunctionStates[NumFunction];
    static hmodule ModuleAddresses[NumModule];
    static volatile long ModuleStates[NumModule];
@@ -1074,7 +1074,7 @@ struct function_address_holder
 };
 
 template<int Dummy>
-const char *function_address_holder<Dummy>::FunctionNames[function_address_holder<Dummy>::NumFunction] =
+const char *const function_address_holder<Dummy>::FunctionNames[function_address_holder<Dummy>::NumFunction] =
 {
    "NtSetInformationFile",
    "NtQuerySystemInformation",
@@ -1087,7 +1087,7 @@ const char *function_address_holder<Dummy>::FunctionNames[function_address_holde
 };
 
 template<int Dummy>
-unsigned int function_address_holder<Dummy>::FunctionModules[function_address_holder<Dummy>::NumFunction] =
+const unsigned int function_address_holder<Dummy>::FunctionModules[function_address_holder<Dummy>::NumFunction] =
 {
    NtDll_dll,
    NtDll_dll,
@@ -1100,7 +1100,7 @@ unsigned int function_address_holder<Dummy>::FunctionModules[function_address_ho
 };
 
 template<int Dummy>
-const char *function_address_holder<Dummy>::ModuleNames[function_address_holder<Dummy>::NumModule] =
+const char *const function_address_holder<Dummy>::ModuleNames[function_address_holder<Dummy>::NumModule] =
 {
    "ntdll.dll"//, "kernel32.dll"
 };

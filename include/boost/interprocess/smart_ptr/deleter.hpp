@@ -54,7 +54,7 @@ class deleter
       :  mp_mngr(pmngr)
    {}
 
-   void operator()(const pointer &p)
+   void operator()(const pointer &p) const
    {  mp_mngr->destroy_ptr(ipcdetail::to_raw_pointer(p));   }
 };
 

@@ -692,8 +692,8 @@ inline T* null_or_already_exists(bool dothrow)
 
 //These pointers are the ones the user will use to
 //indicate previous allocation types
-static const ipcdetail::anonymous_instance_t   * anonymous_instance = 0;
-static const ipcdetail::unique_instance_t      * unique_instance = 0;
+static const ipcdetail::anonymous_instance_t   *const anonymous_instance = 0;
+static const ipcdetail::unique_instance_t      *const unique_instance = 0;
 
 namespace ipcdetail_really_deep_namespace {
 

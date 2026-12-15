@@ -83,7 +83,7 @@ namespace ipcdetail{
    {
     public:
       //!Constructor. Takes interprocess_mutex attributes to initialize the interprocess_mutex
-      mutex_initializer(pthread_mutex_t &mut, pthread_mutexattr_t &mut_attr)
+      mutex_initializer(pthread_mutex_t &mut, const pthread_mutexattr_t &mut_attr)
       : mp_mut(&mut)
       {
          if(pthread_mutex_init(mp_mut, &mut_attr) != 0)
@@ -102,7 +102,7 @@ namespace ipcdetail{
    class condition_initializer
    {
     public:
-      condition_initializer(pthread_cond_t &cond, pthread_condattr_t &cond_attr)
+      condition_initializer(pthread_cond_t &cond, const pthread_condattr_t &cond_attr)
       : mp_cond(&cond)
       {
          if(pthread_cond_init(mp_cond, &cond_attr)!= 0)
@@ -147,7 +147,7 @@ namespace ipcdetail{
     public:
       //!Constructor. Takes barrier attributes to initialize the barrier
       barrier_initializer(pthread_barrier_t &mut,
-                          pthread_barrierattr_t &mut_attr,
+                          const pthread_barrierattr_t &mut_attr,
                           unsigned int count)
       : mp_barrier(&mut)
       {

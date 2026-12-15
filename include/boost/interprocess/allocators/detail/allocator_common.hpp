@@ -113,7 +113,7 @@ class uses_segment_manager
       : m_mngr(mngr)
    {}
 
-   SegmentManager *get_segment_manager()
+   SegmentManager *get_segment_manager() const
    {  return m_mngr;  }
 };
 
@@ -143,7 +143,7 @@ struct get_or_create_node_pool_func
       : mp_segment_manager(mngr){}
 
    NodePool                            *mp_node_pool;
-   typename NodePool::segment_manager  *mp_segment_manager;
+   typename NodePool::segment_manager  *const mp_segment_manager;
 };
 
 template<class NodePool>
@@ -177,7 +177,7 @@ struct destroy_if_last_link_func
       : mp_node_pool(pool)
    {}
 
-   NodePool                           *mp_node_pool;
+   NodePool                           *const mp_node_pool;
 };
 
 //!Destruction function, initializes and executes destruction function

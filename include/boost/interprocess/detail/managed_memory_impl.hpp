@@ -239,12 +239,12 @@ class basic_managed_memory_impl
 
    //!Returns the result of "all_memory_deallocated()" function
    //!of the used memory algorithm
-   bool all_memory_deallocated()
+   bool all_memory_deallocated() const
    {   return mp_header ? mp_header->all_memory_deallocated() : true; }
 
    //!Returns the result of "check_sanity()" function
    //!of the used memory algorithm
-   bool check_sanity()
+   bool check_sanity() const
    {   return mp_header ? mp_header->check_sanity() : true; }
 
    //!Writes to zero free memory (memory not yet allocated) of
@@ -645,12 +645,12 @@ class basic_managed_memory_impl
 
    //!Returns the number of named objects stored
    //!in the managed segment.
-   size_type get_num_named_objects()
+   size_type get_num_named_objects() const
    {  return mp_header->get_num_named_objects();  }
 
    //!Returns the number of unique objects stored
    //!in the managed segment.
-   size_type get_num_unique_objects()
+   size_type get_num_unique_objects() const
    {  return mp_header->get_num_unique_objects();  }
 
    //!Returns a constant iterator to the index storing the
@@ -762,8 +762,8 @@ class create_open_func
    }
 
    private:
-   BasicManagedMemoryImpl *m_frontend;
-   create_enum_t           m_type;
+   BasicManagedMemoryImpl *const m_frontend;
+   const create_enum_t     m_type;
 };
 
 }  //namespace ipcdetail {

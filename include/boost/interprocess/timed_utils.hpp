@@ -84,13 +84,13 @@ class ustime
    ustime &operator += (const usduration &other)
    {  m_microsecs += other.m_microsecs; return *this; }
 
-   ustime operator + (const usduration &other)
+   ustime operator + (const usduration &other) const
    {  ustime r(*this); r += other; return r; }
 
    ustime &operator -= (const usduration &other)
    {  m_microsecs -= other.m_microsecs; return *this; }
 
-   ustime operator - (const usduration &other)
+   ustime operator - (const usduration &other) const
    {  ustime r(*this); r -= other; return r; }
 
    friend usduration operator - (const ustime &l, const ustime &r)

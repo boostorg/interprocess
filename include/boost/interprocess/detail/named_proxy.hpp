@@ -137,8 +137,8 @@ template
 class named_proxy
 {
    typedef typename SegmentManager::char_type char_type;
-   const char_type *    mp_name;
-   SegmentManager *     mp_mngr;
+   const char_type *const    mp_name;
+   SegmentManager *const     mp_mngr;
    mutable std::size_t  m_num;
    const bool           m_find;
    const bool           m_dothrow;
@@ -253,8 +253,8 @@ class named_proxy
 {
    typedef T         object_type;
    typedef typename SegmentManager::char_type char_type;
-   const char_type *    mp_name;
-   SegmentManager *     mp_mngr;
+   const char_type *const    mp_name;
+   SegmentManager *const     mp_mngr;
    mutable std::size_t  m_num;
    const bool           m_find;
    const bool           m_dothrow;

@@ -215,7 +215,7 @@ struct semaphore_wrapper_try_wrapper
    {  return semaphore_try_wait(m_handle);  }
 
    private:
-   sem_t *m_handle;
+   sem_t *const m_handle;
 };
 
 #endif

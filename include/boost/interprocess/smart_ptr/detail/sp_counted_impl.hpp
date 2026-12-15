@@ -106,7 +106,7 @@ class sp_counted_impl_pd
          rebind_pointer<const A>::type                   const_allocator_pointer;
 
    typedef typename D::pointer   pointer;
-   pointer m_ptr;
+   const pointer m_ptr;
 
    public:
    // pre: d(p) must not throw
