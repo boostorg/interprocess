@@ -39,9 +39,14 @@ class windows_named_sync_interface
 {
    public:
    virtual std::size_t get_data_size() const = 0;
+   //Returns null if the data in the file must not be overwritten when closing
    virtual const void *buffer_with_final_data_to_file() = 0;
    virtual const void *buffer_with_init_data_to_file() = 0;
    virtual void *buffer_to_store_init_data_from_file() = 0;
+   //Called before "open", with the file locked. The file contains a sync_id::internal_type object
+   //followed by the data of the derived class (get_data_size() bytes).
+   virtual void set_file(void * /*file_hnd*/)
+   {}
    virtual bool open(create_enum_t creation_type, const char *id_name) = 0;
    virtual bool open(create_enum_t creation_type, const wchar_t *id_name) = 0;
    virtual void close() = 0;
@@ -91,7 +96,7 @@ inline void windows_named_sync::close(windows_named_sync_interface &sync_interfa
          const void * const buf = sync_interface.buffer_with_final_data_to_file();
 
          unsigned long written_or_read = 0;
-         if(winapi::write_file(m_file_hnd, buf, buflen, &written_or_read, 0)){
+         if(buf && winapi::write_file(m_file_hnd, buf, buflen, &written_or_read, 0)){
             //...
          }
       }
@@ -172,6 +177,7 @@ inline void windows_named_sync::open_or_create
                   CharT unique_id_name[sizeof(unique_id_val)*2+1];
                   std::size_t name_suffix_length = sizeof(unique_id_name);
                   bytes_to_str(&unique_id_val, sizeof(unique_id_val), &unique_id_name[0], name_suffix_length);
+                  sync_interface.set_file(m_file_hnd);
                   success = sync_interface.open(creation_type, unique_id_name);
                }
             }
