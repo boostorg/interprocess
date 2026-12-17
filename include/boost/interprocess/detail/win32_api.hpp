@@ -44,6 +44,10 @@
 #  endif
 #  include <cstdarg>
 #  include <boost/detail/interlocked.hpp>
+#  if defined(_MSC_VER)
+extern "C" __int64 __cdecl _InterlockedCompareExchange64(__int64 volatile *, __int64, __int64);
+#     pragma intrinsic(_InterlockedCompareExchange64)
+#  endif
 #else
 # error "This file can only be included in Windows OS"
 #endif
@@ -933,6 +937,15 @@ inline long interlocked_decrement(long volatile *addr)
 
 inline long interlocked_compare_exchange(long volatile *addr, long val1, long val2)
 {  return BOOST_INTERLOCKED_COMPARE_EXCHANGE(const_cast<long*>(addr), val1, val2);  }
+
+inline __int64 interlocked_compare_exchange64(__int64 volatile *addr, __int64 val1, __int64 val2)
+{
+   #if defined(_MSC_VER)
+   return _InterlockedCompareExchange64(addr, val1, val2);
+   #else
+   return __sync_val_compare_and_swap(addr, val2, val1);
+   #endif
+}
 
 inline long interlocked_exchange_add(long volatile* addend, long value)
 {  return BOOST_INTERLOCKED_EXCHANGE_ADD(const_cast<long*>(addend), value);  }

@@ -77,7 +77,7 @@ inline winapi_mutex::~winapi_mutex()
 {
    sync_handles &handles =
       windows_intermodule_singleton<sync_handles>::get();
-   handles.destroy_handle(this->id_, this);
+   handles.destroy_handle(this);
 }
 
 inline void winapi_mutex::lock(void)

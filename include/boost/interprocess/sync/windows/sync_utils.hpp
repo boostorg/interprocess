@@ -23,6 +23,9 @@
 #include <boost/interprocess/detail/workaround.hpp>
 #include <boost/interprocess/detail/win32_api.hpp>
 #include <boost/interprocess/sync/spin/mutex.hpp>
+#include <boost/interprocess/detail/os_thread_functions.hpp>
+#include <boost/interprocess/detail/atomic.hpp>
+#include <boost/cstdint.hpp>
 #include <boost/interprocess/exceptions.hpp>
 #include <boost/interprocess/sync/scoped_lock.hpp>
 #include <boost/interprocess/sync/windows/winapi_semaphore_wrapper.hpp>
@@ -149,18 +152,48 @@ class sync_id
    internal_type m_id;
 };
 
+//!Handles of the kernel objects used by this process.
+//!
+//!Each address that uses a synchronization object has its own handle. If an
+//!object is mapped several times, the kernel object stays open until the last
+//!mapping that used it is unmapped.
+//!
+//!A thread can use a handle without the lock (see use_semaphore). Then the
+//!handle has a use count, and a thread that must close it waits until the
+//!count is zero. The count is decremented without the lock, so the entries
+//!are in a node based map: an entry doesn't move while it's used.
 class sync_handles
 {
-   public:
    enum type { MUTEX, SEMAPHORE };
 
-   private:
+   struct handle_data
+   {
+      explicit handle_data(const sync_id &id)
+         : m_id(id), m_hnd(0), m_uses(0)
+      {}
 
-   //key: id -> mapped: HANDLE. Hash map to allow efficient sync operations
-   typedef boost::container::flat_map<sync_id, void*> id_map_type;
-   //key: ordered address of the sync type -> key from id_map_type. Ordered map to allow closing handles when unmapping
-   // Can't store iterators into id_map_type because they would get invalidated.
-   typedef boost::container::flat_map<const void*, sync_id> addr_map_type;
+      handle_data(const handle_data &other)
+         : m_id(other.m_id), m_hnd(other.m_hnd), m_uses(0)
+      {  BOOST_ASSERT(!other.m_uses);  }
+
+      handle_data &operator=(const handle_data &other)
+      {
+         BOOST_ASSERT(!m_uses && !other.m_uses);
+         m_id = other.m_id;
+         m_hnd = other.m_hnd;
+         return *this;
+      }
+
+      bool used() const
+      {  return ipcdetail::atomic_read32(&m_uses) != 0u;  }
+
+      sync_id                  m_id;
+      void                    *m_hnd;
+      volatile boost::uint32_t m_uses;
+   };
+
+   //key: address of the sync type. Ordered map to allow closing handles when unmapping
+   typedef boost::container::map<const void*, handle_data> addr_map_type;
    static const std::size_t LengthOfGlobal = sizeof("Global\\boost.ipc")-1;
    static const std::size_t StrSize        = LengthOfGlobal + (sizeof(sync_id)*2+1);
    typedef char NameBuf[StrSize];
@@ -185,7 +218,7 @@ class sync_handles
       }
    }
 
-   void* open_or_create_semaphore(const sync_id &id, unsigned int initial_count)
+   void* open_or_create_semaphore(const sync_id &id)
    {
       NameBuf name;
       fill_name(name, id);
@@ -194,7 +227,7 @@ class sync_handles
       winapi_semaphore_wrapper sem_wrapper;
       bool created;
       sem_wrapper.open_or_create
-         (name, (long)initial_count, winapi_semaphore_wrapper::MaxCount, unrestricted_security, created);
+         (name, 0, winapi_semaphore_wrapper::MaxCount, unrestricted_security, created);
       throw_if_error(sem_wrapper.handle());
       return sem_wrapper.release();
    }
@@ -211,86 +244,120 @@ class sync_handles
       return mtx_wrapper.release();
    }
 
+   static void close(void *hnd)
+   {
+      const int ret = winapi::close_handle(hnd);
+      BOOST_ASSERT(ret != 0); (void)ret;  //Sanity check that handle was ok
+   }
+
+   typedef scoped_lock<spin_mutex> lock_t;
+
+   //Unlocks and locks again until no thread uses the handles of the addresses
+   //in [low, high). After that, the handles can be closed before unlocking.
+   void wait_unused(lock_t &lock, const void *low, const void *high)
+   {
+      for(;;){
+         addr_map_type::iterator it(map_.lower_bound(low));
+         const addr_map_type::iterator itend(map_.lower_bound(high));
+         while(it != itend && !it->second.used()){
+            ++it;
+         }
+         if(it == itend){
+            return;
+         }
+         lock.unlock();
+         thread_yield();
+         lock.lock();
+      }
+   }
+
+   //mtx_ must be locked
+   addr_map_type::iterator priv_obtain
+      (lock_t &lock, type t, const sync_id &id, const void *mapping_address, bool *popen_created)
+   {
+      //Another process can destroy an object and construct a new one at the
+      //same address. Don't close the handle of the old object while it's used
+      for(;;){
+         const addr_map_type::iterator old = map_.find(mapping_address);
+         if(old == map_.end() || old->second.m_id == id || !old->second.used()){
+            break;
+         }
+         lock.unlock();
+         thread_yield();
+         lock.lock();
+      }
+      const addr_map_type::iterator it =
+         map_.insert(addr_map_type::value_type(mapping_address, handle_data(id))).first;
+      handle_data &data = it->second;
+      const bool must_open = !data.m_hnd || !(data.m_id == id);
+
+      if(must_open){
+         //The handle of an old object at the same address is stale
+         if(data.m_hnd){
+            close(data.m_hnd);
+            data = handle_data(id);
+         }
+         BOOST_INTERPROCESS_TRY{
+            data.m_hnd = t == MUTEX ? open_or_create_mutex(id) : open_or_create_semaphore(id);
+         }
+         BOOST_INTERPROCESS_CATCH(...){
+            //Don't leave entries without a handle
+            map_.erase(it);
+            BOOST_INTERPROCESS_RETHROW
+         } BOOST_INTERPROCESS_CATCH_END
+      }
+      if(popen_created) *popen_created = must_open;
+      return it;
+   }
+
    public:
    sync_handles()
-      : num_handles_()
    {}
 
    ~sync_handles()
    {
-      BOOST_ASSERT(num_handles_ == 0); //Sanity check that handle we don't leak handles
+      BOOST_ASSERT(map_.empty()); //Sanity check that we don't leak handles
    }
 
    void *obtain_mutex(const sync_id &id, const void *mapping_address, bool *popen_created = 0)
    {
-      const id_map_type::value_type v(id, (void*)0);
-      scoped_lock<spin_mutex> lock(mtx_);
-      const id_map_type::iterator it = umap_.insert(v).first;
-      void *&hnd_val = it->second;
-      if(!hnd_val){
-         BOOST_ASSERT(map_.find(mapping_address) == map_.end());
-         BOOST_INTERPROCESS_TRY{
-            map_.insert(addr_map_type::value_type(mapping_address, id));
-            hnd_val = open_or_create_mutex(id);
-         }
-         BOOST_INTERPROCESS_CATCH(...){
-            //Don't leave entries without a handle
-            map_.erase(mapping_address);
-            umap_.erase(id);
-            BOOST_INTERPROCESS_RETHROW
-         } BOOST_INTERPROCESS_CATCH_END
-         if(popen_created) *popen_created = true;
-         ++num_handles_;
-      }
-      else if(popen_created){
-         BOOST_ASSERT(map_.find(mapping_address) != map_.end());
-         *popen_created = false;
-      }
-
-      return hnd_val;
+      lock_t lock(mtx_);
+      return this->priv_obtain(lock, MUTEX, id, mapping_address, popen_created)->second.m_hnd;
    }
 
-   void *obtain_semaphore(const sync_id &id, const void *mapping_address, unsigned int initial_count, bool *popen_created = 0)
+   //!The semaphore is always created with a zero count
+   void *obtain_semaphore(const sync_id &id, const void *mapping_address, bool *popen_created = 0)
    {
-      const id_map_type::value_type v(id, (void*)0);
-      scoped_lock<spin_mutex> lock(mtx_);
-      const id_map_type::iterator it = umap_.insert(v).first;
-      void *&hnd_val = it->second;
-      if(!hnd_val){
-         BOOST_ASSERT(map_.find(mapping_address) == map_.end());
-         BOOST_INTERPROCESS_TRY{
-            map_.insert(addr_map_type::value_type(mapping_address, id));
-            hnd_val = open_or_create_semaphore(id, initial_count);
-         }
-         BOOST_INTERPROCESS_CATCH(...){
-            //Don't leave entries without a handle
-            map_.erase(mapping_address);
-            umap_.erase(id);
-            BOOST_INTERPROCESS_RETHROW
-         } BOOST_INTERPROCESS_CATCH_END
-         if(popen_created) *popen_created = true;
-         ++num_handles_;
-      }
-      else if(popen_created){
-         BOOST_ASSERT(map_.find(mapping_address) != map_.end());
-         *popen_created = false;
-      }
-      return hnd_val;
+      lock_t lock(mtx_);
+      return this->priv_obtain(lock, SEMAPHORE, id, mapping_address, popen_created)->second.m_hnd;
    }
 
-   void destroy_handle(const sync_id &id, const void *mapping_address)
+   //!Same as obtain_semaphore, but the handle is not closed until
+   //!end_use_semaphore(uses) is called. The handle can be used without the lock.
+   void *use_semaphore(const sync_id &id, const void *mapping_address, volatile boost::uint32_t *&uses)
    {
-      scoped_lock<spin_mutex> lock(mtx_);
-      const id_map_type::iterator it = umap_.find(id);
-      const id_map_type::iterator itend = umap_.end();
+      lock_t lock(mtx_);
+      handle_data &data = this->priv_obtain(lock, SEMAPHORE, id, mapping_address, 0)->second;
+      ipcdetail::atomic_add32(&data.m_uses, 1u);
+      uses = &data.m_uses;
+      return data.m_hnd;
+   }
 
-      if(it != itend){
-         winapi::close_handle(it->second);
-         --num_handles_;
-         const std::size_t i = map_.erase(mapping_address);
-         (void)i;
-         BOOST_ASSERT(i == 1);   //The entry should be there
-         umap_.erase(it);
+   //!Doesn't need the lock: the entry can't be removed while it's used
+   static void end_use_semaphore(volatile boost::uint32_t *uses)
+   {
+      BOOST_ASSERT(ipcdetail::atomic_read32(uses) != 0u);
+      ipcdetail::atomic_sub32(uses, 1u);
+   }
+
+   void destroy_handle(const void *mapping_address)
+   {
+      lock_t lock(mtx_);
+      wait_unused(lock, mapping_address, static_cast<const char*>(mapping_address) + 1);
+      const addr_map_type::iterator it = map_.find(mapping_address);
+      if(it != map_.end()){
+         close(it->second.m_hnd);
+         map_.erase(it);
       }
    }
 
@@ -298,29 +365,19 @@ class sync_handles
    {
       const void * const low_id(addr);
       const void * const hig_id(static_cast<const char*>(addr)+size);
-      scoped_lock<spin_mutex> lock(mtx_);
+      lock_t lock(mtx_);
+      wait_unused(lock, low_id, hig_id);
       const addr_map_type::iterator itlow(map_.lower_bound(low_id)),
                                ithig(map_.lower_bound(hig_id));
-      addr_map_type::iterator it(itlow);
-      for (; it != ithig; ++it){
-         const sync_id ukey = it->second;
-         const id_map_type::iterator uit = umap_.find(ukey);
-         BOOST_ASSERT(uit != umap_.end());
-         void * const hnd = uit->second;
-         umap_.erase(ukey);
-         const int ret = winapi::close_handle(hnd);
-         --num_handles_;
-         BOOST_ASSERT(ret != 0); (void)ret;  //Sanity check that handle was ok
+      for(addr_map_type::iterator it(itlow); it != ithig; ++it){
+         close(it->second.m_hnd);
       }
-
       map_.erase(itlow, ithig);
    }
 
    private:
    spin_mutex mtx_;
-   id_map_type umap_;
    addr_map_type map_;
-   std::size_t num_handles_;
 };
 
 
