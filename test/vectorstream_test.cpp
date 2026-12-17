@@ -377,7 +377,7 @@ struct test_numpunct
    : std::numpunct<char>
 {
    protected:
-   char do_decimal_point() const { return ','; }
+   char do_decimal_point() const BOOST_OVERRIDE { return ','; }
 };
 
 //getloc(), imbue() and clear(state) are the members of the standard stream,

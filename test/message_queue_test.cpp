@@ -293,7 +293,7 @@ static const std::size_t MULTI_THREAD_COUNT = 10;
 
 static void multisend()
 {
-   char buff;
+   char buff = 0;
    for (std::size_t i = 0; i < MULTI_NUM_MSG_PER_SENDER; i++) {
       global_queue->send(&buff, 1, 0);
    }
