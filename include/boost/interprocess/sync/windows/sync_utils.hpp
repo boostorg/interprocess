@@ -229,8 +229,16 @@ class sync_handles
       void *&hnd_val = it->second;
       if(!hnd_val){
          BOOST_ASSERT(map_.find(mapping_address) == map_.end());
-         map_.insert(addr_map_type::value_type(mapping_address, id));
-         hnd_val = open_or_create_mutex(id);
+         BOOST_INTERPROCESS_TRY{
+            map_.insert(addr_map_type::value_type(mapping_address, id));
+            hnd_val = open_or_create_mutex(id);
+         }
+         BOOST_INTERPROCESS_CATCH(...){
+            //Don't leave entries without a handle
+            map_.erase(mapping_address);
+            umap_.erase(id);
+            BOOST_INTERPROCESS_RETHROW
+         } BOOST_INTERPROCESS_CATCH_END
          if(popen_created) *popen_created = true;
          ++num_handles_;
       }
@@ -250,8 +258,16 @@ class sync_handles
       void *&hnd_val = it->second;
       if(!hnd_val){
          BOOST_ASSERT(map_.find(mapping_address) == map_.end());
-         map_.insert(addr_map_type::value_type(mapping_address, id));
-         hnd_val = open_or_create_semaphore(id, initial_count);
+         BOOST_INTERPROCESS_TRY{
+            map_.insert(addr_map_type::value_type(mapping_address, id));
+            hnd_val = open_or_create_semaphore(id, initial_count);
+         }
+         BOOST_INTERPROCESS_CATCH(...){
+            //Don't leave entries without a handle
+            map_.erase(mapping_address);
+            umap_.erase(id);
+            BOOST_INTERPROCESS_RETHROW
+         } BOOST_INTERPROCESS_CATCH_END
          if(popen_created) *popen_created = true;
          ++num_handles_;
       }
