@@ -28,6 +28,8 @@
 #endif
 
 #include <boost/assert.hpp>
+#include <boost/interprocess/errors.hpp>
+#include <boost/interprocess/exceptions.hpp>
 #include <boost/interprocess/detail/intermodule_singleton_common.hpp>
 #include <boost/interprocess/sync/windows/winapi_semaphore_wrapper.hpp>
 #include <boost/interprocess/sync/windows/winapi_mutex_wrapper.hpp>
@@ -35,6 +37,7 @@
 #include <boost/cstdint.hpp>
 #include <string>
 #include <boost/container/map.hpp>
+#include <boost/move/unique_ptr.hpp>
 
 namespace boost{
 namespace interprocess{
@@ -59,7 +62,7 @@ class windows_semaphore_based_map
    public:
    windows_semaphore_based_map()
    {
-      map_type * const m = new map_type;
+      boost::movelib::unique_ptr<map_type> m(new map_type);
       boost::uint32_t initial_count = 0;
       boost::uint32_t max_count = 0;
 
@@ -85,7 +88,7 @@ class windows_semaphore_based_map
             void *addr;
             boost::uint32_t addr_uint32;
          } caster;
-         caster.addr = m;
+         caster.addr = m.get();
          //memory is at least 4 byte aligned in windows
          BOOST_ASSERT((caster.addr_uint32 & boost::uint32_t(3)) == 0);
          max_count = caster.addr_uint32 >> 2;
@@ -98,7 +101,7 @@ class windows_semaphore_based_map
             void *addr;
             boost::uint64_t addr_uint64;
          } caster;
-         caster.addr = m;
+         caster.addr = m.get();
          //We'll encode the address using 30 bits in each 32 bit high and low parts.
          //High part will be the sem max count, low part will be the sem initial count.
          //(restrictions: max count > 0, initial count >= 0 and max count >= initial count):
@@ -112,7 +115,7 @@ class windows_semaphore_based_map
          //   This means that the addresses we can store must be 4 byte aligned
          //   and less than 1 ExbiBytes ( 2^60 bytes, ~1 ExaByte). User-level address space in Windows 64
          //   is much less than this (8TB, 2^43 bytes): "1 EByte (or it was 640K?) ought to be enough for anybody" ;-).
-         caster.addr = m;
+         caster.addr = m.get();
          BOOST_ASSERT((caster.addr_uint64 & boost::uint64_t(3)) == 0);
          max_count = boost::uint32_t(caster.addr_uint64 >> 32);
          initial_count = boost::uint32_t(caster.addr_uint64 & boost::uint64_t(0x00000000FFFFFFFF));
@@ -128,27 +131,25 @@ class windows_semaphore_based_map
       get_pid_creation_time_str(pid_creation_time);
       name = "bipc_gmap_sem_lock_";
       name += pid_creation_time;
-      bool success = m_mtx_lock.open_or_create(name.c_str(), perm);
+      if(!m_mtx_lock.open_or_create(name.c_str(), perm))
+         throw interprocess_exception(system_error_code());
       name = "bipc_gmap_sem_count_";
       name += pid_creation_time;
       scoped_lock<winapi_mutex_wrapper> lck(m_mtx_lock);
       {
-         success = success && m_sem_count.open_or_create
-            ( name.c_str(), static_cast<long>(0), winapi_semaphore_wrapper::MaxCount, perm, created);
+         //If something fails, the winapi_xxx wrappers do the cleanup
+         if(!m_sem_count.open_or_create
+            ( name.c_str(), static_cast<long>(0), winapi_semaphore_wrapper::MaxCount, perm, created))
+            throw interprocess_exception(system_error_code());
          name = "bipc_gmap_sem_map_";
          name += pid_creation_time;
-         success = success && m_sem_map.open_or_create
-            (name.c_str(), (long)initial_count, (long)max_count, perm, created);
-         if(!success){
-            delete m;
-            //winapi_xxx wrappers do the cleanup...
-            throw int(0);
-         }
-         if(!created){
-            delete m;
-         }
-         else{
-            BOOST_ASSERT(&get_map_unlocked() == m);
+         if(!m_sem_map.open_or_create
+            (name.c_str(), (long)initial_count, (long)max_count, perm, created))
+            throw interprocess_exception(system_error_code());
+         if(created){
+            BOOST_ASSERT(&get_map_unlocked() == m.get());
+            //The last module that detaches from the map deletes it
+            m.release();
          }
          m_sem_count.post();
       }
