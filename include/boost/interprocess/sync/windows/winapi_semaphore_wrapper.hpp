@@ -93,12 +93,15 @@ class winapi_semaphore_wrapper
    winapi_semaphore_wrapper(const winapi_semaphore_wrapper &);
    winapi_semaphore_wrapper &operator=(const winapi_semaphore_wrapper &);
 
+   //Note that Windows API does not return winapi::invalid_handle_value
+   //when failing to create/open a semaphore, but a nullptr
+
    public:
 
    //Long is 32 bits in windows
    static const long MaxCount = long(0x7FFFFFFF);
 
-   winapi_semaphore_wrapper(void *hnd = winapi::invalid_handle_value)
+   winapi_semaphore_wrapper(void *hnd = 0)
       : winapi_semaphore_functions(hnd)
    {}
 
@@ -108,7 +111,7 @@ class winapi_semaphore_wrapper
    void *release()
    {
       void * const hnd = m_sem_hnd;
-      m_sem_hnd = winapi::invalid_handle_value;
+      m_sem_hnd = 0;
       return hnd;
    }
 
@@ -122,15 +125,15 @@ class winapi_semaphore_wrapper
                       , const permissions &perm
                       , bool &created)
    {
-      if(m_sem_hnd == winapi::invalid_handle_value){
+      if(m_sem_hnd == 0){
          m_sem_hnd = winapi::open_or_create_semaphore
             ( name
             , sem_count
             , max_count
             , (winapi::interprocess_security_attributes*)perm.get_permissions()
             );
-         created = winapi::get_last_error() != winapi::error_already_exists;
-         return m_sem_hnd != winapi::invalid_handle_value;
+         created = m_sem_hnd != 0 && winapi::get_last_error() != winapi::error_already_exists;
+         return m_sem_hnd != 0;
       }
       else{
          return false;
@@ -139,9 +142,9 @@ class winapi_semaphore_wrapper
 
    bool open_semaphore(const char *name)
    {
-      if(m_sem_hnd == winapi::invalid_handle_value){
+      if(m_sem_hnd == 0){
          m_sem_hnd = winapi::open_semaphore(name);
-         return m_sem_hnd != winapi::invalid_handle_value;
+         return m_sem_hnd != 0;
       }
       else{
          return false;
@@ -150,9 +153,9 @@ class winapi_semaphore_wrapper
 
    void close()
    {
-      if(m_sem_hnd != winapi::invalid_handle_value){
+      if(m_sem_hnd != 0){
          winapi::close_handle(m_sem_hnd);
-         m_sem_hnd = winapi::invalid_handle_value;
+         m_sem_hnd = 0;
       }
    }
 
