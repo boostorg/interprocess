@@ -63,22 +63,23 @@ namespace ipcdetail {
 //
 //   lock( mtxUnblockLock );
 //   if ( 0 != (nSignalsWasLeft = nWaitersToUnblock) ) {
-//     if ( bTimedOut ) {                       // timeout (or canceled)
-//       if ( 0 != nWaitersBlocked ) {
-//         nWaitersBlocked--;
-//       }
-//       else {
+//     if ( bTimedOut && 0 != nWaitersBlocked ) { // Boost: see note below
+//       nWaitersBlocked--;
+//       nSignalsWasLeft = 0;
+//     }
+//     else {
+//       if ( bTimedOut ) {                     // timeout (or canceled)
 //         nWaitersGone++;                     // count spurious wakeups.
 //       }
-//     }
-//     if ( 0 == --nWaitersToUnblock ) {
-//       if ( 0 != nWaitersBlocked ) {
-//         sem_post( semBlockLock );           // open the gate.
-//         nSignalsWasLeft = 0;                // do not open the gate
+//       if ( 0 == --nWaitersToUnblock ) {
+//         if ( 0 != nWaitersBlocked ) {
+//           sem_post( semBlockLock );         // open the gate.
+//           nSignalsWasLeft = 0;              // do not open the gate
 //                                             // below again.
-//       }
-//       else if ( 0 != (nWaitersWasGone = nWaitersGone) ) {
-//         nWaitersGone = 0;
+//         }
+//         else if ( 0 != (nWaitersWasGone = nWaitersGone) ) {
+//           nWaitersGone = 0;
+//         }
 //       }
 //     }
 //   }
@@ -150,6 +151,16 @@ namespace ipcdetail {
 //   sem_post( semBlockQueue,nSignalsToIssue );
 //   return result;
 // }
+//
+// Note: in the original algorithm, a waiter that times out when
+// nWaitersToUnblock != 0 and nWaitersBlocked != 0 does nWaitersBlocked--
+// and also --nWaitersToUnblock. Its count stays in semBlockQueue and a
+// blocked waiter takes it later. That waiter can find nWaitersToUnblock == 0
+// and increment nWaitersGone, so it is removed twice from nWaitersBlocked.
+// Lost waiters cause a deadlock: a thread drains semBlockQueue with the gate
+// closed and waits for a count that another thread took. Boost does not
+// decrement nWaitersToUnblock in this case: the waiter that takes the count
+// does it.
 ////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////
@@ -213,21 +224,30 @@ class condition_algorithm_8a
       {
          scoped_lock<mutex_type> locker(data.get_mtx_unblock_lock());
          if ( 0 != (nsignals_was_left = data.get_nwaiters_to_unblock()) ) {
-            if ( bTimedOut ) {                       // timeout (or canceled)
-               if ( 0 != data.get_nwaiters_blocked() ) {
-                  data.get_nwaiters_blocked()--;
-               }
-               else {
-                  data.get_nwaiters_gone()++;                     // count spurious wakeups.
-               }
+            if ( bTimedOut && 0 != data.get_nwaiters_blocked() ) {
+               //This thread did not take a count, so the count stays in the queue
+               //for a blocked waiter. That waiter leaves the blocked group and
+               //decrements nwaiters_to_unblock when it takes the count. The original
+               //algorithm also decremented nwaiters_to_unblock here. Then the waiter
+               //that took the count found nwaiters_to_unblock == 0 and was counted as
+               //gone, so it was removed twice from nwaiters_blocked. Waiters were lost
+               //and a later thread waited forever to drain a count with the gate closed.
+               data.get_nwaiters_blocked()--;
+               nsignals_was_left = 0;  // do not open the gate below.
             }
-            if ( 0 == --data.get_nwaiters_to_unblock() ) {
-               if ( 0 != data.get_nwaiters_blocked() ) {
-                  data.get_sem_block_lock().post();          // open the gate.
-                  nsignals_was_left = 0;          // do not open the gate below again.
+            else {
+               if ( bTimedOut ) {
+                  //No blocked waiter can take the count: drain it later
+                  data.get_nwaiters_gone()++;
                }
-               else if ( 0 != (nwaiters_was_gone = data.get_nwaiters_gone()) ) {
-                  data.get_nwaiters_gone() = 0;
+               if ( 0 == --data.get_nwaiters_to_unblock() ) {
+                  if ( 0 != data.get_nwaiters_blocked() ) {
+                     data.get_sem_block_lock().post();          // open the gate.
+                     nsignals_was_left = 0;          // do not open the gate below again.
+                  }
+                  else if ( 0 != (nwaiters_was_gone = data.get_nwaiters_gone()) ) {
+                     data.get_nwaiters_gone() = 0;
+                  }
                }
             }
          }
