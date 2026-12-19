@@ -231,8 +231,14 @@ inline winapi_semaphore::~winapi_semaphore()
 
 inline boost::uint64_t winapi_semaphore::read_state()
 {
-   //A plain 64 bit read is not atomic in 32 bit platforms
+   //Every caller checks the value with a compare and swap, so the read needs
+   //no ordering: it only must not see a half-written value. An aligned 64 bit
+   //read is atomic in 64 bit platforms, but not in 32 bit platforms.
+   #if defined(_WIN64)
+   return static_cast<boost::uint64_t>(m_state);
+   #else
    return static_cast<boost::uint64_t>(winapi::interlocked_compare_exchange64(&m_state, 0, 0));
+   #endif
 }
 
 //If it fails, "expected" is updated with the current state
