@@ -91,7 +91,7 @@ class rbtree_best_fit
    typedef MutexFamily        mutex_family;
    //!Pointer type to be used with the rest of the Interprocess framework
    typedef VoidPointer        void_pointer;
-   typedef ipcdetail::basic_multiallocation_chain<VoidPointer>  multiallocation_chain;
+   typedef dtl::basic_multiallocation_chain<VoidPointer>  multiallocation_chain;
 
    typedef typename boost::intrusive::pointer_traits<char_ptr>::difference_type difference_type;
    typedef typename boost::container::dtl::make_unsigned<difference_type>::type     size_type;
@@ -170,9 +170,9 @@ class rbtree_best_fit
       size_type            m_size;
    }  m_header;
 
-   friend class ipcdetail::memory_algorithm_common<rbtree_best_fit>;
+   friend class dtl::memory_algorithm_common<rbtree_best_fit>;
 
-   typedef ipcdetail::memory_algorithm_common<rbtree_best_fit> algo_impl_t;
+   typedef dtl::memory_algorithm_common<rbtree_best_fit> algo_impl_t;
 
    public:
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -358,11 +358,11 @@ class rbtree_best_fit
    //Due to rbtree size optimizations, Alignment must have at least pointer alignment
    BOOST_INTERPROCESS_STATIC_ASSERT((Alignment >= ::boost::container::dtl::alignment_of<void_pointer>::value));
    static const size_type AlignmentMask = (Alignment - 1);
-   static const size_type BlockCtrlBytes = ipcdetail::ct_rounded_size<sizeof(block_ctrl), Alignment>::value;
+   static const size_type BlockCtrlBytes = dtl::ct_rounded_size<sizeof(block_ctrl), Alignment>::value;
    static const size_type BlockCtrlUnits = BlockCtrlBytes/Alignment;
-   static const size_type AllocatedCtrlBytes  = ipcdetail::ct_rounded_size<sizeof(SizeHolder), Alignment>::value;
+   static const size_type AllocatedCtrlBytes  = dtl::ct_rounded_size<sizeof(SizeHolder), Alignment>::value;
    static const size_type AllocatedCtrlUnits  = AllocatedCtrlBytes/Alignment;
-   static const size_type EndCtrlBlockBytes   = ipcdetail::ct_rounded_size<sizeof(SizeHolder), Alignment>::value;
+   static const size_type EndCtrlBlockBytes   = dtl::ct_rounded_size<sizeof(SizeHolder), Alignment>::value;
    static const size_type EndCtrlBlockUnits   = EndCtrlBlockBytes/Alignment;
    static const size_type UsableByPreviousChunk   = sizeof(size_type);
 
@@ -382,7 +382,7 @@ inline typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::size_ty
 {
    const size_type uint_this      = (std::size_t)this_ptr;
    const size_type main_hdr_end   = uint_this + sizeof(rbtree_best_fit) + extra_hdr_bytes;
-   const size_type aligned_main_hdr_end = ipcdetail::get_rounded_size(main_hdr_end, Alignment);
+   const size_type aligned_main_hdr_end = dtl::get_rounded_size(main_hdr_end, Alignment);
    const size_type block1_off = aligned_main_hdr_end -  uint_this;
    algo_impl_t::assert_alignment(aligned_main_hdr_end);
    algo_impl_t::assert_alignment(uint_this + block1_off);
@@ -975,13 +975,13 @@ void * rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
 
          if(it != m_header.m_imultiset.end()){
             return reuse_ptr = 0, this->priv_check_and_allocate
-               (preferred_units, ipcdetail::to_raw_pointer(&*it), prefer_in_recvd_out_size);
+               (preferred_units, dtl::to_raw_pointer(&*it), prefer_in_recvd_out_size);
          }
 
          if(it != m_header.m_imultiset.begin()&&
                  (--it)->m_size >= limit_units){
             return reuse_ptr = 0, this->priv_check_and_allocate
-               (it->m_size, ipcdetail::to_raw_pointer(&*it), prefer_in_recvd_out_size);
+               (it->m_size, dtl::to_raw_pointer(&*it), prefer_in_recvd_out_size);
          }
       }
    }
@@ -1023,7 +1023,7 @@ rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
 {
    if(userbytes < UsableByPreviousChunk)
       userbytes = UsableByPreviousChunk;
-   size_type units = ipcdetail::get_rounded_size(userbytes - UsableByPreviousChunk, Alignment)/Alignment + AllocatedCtrlUnits;
+   size_type units = dtl::get_rounded_size(userbytes - UsableByPreviousChunk, Alignment)/Alignment + AllocatedCtrlUnits;
    if(units < BlockCtrlUnits) units = BlockCtrlUnits;
    return units;
 }

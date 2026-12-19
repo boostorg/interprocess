@@ -259,9 +259,9 @@ bool test_buffer_overflow()
       pmessage_queue = ptr.get();
 
       //Launch the receiver thread
-      boost::interprocess::ipcdetail::OS_thread_t thread;
-      boost::interprocess::ipcdetail::thread_launch(thread, &receiver);
-      boost::interprocess::ipcdetail::thread_yield();
+      boost::interprocess::dtl::OS_thread_t thread;
+      boost::interprocess::dtl::thread_launch(thread, &receiver);
+      boost::interprocess::dtl::thread_yield();
 
       int nummsg = NumMsg;
 
@@ -269,7 +269,7 @@ bool test_buffer_overflow()
          pmessage_queue->send(msgsend, MsgSize, 0);
       }
 
-      boost::interprocess::ipcdetail::thread_join(thread);
+      boost::interprocess::dtl::thread_join(thread);
    }
    boost::interprocess::message_queue::remove(test::get_process_id_name());
    return true;
@@ -325,21 +325,21 @@ bool test_multi_sender_receiver()
       boost::interprocess::message_queue mq
          (boost::interprocess::open_or_create, test::get_process_id_name(), MULTI_QUEUE_SIZE, 1);
       global_queue = &mq;
-      std::vector<boost::interprocess::ipcdetail::OS_thread_t> threads(MULTI_THREAD_COUNT*2);
+      std::vector<boost::interprocess::dtl::OS_thread_t> threads(MULTI_THREAD_COUNT*2);
 
       //Launch senders receiver thread
       for (std::size_t i = 0; i < MULTI_THREAD_COUNT; i++) {
-         boost::interprocess::ipcdetail::thread_launch
+         boost::interprocess::dtl::thread_launch
             (threads[i], &multisend);
       }
 
       for (std::size_t i = 0; i < MULTI_THREAD_COUNT; i++) {
-         boost::interprocess::ipcdetail::thread_launch
+         boost::interprocess::dtl::thread_launch
             (threads[MULTI_THREAD_COUNT+i], &multireceive);
       }
 
       for (std::size_t i = 0; i < MULTI_THREAD_COUNT*2; i++) {
-         boost::interprocess::ipcdetail::thread_join(threads[i]);
+         boost::interprocess::dtl::thread_join(threads[i]);
          //std::cout << "Joined thread " << i << std::endl;
       }
    }

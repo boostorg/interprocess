@@ -42,7 +42,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template<class BasicManagedMemoryImpl>
 class create_open_func;
@@ -774,7 +774,7 @@ class create_open_func
    const create_enum_t     m_type;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

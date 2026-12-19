@@ -117,7 +117,7 @@ class uses_segment_manager
    {  return m_mngr;  }
 };
 
-namespace ipcdetail {
+namespace dtl {
 
 //!Object function that creates the node allocator if it is not created and
 //!increments reference count if it is already created
@@ -149,7 +149,7 @@ struct get_or_create_node_pool_func
 template<class NodePool>
 inline NodePool *get_or_create_node_pool(typename NodePool::segment_manager *mgnr)
 {
-   ipcdetail::get_or_create_node_pool_func<NodePool> func(mgnr);
+   dtl::get_or_create_node_pool_func<NodePool> func(mgnr);
    mgnr->atomic_func(func);
    return func.mp_node_pool;
 }
@@ -237,11 +237,11 @@ class cache_impl
    ~cache_impl()
    {
       this->deallocate_all_cached_nodes();
-      ipcdetail::destroy_node_pool_if_last_link(ipcdetail::to_raw_pointer(mp_node_pool));
+      dtl::destroy_node_pool_if_last_link(dtl::to_raw_pointer(mp_node_pool));
    }
 
    NodePool *get_node_pool() const
-   {  return ipcdetail::to_raw_pointer(mp_node_pool); }
+   {  return dtl::to_raw_pointer(mp_node_pool); }
 
    segment_manager *get_segment_manager() const
    {  return mp_node_pool->get_segment_manager(); }
@@ -255,7 +255,7 @@ class cache_impl
       if(m_cached_nodes.empty()){
          mp_node_pool->allocate_nodes(m_max_cached_nodes/2, m_cached_nodes);
       }
-      return ipcdetail::to_raw_pointer(m_cached_nodes.pop_front());
+      return dtl::to_raw_pointer(m_cached_nodes.pop_front());
    }
 
    void cached_allocation(size_type n, multiallocation_chain &chain)
@@ -264,7 +264,7 @@ class cache_impl
       BOOST_INTERPROCESS_TRY{
          //If don't have any cached node, we have to get a new list of free nodes from the pool
          while(!m_cached_nodes.empty() && count--){
-            void * const ret = ipcdetail::to_raw_pointer(m_cached_nodes.pop_front());
+            void * const ret = dtl::to_raw_pointer(m_cached_nodes.pop_front());
             chain.push_back(ret);
             ++allocated;
          }
@@ -377,9 +377,9 @@ class array_allocation_impl
       pointer_traits<void_pointer>::template
          rebind_pointer<const T>::type                   const_pointer;
    typedef T                                             value_type;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                  reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type            const_reference;
    typedef typename SegmentManager::size_type            size_type;
    typedef typename SegmentManager::difference_type      difference_type;
@@ -396,14 +396,14 @@ class array_allocation_impl
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
    size_type size(const pointer &p) const
    {
-      return (size_type)this->derived()->get_segment_manager()->size(ipcdetail::to_raw_pointer(p))/sizeof(T);
+      return (size_type)this->derived()->get_segment_manager()->size(dtl::to_raw_pointer(p))/sizeof(T);
    }
 
    BOOST_INTERPROCESS_NODISCARD
    pointer allocation_command(boost::interprocess::allocation_type command,
                          size_type limit_size, size_type &prefer_in_recvd_out_size, pointer &reuse)
    {
-      value_type *reuse_raw = ipcdetail::to_raw_pointer(reuse);
+      value_type *reuse_raw = dtl::to_raw_pointer(reuse);
       pointer const p = this->derived()->get_segment_manager()->allocation_command
          (command, limit_size, prefer_in_recvd_out_size, reuse_raw);
       reuse = reuse_raw;
@@ -475,7 +475,7 @@ class array_allocation_impl
    template<class P>
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
    void construct(const pointer &ptr, BOOST_FWD_REF(P) p)
-   {  ::new((void*)ipcdetail::to_raw_pointer(ptr), boost_container_new_t()) value_type(::boost::forward<P>(p));  }
+   {  ::new((void*)dtl::to_raw_pointer(ptr), boost_container_new_t()) value_type(::boost::forward<P>(p));  }
 
    //!Destroys object. Throws if object's
    //!destructor throws
@@ -510,9 +510,9 @@ class node_pool_allocation_impl
       pointer_traits<void_pointer>::template
          rebind_pointer<const T>::type                   const_pointer;
    typedef T                                             value_type;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                  reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type            const_reference;
    typedef typename SegmentManager::size_type            size_type;
    typedef typename SegmentManager::difference_type      difference_type;
@@ -558,11 +558,11 @@ class node_pool_allocation_impl
       
       BOOST_IF_CONSTEXPR(Version == 1)
       if(count == 1){
-         pool->deallocate_node(ipcdetail::to_raw_pointer(ptr));
+         pool->deallocate_node(dtl::to_raw_pointer(ptr));
          return;
       }
 
-      pool->get_segment_manager()->deallocate((void*)ipcdetail::to_raw_pointer(ptr));
+      pool->get_segment_manager()->deallocate((void*)dtl::to_raw_pointer(ptr));
    }
 
    //!Allocates just one object. Memory allocated with this function
@@ -596,7 +596,7 @@ class node_pool_allocation_impl
    {
       typedef typename node_pool<0>::type node_pool_t;
       node_pool_t * const pool = node_pool<0>::get(this->derived()->get_node_pool());
-      pool->deallocate_node(ipcdetail::to_raw_pointer(p));
+      pool->deallocate_node(dtl::to_raw_pointer(p));
    }
 
    //!Allocates many elements of size == 1 in a contiguous block
@@ -751,10 +751,10 @@ class cached_allocator_impl
       (void)count;
       BOOST_IF_CONSTEXPR(Version == 1)
       if (count == 1) {
-         m_cache.cached_deallocation(ipcdetail::to_raw_pointer(ptr));
+         m_cache.cached_deallocation(dtl::to_raw_pointer(ptr));
          return;
       }
-      this->get_segment_manager()->deallocate((void*)ipcdetail::to_raw_pointer(ptr));
+      this->get_segment_manager()->deallocate((void*)dtl::to_raw_pointer(ptr));
    }
 
    //!Allocates just one object. Memory allocated with this function
@@ -777,7 +777,7 @@ class cached_allocator_impl
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
    void deallocate_one(const pointer &p)
-   {  this->m_cache.cached_deallocation(ipcdetail::to_raw_pointer(p)); }
+   {  this->m_cache.cached_deallocation(dtl::to_raw_pointer(p)); }
 
    //!Allocates many elements of size == 1 in a contiguous block
    //!of memory. The minimum number to be allocated is min_elements,
@@ -971,7 +971,7 @@ class shared_pool_impl
    } m_header;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

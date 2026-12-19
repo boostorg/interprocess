@@ -27,7 +27,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 ////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////
@@ -400,7 +400,7 @@ class condition_8a_wrapper
    }
 };
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

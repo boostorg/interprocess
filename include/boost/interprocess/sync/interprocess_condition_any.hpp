@@ -71,7 +71,7 @@ class interprocess_condition_any
       mutex_type     m_mut;
    };
 
-   ipcdetail::condition_any_wrapper<members>   m_cond;
+   dtl::condition_any_wrapper<members>   m_cond;
 
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
    public:
@@ -137,13 +137,13 @@ class interprocess_condition_any
    //!standard library interface and uses relative timeouts.
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur)); }
 
    //!Same as `timed_wait`, but this function is modeled after the
    //!standard library interface and uses relative timeouts
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur), pred); }
 };
 
 }  //namespace interprocess

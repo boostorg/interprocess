@@ -71,12 +71,12 @@ static const open_or_create_t open_or_create = open_or_create_t();
 //!and are not written to the resource
 static const open_copy_on_write_t open_copy_on_write = open_copy_on_write_t();
 
-namespace ipcdetail {
+namespace dtl {
 
 enum create_enum_t
 {  DoCreate, DoOpen, DoOpenOrCreate   };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 }  //namespace interprocess {
 }  //namespace boost {

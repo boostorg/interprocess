@@ -24,7 +24,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 
 class winapi_named_recursive_mutex
@@ -65,7 +65,7 @@ class winapi_named_recursive_mutex
    {}
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

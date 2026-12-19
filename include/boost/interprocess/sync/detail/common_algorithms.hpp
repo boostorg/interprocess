@@ -27,7 +27,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -158,7 +158,7 @@ void timeout_when_locking_aware_lock(MutexType &m)
    #endif
 }
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

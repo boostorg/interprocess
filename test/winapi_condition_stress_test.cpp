@@ -109,11 +109,11 @@ struct barrier_user
 int main()
 {
    shared_data data;
-   ipcdetail::OS_thread_t threads[NumThreads];
+   dtl::OS_thread_t threads[NumThreads];
 
    //Producer with a bounded queue
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_launch(threads[i], consumer(data, i));
+      dtl::thread_launch(threads[i], consumer(data, i));
    for(unsigned i = 0; i != NumThreads*NumItems; ++i){
       lock_t lock(data.mtx);
       while(data.items >= MaxItems)
@@ -125,14 +125,14 @@ int main()
          data.items_cond.notify_one();
    }
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_join(threads[i]);
+      dtl::thread_join(threads[i]);
    BOOST_INTERPROCESS_CHECK(data.consumed == NumThreads*NumItems);
 
    //Barrier
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_launch(threads[i], barrier_user(data));
+      dtl::thread_launch(threads[i], barrier_user(data));
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_join(threads[i]);
+      dtl::thread_join(threads[i]);
    BOOST_INTERPROCESS_CHECK(data.round == NumRounds);
    return 0;
 }

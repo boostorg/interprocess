@@ -19,7 +19,7 @@ using namespace boost::interprocess;
 void test_busy_yield(spin_wait &swait)
 {
    const unsigned int expected =
-      ipcdetail::get_num_cores() > 1u ? swait.busy_limit() : 0u;
+      dtl::get_num_cores() > 1u ? swait.busy_limit() : 0u;
 
    //Count the busy steps
    unsigned int steps = 0u;

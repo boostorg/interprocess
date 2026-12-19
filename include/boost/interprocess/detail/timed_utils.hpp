@@ -46,7 +46,7 @@ namespace interprocess {
 class ustime;
 class usduration;
 
-namespace ipcdetail {
+namespace dtl {
 
 BOOST_INTRUSIVE_INSTANTIATE_DEFAULT_TYPE_TMPLT(time_duration_type)
 BOOST_INTRUSIVE_INSTANTIATE_DEFAULT_TYPE_TMPLT(clock)
@@ -55,27 +55,27 @@ BOOST_INTRUSIVE_INSTANTIATE_DEFAULT_TYPE_TMPLT(rep)
 
 template<class T>
 struct enable_if_ptime
-   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::ipcdetail::, T, time_duration_type) >
+   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::dtl::, T, time_duration_type) >
 {};
 
 template<class T>
 struct disable_if_ptime
-   : enable_if_c< ! BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::ipcdetail::, T, time_duration_type) >
+   : enable_if_c< ! BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::dtl::, T, time_duration_type) >
 {};
 
 template<class T>
 struct enable_if_ptime_duration
-   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::ipcdetail::, T, rep_type) >
+   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::dtl::, T, rep_type) >
 {};
 
 template<class T>
 struct enable_if_time_point
-   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::ipcdetail::, T, clock) >
+   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::dtl::, T, clock) >
 {};
 
 template<class T>
 struct enable_if_duration
-   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::ipcdetail::, T, rep) >
+   : enable_if_c< BOOST_INTRUSIVE_HAS_TYPE(boost::interprocess::dtl::, T, rep) >
 {};
 
 template<class T>
@@ -266,7 +266,7 @@ inline boost::uint64_t duration_to_milliseconds(const Duration&d, typename enabl
    return d.get_microsecs()/1000u;
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

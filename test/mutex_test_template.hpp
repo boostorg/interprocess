@@ -190,7 +190,7 @@ void lock_and_sleep(void *arg, M &sm)
       BOOST_INTERPROCESS_CHECK(pdata->m_release.wait());
    }
    else if(pdata->m_msecs){
-      boost::interprocess::ipcdetail::thread_sleep_ms(unsigned(pdata->m_msecs));
+      boost::interprocess::dtl::thread_sleep_ms(unsigned(pdata->m_msecs));
    }
 
    ++shared_val;
@@ -283,24 +283,24 @@ void test_mutex_lock()
    data<M> d2(2);
 
    // Locker one launches and holds the lock until released.
-   boost::interprocess::ipcdetail::OS_thread_t tm1;
-   boost::interprocess::ipcdetail::thread_launch(tm1, thread_adapter<M>(&lock_and_sleep, &d1, mtx));
+   boost::interprocess::dtl::OS_thread_t tm1;
+   boost::interprocess::dtl::thread_launch(tm1, thread_adapter<M>(&lock_and_sleep, &d1, mtx));
 
    //Wait until tm1 really owns the lock, so that the order in which both
    //threads take it is guaranteed no matter how loaded the machine is
    BOOST_INTERPROCESS_CHECK(d1.m_acquired.wait());
 
    // Locker two launches and has to wait for the first one to release.
-   boost::interprocess::ipcdetail::OS_thread_t tm2;
-   boost::interprocess::ipcdetail::thread_launch(tm2, thread_adapter<M>(&lock_and_sleep, &d2, mtx));
+   boost::interprocess::dtl::OS_thread_t tm2;
+   boost::interprocess::dtl::thread_launch(tm2, thread_adapter<M>(&lock_and_sleep, &d2, mtx));
 
    //Only once tm2 is about to lock the mutex can tm1 release it
    BOOST_INTERPROCESS_CHECK(d2.m_locking.wait());
    d1.m_release.signal();
 
    //Wait completion
-   boost::interprocess::ipcdetail::thread_join(tm1);
-   boost::interprocess::ipcdetail::thread_join(tm2);
+   boost::interprocess::dtl::thread_join(tm1);
+   boost::interprocess::dtl::thread_join(tm2);
 
    BOOST_INTERPROCESS_CHECK(d1.m_value == 1);
    BOOST_INTERPROCESS_CHECK(d2.m_value == 2);
@@ -321,20 +321,20 @@ void test_mutex_lock_timeout()
    data<M> d2(2, (int)wait_time_ms * 1);
 
    // Locker one launches, and holds the lock until released.
-   boost::interprocess::ipcdetail::OS_thread_t tm1;
-   boost::interprocess::ipcdetail::thread_launch(tm1, thread_adapter<M>(&lock_and_sleep, &d1, mtx));
+   boost::interprocess::dtl::OS_thread_t tm1;
+   boost::interprocess::dtl::thread_launch(tm1, thread_adapter<M>(&lock_and_sleep, &d1, mtx));
 
    //Wait until tm1 really owns the lock
    BOOST_INTERPROCESS_CHECK(d1.m_acquired.wait());
 
    // Locker two launches, and should fail to lock after the library timeout.
-   boost::interprocess::ipcdetail::OS_thread_t tm2;
-   boost::interprocess::ipcdetail::thread_launch(tm2, thread_adapter<M>(&lock_and_catch_errors, &d2, mtx));
+   boost::interprocess::dtl::OS_thread_t tm2;
+   boost::interprocess::dtl::thread_launch(tm2, thread_adapter<M>(&lock_and_catch_errors, &d2, mtx));
 
    //Wait completion. Only once tm2 is done the lock can be released
-   boost::interprocess::ipcdetail::thread_join(tm2);
+   boost::interprocess::dtl::thread_join(tm2);
    d1.m_release.signal();
-   boost::interprocess::ipcdetail::thread_join(tm1);
+   boost::interprocess::dtl::thread_join(tm1);
 
    BOOST_INTERPROCESS_CHECK(d1.m_value == 1);
    BOOST_INTERPROCESS_CHECK(d2.m_value == -1);
@@ -358,20 +358,20 @@ void test_mutex_try_lock()
    data<M> d2(2);
 
    // Locker one launches, holds the lock until released.
-   boost::interprocess::ipcdetail::OS_thread_t tm1;
-   boost::interprocess::ipcdetail::thread_launch(tm1, thread_adapter<M>(&try_lock_and_sleep, &d1, mtx));
+   boost::interprocess::dtl::OS_thread_t tm1;
+   boost::interprocess::dtl::thread_launch(tm1, thread_adapter<M>(&try_lock_and_sleep, &d1, mtx));
 
    //Wait until tm1 really owns the lock
    BOOST_INTERPROCESS_CHECK(d1.m_acquired.wait());
 
    // Locker two launches, but it should fail acquiring the lock
-   boost::interprocess::ipcdetail::OS_thread_t tm2;
-   boost::interprocess::ipcdetail::thread_launch(tm2, thread_adapter<M>(&try_lock_and_sleep, &d2, mtx));
+   boost::interprocess::dtl::OS_thread_t tm2;
+   boost::interprocess::dtl::thread_launch(tm2, thread_adapter<M>(&try_lock_and_sleep, &d2, mtx));
 
    //Wait completion. Only once tm2 is done the lock can be released
-   boost::interprocess::ipcdetail::thread_join(tm2);
+   boost::interprocess::dtl::thread_join(tm2);
    d1.m_release.signal();
-   boost::interprocess::ipcdetail::thread_join(tm1);
+   boost::interprocess::dtl::thread_join(tm1);
 
    //Only the first should succeed locking
    BOOST_INTERPROCESS_CHECK(d1.m_value == 1);
@@ -396,24 +396,24 @@ void test_mutex_timed_lock()
       data<M> d2(2, SuccessTimeoutMs, flag);
 
       // Locker one launches and holds the lock until released.
-      boost::interprocess::ipcdetail::OS_thread_t tm1;
-      boost::interprocess::ipcdetail::thread_launch(tm1, thread_adapter<M>(&timed_lock_and_sleep, &d1, mtx));
+      boost::interprocess::dtl::OS_thread_t tm1;
+      boost::interprocess::dtl::thread_launch(tm1, thread_adapter<M>(&timed_lock_and_sleep, &d1, mtx));
 
       //Wait until tm1 really owns the lock, so that the order in which both
       //threads take it is guaranteed no matter how loaded the machine is
       BOOST_INTERPROCESS_CHECK(d1.m_acquired.wait());
 
       // Locker two launches and waits until the first one releases.
-      boost::interprocess::ipcdetail::OS_thread_t tm2;
-      boost::interprocess::ipcdetail::thread_launch(tm2, thread_adapter<M>(&timed_lock_and_sleep, &d2, mtx));
+      boost::interprocess::dtl::OS_thread_t tm2;
+      boost::interprocess::dtl::thread_launch(tm2, thread_adapter<M>(&timed_lock_and_sleep, &d2, mtx));
 
       //Only once tm2 is about to lock the mutex can tm1 release it
       BOOST_INTERPROCESS_CHECK(d2.m_locking.wait());
       d1.m_release.signal();
 
       //Wait completion
-      boost::interprocess::ipcdetail::thread_join(tm1);
-      boost::interprocess::ipcdetail::thread_join(tm2);
+      boost::interprocess::dtl::thread_join(tm1);
+      boost::interprocess::dtl::thread_join(tm2);
 
       //Both should succeed locking
       BOOST_INTERPROCESS_CHECK(d1.m_value == 1);

@@ -43,7 +43,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template<class T>
 inline void named_construct_placement_destroy(void *mem, std::size_t num)
@@ -305,7 +305,7 @@ class named_proxy
 
 #endif   //#ifdef BOOST_INTERPROCESS_PERFECT_FORWARDING
 
-}}}   //namespace boost { namespace interprocess { namespace ipcdetail {
+}}}   //namespace boost { namespace interprocess { namespace dtl {
 
 #include <boost/interprocess/detail/config_end.hpp>
 

@@ -57,7 +57,7 @@
    #include <boost/interprocess/sync/spin/recursive_mutex.hpp>
    namespace boost {
    namespace interprocess {
-   namespace ipcdetail{
+   namespace dtl{
    namespace robust_emulation_helpers {
 
    template<class T>
@@ -131,7 +131,7 @@ class interprocess_recursive_mutex
    //!Same as `timed_lock`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock(dtl::duration_to_ustime(dur)); }
 
    //!Effects: The calling thread releases the exclusive ownership of the mutex.
    //!   The mutex must be unlocked the same number of times it is locked.
@@ -141,13 +141,13 @@ class interprocess_recursive_mutex
    private:
 
    #if defined(BOOST_INTERPROCESS_RECURSIVE_MUTEX_USE_POSIX)
-      ipcdetail::posix_recursive_mutex mutex;
+      dtl::posix_recursive_mutex mutex;
    #elif defined(BOOST_INTERPROCESS_RECURSIVE_MUTEX_USE_WINAPI)
-      ipcdetail::winapi_recursive_mutex mutex;
+      dtl::winapi_recursive_mutex mutex;
    #else
       void take_ownership(){ mutex.take_ownership(); }
-      friend class ipcdetail::robust_emulation_helpers::mutex_traits<interprocess_recursive_mutex>;
-      ipcdetail::spin_recursive_mutex mutex;
+      friend class dtl::robust_emulation_helpers::mutex_traits<interprocess_recursive_mutex>;
+      dtl::spin_recursive_mutex mutex;
    #endif
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };
@@ -163,7 +163,7 @@ inline interprocess_recursive_mutex::interprocess_recursive_mutex(){}
 inline interprocess_recursive_mutex::~interprocess_recursive_mutex(){}
 
 inline void interprocess_recursive_mutex::lock()
-{  ipcdetail::timeout_when_locking_aware_lock(mutex);  }
+{  dtl::timeout_when_locking_aware_lock(mutex);  }
 
 inline bool interprocess_recursive_mutex::try_lock()
 { return mutex.try_lock(); }

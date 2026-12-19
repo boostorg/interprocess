@@ -83,7 +83,7 @@ struct op_nullptr_t
 
 #endif
 
-namespace ipcdetail {
+namespace dtl {
 
    //workarounds for void offset_ptrs
    struct op_nat{};
@@ -451,10 +451,10 @@ namespace ipcdetail {
    template<class From, class To>
    struct offset_ptr_maintains_address
    {
-      static const bool value =    ipcdetail::is_cv_same<From, To>::value
-                                || ipcdetail::is_cv_same<void, To>::value
-                                || ipcdetail::is_cv_same<void, From>::value
-                                || ipcdetail::is_cv_same<char, To>::value
+      static const bool value =    dtl::is_cv_same<From, To>::value
+                                || dtl::is_cv_same<void, To>::value
+                                || dtl::is_cv_same<void, From>::value
+                                || dtl::is_cv_same<char, To>::value
                                 ;
    };
 
@@ -491,7 +491,7 @@ namespace ipcdetail {
       static const bool value = sizeof(test<T>(0)) == sizeof(yes_type);
    };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
 //!A smart pointer that stores the offset between the pointer and the
@@ -527,11 +527,11 @@ class offset_ptr
    public:
    typedef PointedType                       element_type;
    typedef PointedType *                     pointer;
-   typedef typename ipcdetail::
+   typedef typename dtl::
       op_reference<PointedType>::type        reference;
 
-   typedef typename ipcdetail::
-      remove_volatile<typename ipcdetail::
+   typedef typename dtl::
+      remove_volatile<typename dtl::
          remove_const<PointedType>::type
             >::type                          value_type;
    typedef DifferenceType                    difference_type;
@@ -555,7 +555,7 @@ class offset_ptr
    #if defined( BOOST_NO_CXX11_NULLPTR )
    //!Constructor from nullptr. Some compilers (e.g. g++14) in C++03 mode have problems with op_nullptr_t
    //!so a helper overload is needed. Never throws.
-   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(int ipcdetail::op_nat::*) BOOST_NOEXCEPT
+   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(int dtl::op_nat::*) BOOST_NOEXCEPT
       : internal(1)
    {}
    #endif   //BOOST_NO_CXX11_NULLPTR
@@ -565,16 +565,16 @@ class offset_ptr
    template <class T>
    BOOST_INTERPROCESS_FORCEINLINE offset_ptr( T *ptr
       #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
-             , typename ipcdetail::enable_if< ::boost::move_detail::is_convertible<T*, PointedType*> >::type * = 0
+             , typename dtl::enable_if< ::boost::move_detail::is_convertible<T*, PointedType*> >::type * = 0
       #endif
       ) BOOST_NOEXCEPT
-      : internal(ipcdetail::offset_ptr_to_offset_store<OffsetType>(static_cast<PointedType*>(ptr), this))
+      : internal(dtl::offset_ptr_to_offset_store<OffsetType>(static_cast<PointedType*>(ptr), this))
    {}
 
    //!Constructor from other offset_ptr.
    //!Never throws.
    BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr& ptr) BOOST_NOEXCEPT
-      : internal(ipcdetail::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.internal.m_offset))
+      : internal(dtl::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.internal.m_offset))
    {}
 
    //!Constructor from other offset_ptr. Only takes part in overload resolution
@@ -582,18 +582,18 @@ class offset_ptr
    template<class T2>
    BOOST_INTERPROCESS_FORCEINLINE offset_ptr( const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr
              #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
-             , typename ipcdetail::enable_if_convertible_equal_address<T2, PointedType>::type* = 0
+             , typename dtl::enable_if_convertible_equal_address<T2, PointedType>::type* = 0
              #endif
              ) BOOST_NOEXCEPT
-      : internal(ipcdetail::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.get_offset()))
+      : internal(dtl::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.get_offset()))
    {}
 
    #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    template<class T2>
    BOOST_INTERPROCESS_FORCEINLINE offset_ptr( const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr
-             , typename ipcdetail::enable_if_convertible_unequal_address<T2, PointedType>::type* = 0) BOOST_NOEXCEPT
-      : internal(ipcdetail::offset_ptr_to_offset_cast<OffsetType>(static_cast<PointedType*>(ptr.get()), this))
+             , typename dtl::enable_if_convertible_unequal_address<T2, PointedType>::type* = 0) BOOST_NOEXCEPT
+      : internal(dtl::offset_ptr_to_offset_cast<OffsetType>(static_cast<PointedType*>(ptr.get()), this))
    {}
 
    //!Constructor from other offset_ptr available so that static_cast<> works according to Allocator::pointer requirements:
@@ -602,13 +602,13 @@ class offset_ptr
    template<class T2>
    BOOST_INTERPROCESS_FORCEINLINE explicit offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr
              #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
-             , typename ipcdetail::enable_if_c< ipcdetail::is_cv_same<T2, void>::value && //Allow only void to something casts for static_cast
+             , typename dtl::enable_if_c< dtl::is_cv_same<T2, void>::value && //Allow only void to something casts for static_cast
                                                 !::boost::move_detail::is_convertible<T2*, PointedType*>::value &&
-                                                ipcdetail::is_ptr_constructible<T2*, PointedType*>::value
+                                                dtl::is_ptr_constructible<T2*, PointedType*>::value
                                               >::type * = 0
              #endif
              ) BOOST_NOEXCEPT //void -> T conversion is address-preserving, so take advantage of that
-      : internal(ipcdetail::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.get_offset()))
+      : internal(dtl::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.get_offset()))
    {}
 
    #endif
@@ -617,9 +617,9 @@ class offset_ptr
    //!rest of the template parameters must be the same in both pointers.
    //!Never throws.
    template<class T2>
-   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, ipcdetail::static_cast_tag) BOOST_NOEXCEPT
-      : internal(priv_static_cast_offset(r, this, ipcdetail::bool_
-                  < ipcdetail::offset_ptr_maintains_address<T2, PointedType>::value >()))
+   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, dtl::static_cast_tag) BOOST_NOEXCEPT
+      : internal(priv_static_cast_offset(r, this, dtl::bool_
+                  < dtl::offset_ptr_maintains_address<T2, PointedType>::value >()))
    {  //The cast must be valid even when the offset is rebased instead of cast
       (void)static_cast<PointedType*>(static_cast<T2*>(0));
    }
@@ -628,8 +628,8 @@ class offset_ptr
    //!rest of the template parameters must be the same in both pointers.
    //!Never throws.
    template<class T2>
-   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, ipcdetail::const_cast_tag) BOOST_NOEXCEPT
-      : internal(ipcdetail::offset_ptr_to_offset_from_other_cast(this, &r, r.get_offset()))
+   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, dtl::const_cast_tag) BOOST_NOEXCEPT
+      : internal(dtl::offset_ptr_to_offset_from_other_cast(this, &r, r.get_offset()))
    {  //A const_cast never changes the address, so only the offset is rebased,
       //but the cast must still be a valid one
       (void)const_cast<PointedType*>(static_cast<T2*>(0));
@@ -639,22 +639,22 @@ class offset_ptr
    //!rest of the template parameters must be the same in both pointers.
    //!Never throws.
    template<class T2>
-   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, ipcdetail::dynamic_cast_tag) BOOST_NOEXCEPT
-      : internal(ipcdetail::offset_ptr_to_offset_cast<OffsetType>(dynamic_cast<PointedType*>(r.get()), this))
+   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, dtl::dynamic_cast_tag) BOOST_NOEXCEPT
+      : internal(dtl::offset_ptr_to_offset_cast<OffsetType>(dynamic_cast<PointedType*>(r.get()), this))
    {}
 
    //!Emulates reinterpret_cast operator. Only the pointed type can change, the
    //!rest of the template parameters must be the same in both pointers.
    //!Never throws.
    template<class T2>
-   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, ipcdetail::reinterpret_cast_tag) BOOST_NOEXCEPT
-      : internal(ipcdetail::offset_ptr_to_offset_from_other_cast(this, &r, r.get_offset()))
+   BOOST_INTERPROCESS_FORCEINLINE offset_ptr(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> & r, dtl::reinterpret_cast_tag) BOOST_NOEXCEPT
+      : internal(dtl::offset_ptr_to_offset_from_other_cast(this, &r, r.get_offset()))
    {}  //A reinterpret_cast never changes the address, so the offset is rebased
 
    //!Obtains raw pointer from offset.
    //!Never throws.
    BOOST_INTERPROCESS_FORCEINLINE pointer get() const BOOST_NOEXCEPT
-   {  return static_cast<pointer>(ipcdetail::offset_ptr_to_raw_pointer_get(this, this->internal.m_offset));   }
+   {  return static_cast<pointer>(dtl::offset_ptr_to_raw_pointer_get(this, this->internal.m_offset));   }
 
    BOOST_INTERPROCESS_FORCEINLINE offset_type get_offset() const BOOST_NOEXCEPT
    {  return this->internal.m_offset;  }
@@ -670,7 +670,7 @@ class offset_ptr
    {
       BOOST_ASSERT(this->internal.m_offset != 1);
       const pointer p = static_cast<pointer>
-         (ipcdetail::offset_ptr_to_raw_pointer_unchecked(this, this->internal.m_offset));
+         (dtl::offset_ptr_to_raw_pointer_unchecked(this, this->internal.m_offset));
       reference r = *p;
       return r;
    }
@@ -681,7 +681,7 @@ class offset_ptr
    {
       BOOST_ASSERT(this->internal.m_offset != 1);
       return static_cast<pointer>
-         (ipcdetail::offset_ptr_to_raw_pointer_unchecked(this, this->internal.m_offset))[idx];
+         (dtl::offset_ptr_to_raw_pointer_unchecked(this, this->internal.m_offset))[idx];
    }
 
    //!Assignment from raw pointer. Only takes part in overload resolution if T* is convertible to PointedType*
@@ -689,14 +689,14 @@ class offset_ptr
 
    template<class T> BOOST_INTERPROCESS_FORCEINLINE 
    #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
-   typename ipcdetail::enable_if_c
+   typename dtl::enable_if_c
       < ::boost::move_detail::is_convertible<T*, PointedType*>::value, offset_ptr&>::type
    #else
    offset_ptr&
    #endif
       operator= (T *ptr) BOOST_NOEXCEPT
    {
-      this->internal.m_offset = ipcdetail::offset_ptr_to_offset_store<OffsetType>(static_cast<PointedType*>(ptr), this);
+      this->internal.m_offset = dtl::offset_ptr_to_offset_store<OffsetType>(static_cast<PointedType*>(ptr), this);
       return *this;
    }
 
@@ -704,7 +704,7 @@ class offset_ptr
    //!Never throws.
    BOOST_INTERPROCESS_FORCEINLINE offset_ptr& operator= (const offset_ptr & ptr) BOOST_NOEXCEPT
    {
-      this->internal.m_offset = ipcdetail::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.internal.m_offset);
+      this->internal.m_offset = dtl::offset_ptr_to_offset_from_other_copy(this, &ptr, ptr.internal.m_offset);
       return *this;
    }
 
@@ -719,7 +719,7 @@ class offset_ptr
    #if defined( BOOST_NO_CXX11_NULLPTR )
    //!Assignment from nullptr. Some compilers (e.g. g++14) in C++03 mode have problems with op_nullptr_t
    //!so a helper overload is needed. Never throws.
-   BOOST_INTERPROCESS_FORCEINLINE offset_ptr& operator= (int ipcdetail::op_nat::*) BOOST_NOEXCEPT
+   BOOST_INTERPROCESS_FORCEINLINE offset_ptr& operator= (int dtl::op_nat::*) BOOST_NOEXCEPT
    {
       this->internal.m_offset = 1;
       return *this;
@@ -731,14 +731,14 @@ class offset_ptr
    //!Never throws.
    template<class T2> BOOST_INTERPROCESS_FORCEINLINE 
    #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
-   typename ipcdetail::enable_if_c
+   typename dtl::enable_if_c
       < ::boost::move_detail::is_convertible<T2*, PointedType*>::value, offset_ptr&>::type
    #else
    offset_ptr&
    #endif
       operator= (const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr) BOOST_NOEXCEPT
    {
-      this->assign(ptr, ipcdetail::bool_<ipcdetail::offset_ptr_maintains_address<T2, PointedType>::value>());
+      this->assign(ptr, dtl::bool_<dtl::offset_ptr_maintains_address<T2, PointedType>::value>());
       return *this;
    }
 
@@ -765,7 +765,7 @@ class offset_ptr
    {
       //Incrementing requires an array, so it can not be null
       offset_ptr tmp;
-      tmp.internal.m_offset = ipcdetail::offset_ptr_to_offset_from_other_unchecked
+      tmp.internal.m_offset = dtl::offset_ptr_to_offset_from_other_unchecked
          (&tmp, this, this->internal.m_offset);
       this->inc_offset(sizeof (PointedType));
       return tmp;
@@ -782,7 +782,7 @@ class offset_ptr
    {
       //Decrementing requires an array, so it can not be null
       offset_ptr tmp;
-      tmp.internal.m_offset = ipcdetail::offset_ptr_to_offset_from_other_unchecked
+      tmp.internal.m_offset = dtl::offset_ptr_to_offset_from_other_unchecked
          (&tmp, this, this->internal.m_offset);
       this->dec_offset(sizeof (PointedType));
       return tmp;
@@ -819,11 +819,11 @@ class offset_ptr
 
    //!Compatibility with pointer_traits
    //!
-   BOOST_INTERPROCESS_FORCEINLINE static offset_ptr pointer_to(typename ipcdetail::op_reference<PointedType>::type r) BOOST_NOEXCEPT
+   BOOST_INTERPROCESS_FORCEINLINE static offset_ptr pointer_to(typename dtl::op_reference<PointedType>::type r) BOOST_NOEXCEPT
    {  //The address of a reference is never null, so the null pointer test of
       //the general conversion is dead work here
       offset_ptr p;
-      p.internal.m_offset = ipcdetail::offset_ptr_to_offset_unchecked<OffsetType>(&r, &p);
+      p.internal.m_offset = dtl::offset_ptr_to_offset_unchecked<OffsetType>(&r, &p);
       return p;
    }
 
@@ -854,7 +854,7 @@ class offset_ptr
       //that zeroes the result when both are null, is loop invariant in the
       //usual "it - begin()" shape and is hoisted out of the loop
       const pointer p1 = static_cast<pointer>
-         (caster_t(ipcdetail::offset_ptr_launder(caster_t(&pt).offset() + pt.internal.m_offset)).pointer());
+         (caster_t(dtl::offset_ptr_launder(caster_t(&pt).offset() + pt.internal.m_offset)).pointer());
       const pointer p2 = pt2.get();
       const difference_type mask =
          ~(difference_type(0) - difference_type(pt2.internal.m_offset == 1));
@@ -922,8 +922,8 @@ class offset_ptr
    {
       const OffsetType left_off  = left.internal.m_offset;
       const OffsetType right_off = right.internal.m_offset;
-      left.internal.m_offset  = ipcdetail::offset_ptr_to_offset_from_other_swap(&left,  &right, right_off);
-      right.internal.m_offset = ipcdetail::offset_ptr_to_offset_from_other_swap(&right, &left,  left_off);
+      left.internal.m_offset  = dtl::offset_ptr_to_offset_from_other_swap(&left,  &right, right_off);
+      right.internal.m_offset = dtl::offset_ptr_to_offset_from_other_swap(&right, &left,  left_off);
    }
 
    private:
@@ -933,26 +933,26 @@ class offset_ptr
    //!two that a round trip through a raw pointer needs
    template<class T2>
    BOOST_INTERPROCESS_FORCEINLINE static OffsetType priv_static_cast_offset
-      (const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &r, const offset_ptr *this_ptr, ipcdetail::bool_<true>) BOOST_NOEXCEPT
-   {  return ipcdetail::offset_ptr_to_offset_from_other_cast(this_ptr, &r, r.get_offset());  }
+      (const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &r, const offset_ptr *this_ptr, dtl::bool_<true>) BOOST_NOEXCEPT
+   {  return dtl::offset_ptr_to_offset_from_other_cast(this_ptr, &r, r.get_offset());  }
 
    //!A static_cast that can change the target address, like a cast between
    //!classes of a multiple inheritance hierarchy, must go through the pointer
    template<class T2>
    BOOST_INTERPROCESS_FORCEINLINE static OffsetType priv_static_cast_offset
-      (const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &r, const offset_ptr *this_ptr, ipcdetail::bool_<false>) BOOST_NOEXCEPT
-   {  return ipcdetail::offset_ptr_to_offset_cast<OffsetType>(static_cast<PointedType*>(r.get()), this_ptr);  }
+      (const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &r, const offset_ptr *this_ptr, dtl::bool_<false>) BOOST_NOEXCEPT
+   {  return dtl::offset_ptr_to_offset_cast<OffsetType>(static_cast<PointedType*>(r.get()), this_ptr);  }
 
    template<class T2>
-   BOOST_INTERPROCESS_FORCEINLINE void assign(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr, ipcdetail::bool_<true>) BOOST_NOEXCEPT
+   BOOST_INTERPROCESS_FORCEINLINE void assign(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr, dtl::bool_<true>) BOOST_NOEXCEPT
    {  //no need to pointer adjustment
-      this->internal.m_offset = ipcdetail::offset_ptr_to_offset_from_other_copy<OffsetType>(this, &ptr, ptr.get_offset());
+      this->internal.m_offset = dtl::offset_ptr_to_offset_from_other_copy<OffsetType>(this, &ptr, ptr.get_offset());
    }
 
    template<class T2>
-   BOOST_INTERPROCESS_FORCEINLINE void assign(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr, ipcdetail::bool_<false>) BOOST_NOEXCEPT
+   BOOST_INTERPROCESS_FORCEINLINE void assign(const offset_ptr<T2, DifferenceType, OffsetType, OffsetAlignment> &ptr, dtl::bool_<false>) BOOST_NOEXCEPT
    {  //we must convert to raw before calculating the offset
-      this->internal.m_offset = ipcdetail::offset_ptr_to_offset_cast<OffsetType>(static_cast<PointedType*>(ptr.get()), this);
+      this->internal.m_offset = dtl::offset_ptr_to_offset_cast<OffsetType>(static_cast<PointedType*>(ptr.get()), this);
    }
 
    //!Returns a copy of this pointer displaced 'diff' elements. Taking the
@@ -963,7 +963,7 @@ class offset_ptr
    BOOST_INTERPROCESS_FORCEINLINE offset_ptr priv_shifted(DifferenceType diff) const BOOST_NOEXCEPT
    {
       offset_ptr tmp;
-      tmp.internal.m_offset = ipcdetail::offset_ptr_to_offset_from_other_shift
+      tmp.internal.m_offset = dtl::offset_ptr_to_offset_from_other_shift
          (&tmp, this, this->internal.m_offset);
       tmp.inc_offset(diff * DifferenceType(sizeof(PointedType)));
       return tmp;
@@ -972,7 +972,7 @@ class offset_ptr
    BOOST_INTERPROCESS_FORCEINLINE offset_ptr priv_shifted_back(DifferenceType diff) const BOOST_NOEXCEPT
    {
       offset_ptr tmp;
-      tmp.internal.m_offset = ipcdetail::offset_ptr_to_offset_from_other_shift
+      tmp.internal.m_offset = dtl::offset_ptr_to_offset_from_other_shift
          (&tmp, this, this->internal.m_offset);
       tmp.dec_offset(diff * DifferenceType(sizeof(PointedType)));
       return tmp;
@@ -984,7 +984,7 @@ class offset_ptr
    BOOST_INTERPROCESS_FORCEINLINE void dec_offset(DifferenceType bytes) BOOST_NOEXCEPT
    {  internal.m_offset -= OffsetType(bytes);   }
 
-   ipcdetail::offset_ptr_internal<OffsetType, OffsetAlignment> internal;
+   dtl::offset_ptr_internal<OffsetType, OffsetAlignment> internal;
 
    public:
    BOOST_INTERPROCESS_FORCEINLINE const OffsetType &priv_offset() const BOOST_NOEXCEPT
@@ -999,7 +999,7 @@ class offset_ptr
 //!operator<< for offset_ptr: writes the stored offset.
 //!
 template<class Ostream, class W, class X, class Y, std::size_t Z>
-inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename ipcdetail::enable_if_c
+inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename dtl::enable_if_c
    < ::boost::move_detail::is_basic_ostream<Ostream>::value BOOST_INTERPROCESS_I Ostream&>::type)
    operator<< (Ostream & os, offset_ptr<W, X, Y, Z> const & p)
 {  os << p.get_offset();   return os;  }
@@ -1007,7 +1007,7 @@ inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename ipcdetail::enable_if_c
 //!operator>> for offset_ptr: reads the stored offset.
 //!
 template<class Istream, class W, class X, class Y, std::size_t Z>
-inline BOOST_INTERPROCESS_DOC1ST(Istream&, typename ipcdetail::enable_if_c
+inline BOOST_INTERPROCESS_DOC1ST(Istream&, typename dtl::enable_if_c
    < ::boost::move_detail::is_basic_istream<Istream>::value BOOST_INTERPROCESS_I Istream&>::type)
    operator>> (Istream & is, offset_ptr<W, X, Y, Z> & p)
 {  is >> p.priv_offset();  return is;  }
@@ -1018,7 +1018,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::interprocess::offset_ptr<T1, P, O, A>
    static_pointer_cast(const boost::interprocess::offset_ptr<T2, P, O, A> & r) BOOST_NOEXCEPT
 {
    return boost::interprocess::offset_ptr<T1, P, O, A>
-            (r, boost::interprocess::ipcdetail::static_cast_tag());
+            (r, boost::interprocess::dtl::static_cast_tag());
 }
 
 //!Simulation of const_cast between pointers. Never throws.
@@ -1027,7 +1027,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::interprocess::offset_ptr<T1, P, O, A>
    const_pointer_cast(const boost::interprocess::offset_ptr<T2, P, O, A> & r) BOOST_NOEXCEPT
 {
    return boost::interprocess::offset_ptr<T1, P, O, A>
-            (r, boost::interprocess::ipcdetail::const_cast_tag());
+            (r, boost::interprocess::dtl::const_cast_tag());
 }
 
 //!Simulation of dynamic_cast between pointers. Never throws.
@@ -1036,7 +1036,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::interprocess::offset_ptr<T1, P, O, A>
    dynamic_pointer_cast(const boost::interprocess::offset_ptr<T2, P, O, A> & r) BOOST_NOEXCEPT
 {
    return boost::interprocess::offset_ptr<T1, P, O, A>
-            (r, boost::interprocess::ipcdetail::dynamic_cast_tag());
+            (r, boost::interprocess::dtl::dynamic_cast_tag());
 }
 
 //!Simulation of reinterpret_cast between pointers. Never throws.
@@ -1045,7 +1045,7 @@ BOOST_INTERPROCESS_FORCEINLINE boost::interprocess::offset_ptr<T1, P, O, A>
    reinterpret_pointer_cast(const boost::interprocess::offset_ptr<T2, P, O, A> & r) BOOST_NOEXCEPT
 {
    return boost::interprocess::offset_ptr<T1, P, O, A>
-            (r, boost::interprocess::ipcdetail::reinterpret_cast_tag());
+            (r, boost::interprocess::dtl::reinterpret_cast_tag());
 }
 
 }  //namespace interprocess {
@@ -1076,7 +1076,7 @@ namespace interprocess {
 //!Never throws.
 template <class T, class P, class O, std::size_t A>
 BOOST_INTERPROCESS_FORCEINLINE T * to_raw_pointer(boost::interprocess::offset_ptr<T, P, O, A> const & p) BOOST_NOEXCEPT
-{  return ipcdetail::to_raw_pointer(p);   }
+{  return dtl::to_raw_pointer(p);   }
 
 }  //namespace interprocess
 
@@ -1101,7 +1101,7 @@ struct max_pointer_plus_bits<boost::interprocess::offset_ptr<void, P, O, A>, Off
 {
    //The offset ptr can embed one bit less than the alignment since it
    //uses offset == 1 to store the null pointer.
-   static const std::size_t value = ::boost::interprocess::ipcdetail::ls_zeros<OffsetAlignment>::value - 1;
+   static const std::size_t value = ::boost::interprocess::dtl::ls_zeros<OffsetAlignment>::value - 1;
 };
 
 //Predeclaration
@@ -1124,7 +1124,7 @@ struct pointer_plus_bits<boost::interprocess::offset_ptr<T, P, O, A>, NumBits>
    {
       pointer p;
       O const tmp_off = n.priv_offset() & ~Mask;
-      p.priv_offset() = boost::interprocess::ipcdetail::offset_ptr_to_offset_from_other_copy(&p, &n, tmp_off);
+      p.priv_offset() = boost::interprocess::dtl::offset_ptr_to_offset_from_other_copy(&p, &n, tmp_off);
       return p;
    }
 

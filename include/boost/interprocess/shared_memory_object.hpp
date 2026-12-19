@@ -71,18 +71,18 @@ class shared_memory_object
    //!Creates a shared memory object with name "name" and mode "mode", with the access mode "mode"
    //!If the file previously exists, throws an error.
    shared_memory_object(create_only_t, const char *name, mode_t mode, const permissions &perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoCreate, name, mode, perm);  }
 
    //!Tries to create a shared memory object with name "name" and mode "mode", with the
    //!access mode "mode". If the file previously exists, it tries to open it with mode "mode".
    //!Otherwise throws an error.
    shared_memory_object(open_or_create_t, const char *name, mode_t mode, const permissions &perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoOpenOrCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoOpenOrCreate, name, mode, perm);  }
 
    //!Tries to open a shared memory object with name "name", with the access mode "mode".
    //!If the file does not previously exist, it throws an error.
    shared_memory_object(open_only_t, const char *name, mode_t mode)
-   {  this->priv_open_or_create(ipcdetail::DoOpen, name, mode, permissions());  }
+   {  this->priv_open_or_create(dtl::DoOpen, name, mode, permissions());  }
 
    #if defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
@@ -92,7 +92,7 @@ class shared_memory_object
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
    shared_memory_object(create_only_t, const wchar_t*name, mode_t mode, const permissions &perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoCreate, name, mode, perm);  }
 
    //!Tries to create a shared memory object with name "name" and mode "mode", with the
    //!access mode "mode". If the file previously exists, it tries to open it with mode "mode".
@@ -101,7 +101,7 @@ class shared_memory_object
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
    shared_memory_object(open_or_create_t, const wchar_t*name, mode_t mode, const permissions &perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoOpenOrCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoOpenOrCreate, name, mode, perm);  }
 
    //!Tries to open a shared memory object with name "name", with the access mode "mode".
    //!If the file does not previously exist, it throws an error.
@@ -109,7 +109,7 @@ class shared_memory_object
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
    shared_memory_object(open_only_t, const wchar_t*name, mode_t mode)
-   {  this->priv_open_or_create(ipcdetail::DoOpen, name, mode, permissions());  }
+   {  this->priv_open_or_create(dtl::DoOpen, name, mode, permissions());  }
 
    #endif //defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
@@ -117,7 +117,7 @@ class shared_memory_object
    //!After the call, "moved" does not represent any shared memory object.
    //!Does not throw
    shared_memory_object(BOOST_RV_REF(shared_memory_object) moved) BOOST_NOEXCEPT
-      :  m_handle(file_handle_t(ipcdetail::invalid_file()))
+      :  m_handle(file_handle_t(dtl::invalid_file()))
       ,  m_mode(read_only)
    {  this->swap(moved);   }
 
@@ -181,7 +181,7 @@ class shared_memory_object
    //!returns false and stores the cause in "err", so that expected outcomes like
    //!"the object already exists" or "the object does not exist" don't need an exception.
    template<class CharT>
-   bool try_open_or_create(ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err);
+   bool try_open_or_create(dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err);
 
    private:
 
@@ -190,7 +190,7 @@ class shared_memory_object
 
    //!Opens or creates a shared memory object, throwing on failure.
    template<class CharT>
-   bool priv_open_or_create(ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm);
+   bool priv_open_or_create(dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm);
 
    file_handle_t     m_handle;
    mode_t            m_mode;
@@ -206,7 +206,7 @@ class shared_memory_object
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
 inline shared_memory_object::shared_memory_object() BOOST_NOEXCEPT
-   :  m_handle(file_handle_t(ipcdetail::invalid_file()))
+   :  m_handle(file_handle_t(dtl::invalid_file()))
    ,  m_mode(read_only)
 {}
 
@@ -218,7 +218,7 @@ inline const char *shared_memory_object::get_name() const BOOST_NOEXCEPT
 {  return m_filename.getn(); }
 
 inline bool shared_memory_object::get_size(offset_t &size) const BOOST_NOEXCEPT
-{  return ipcdetail::get_file_size((file_handle_t)m_handle, size);  }
+{  return dtl::get_file_size((file_handle_t)m_handle, size);  }
 
 inline void shared_memory_object::swap(shared_memory_object &other) BOOST_NOEXCEPT
 {
@@ -229,7 +229,7 @@ inline void shared_memory_object::swap(shared_memory_object &other) BOOST_NOEXCE
 
 inline mapping_handle_t shared_memory_object::get_mapping_handle() const BOOST_NOEXCEPT
 {
-   return ipcdetail::mapping_handle_from_file_handle(m_handle);
+   return dtl::mapping_handle_from_file_handle(m_handle);
 }
 
 inline mode_t shared_memory_object::get_mode() const BOOST_NOEXCEPT
@@ -237,7 +237,7 @@ inline mode_t shared_memory_object::get_mode() const BOOST_NOEXCEPT
 
 template<class CharT>
 inline bool shared_memory_object::priv_open_or_create
-   (ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm)
+   (dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm)
 {
    error_info err;
    if(!this->try_open_or_create(type, filename, mode, perm, err)){
@@ -250,11 +250,11 @@ inline bool shared_memory_object::priv_open_or_create
 
 template<class CharT>
 inline bool shared_memory_object::try_open_or_create
-   (ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err)
+   (dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err)
 {
    m_filename = filename;
    std::basic_string<CharT> shmfile;
-   ipcdetail::create_shared_dir_cleaning_old_and_get_filepath(filename, shmfile);
+   dtl::create_shared_dir_cleaning_old_and_get_filepath(filename, shmfile);
 
    //Set accesses
    if (mode != read_write && mode != read_only){
@@ -263,14 +263,14 @@ inline bool shared_memory_object::try_open_or_create
    }
 
    switch(type){
-      case ipcdetail::DoOpen:
-         m_handle = ipcdetail::open_existing_file(shmfile.c_str(), mode, true);
+      case dtl::DoOpen:
+         m_handle = dtl::open_existing_file(shmfile.c_str(), mode, true);
       break;
-      case ipcdetail::DoCreate:
-         m_handle = ipcdetail::create_new_file(shmfile.c_str(), mode, perm, true);
+      case dtl::DoCreate:
+         m_handle = dtl::create_new_file(shmfile.c_str(), mode, perm, true);
       break;
-      case ipcdetail::DoOpenOrCreate:
-         m_handle = ipcdetail::create_or_open_file(shmfile.c_str(), mode, perm, true);
+      case dtl::DoOpenOrCreate:
+         m_handle = dtl::create_or_open_file(shmfile.c_str(), mode, perm, true);
       break;
       default:
          err = other_error;
@@ -278,7 +278,7 @@ inline bool shared_memory_object::try_open_or_create
    }
 
    //Check for error
-   if(m_handle == ipcdetail::invalid_file()){
+   if(m_handle == dtl::invalid_file()){
       err = system_error_code();
       this->priv_close();
       return false;
@@ -295,8 +295,8 @@ inline bool shared_memory_object::remove(const wchar_t *filename)
    BOOST_INTERPROCESS_TRY{
       //Make sure a temporary path is created for shared memory
       std::wstring shmfile;
-      ipcdetail::shared_filepath(filename, shmfile);
-      return ipcdetail::delete_file(shmfile.c_str());
+      dtl::shared_filepath(filename, shmfile);
+      return dtl::delete_file(shmfile.c_str());
    }
    BOOST_INTERPROCESS_CATCH(...){
       return false;
@@ -310,8 +310,8 @@ inline bool shared_memory_object::remove(const char *filename)
    BOOST_INTERPROCESS_TRY{
       //Make sure a temporary path is created for shared memory
       std::string shmfile;
-      ipcdetail::shared_filepath(filename, shmfile);
-      return ipcdetail::delete_file(shmfile.c_str());
+      dtl::shared_filepath(filename, shmfile);
+      return dtl::delete_file(shmfile.c_str());
    }
    BOOST_INTERPROCESS_CATCH(...){
       return false;
@@ -320,7 +320,7 @@ inline bool shared_memory_object::remove(const char *filename)
 
 inline void shared_memory_object::truncate(offset_t length)
 {
-   if(!ipcdetail::truncate_file(m_handle, (std::size_t)length)){
+   if(!dtl::truncate_file(m_handle, (std::size_t)length)){
       const error_info err = system_error_code();
       throw interprocess_exception(err);
    }
@@ -328,9 +328,9 @@ inline void shared_memory_object::truncate(offset_t length)
 
 inline void shared_memory_object::priv_close()
 {
-   if(m_handle != ipcdetail::invalid_file()){
-      ipcdetail::close_file(m_handle);
-      m_handle = ipcdetail::invalid_file();
+   if(m_handle != dtl::invalid_file()){
+      dtl::close_file(m_handle);
+      m_handle = dtl::invalid_file();
    }
 }
 
@@ -360,7 +360,7 @@ inline bool use_filesystem_based_posix()
 
 template<class CharT>
 inline bool shared_memory_object::try_open_or_create
-   (ipcdetail::create_enum_t type,
+   (dtl::create_enum_t type,
     const CharT *filename,
     mode_t mode, const permissions &perm, error_info &err)
 {
@@ -373,10 +373,10 @@ inline bool shared_memory_object::try_open_or_create
    #endif
    std::basic_string<CharT> fname;
    if(add_leading_slash){
-      ipcdetail::add_leading_slash(filename, fname);
+      dtl::add_leading_slash(filename, fname);
    }
    else{
-      ipcdetail::create_shared_dir_cleaning_old_and_get_filepath(filename, fname);
+      dtl::create_shared_dir_cleaning_old_and_get_filepath(filename, fname);
    }
 
    //Create new mapping
@@ -394,13 +394,13 @@ inline bool shared_memory_object::try_open_or_create
    const ::mode_t unix_perm = perm.get_permissions();
 
    switch(type){
-      case ipcdetail::DoOpen:
+      case dtl::DoOpen:
       {
          //No oflag addition
          m_handle = eintr_aware_shm_open(fname.c_str(), oflag, unix_perm);
       }
       break;
-      case ipcdetail::DoCreate:
+      case dtl::DoCreate:
       {
          oflag |= (O_CREAT | O_EXCL);
          m_handle = eintr_aware_shm_open(fname.c_str(), oflag, unix_perm);
@@ -409,7 +409,7 @@ inline bool shared_memory_object::try_open_or_create
          }
       }
       break;
-      case ipcdetail::DoOpenOrCreate:
+      case dtl::DoOpenOrCreate:
       {
          //We need a create/open loop to change permissions correctly using fchmod, since
          //with "O_CREAT" only we don't know if we've created or opened the shm.
@@ -475,10 +475,10 @@ inline bool shared_memory_object::remove(const char *filename)
       const bool add_leading_slash = true;
       #endif
       if(add_leading_slash){
-         ipcdetail::add_leading_slash(filename, filepath);
+         dtl::add_leading_slash(filename, filepath);
       }
       else{
-         ipcdetail::shared_filepath(filename, filepath);
+         dtl::shared_filepath(filename, filepath);
       }
       return 0 == shm_unlink(filepath.c_str());
    }

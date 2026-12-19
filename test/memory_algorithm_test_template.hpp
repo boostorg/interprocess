@@ -749,7 +749,7 @@ bool test_many_equal_allocation(SegMngr &sm)
 
             typename multiallocation_chain::size_type n = chain.size();
             while(!chain.empty()){
-               void *ptr = ipcdetail::to_raw_pointer(chain.pop_front());
+               void *ptr = dtl::to_raw_pointer(chain.pop_front());
                if(!is_aligned(ptr, al))
                   return false;
                buffers.push_back(ptr);
@@ -865,7 +865,7 @@ bool test_many_different_allocation(SegMngr &sm)
             break;
          typename multiallocation_chain::size_type n = chain.size();
          while(!chain.empty()){
-            void *ptr = ipcdetail::to_raw_pointer(chain.pop_front());
+            void *ptr = dtl::to_raw_pointer(chain.pop_front());
             if(!is_aligned(ptr, al))
                return false;
             buffers.push_back(ptr);
@@ -1002,7 +1002,7 @@ bool test_many_different_allocation_sizeof_element(SegMngr &sm)
 
       //Check the size and the alignment of each element
       for(std::size_t i = 0; i < ArraySize; ++i){
-         void *const ptr = ipcdetail::to_raw_pointer(chain.pop_front());
+         void *const ptr = dtl::to_raw_pointer(chain.pop_front());
          const size_type bytes = requested_sizes[i]*sizeof_element;
          if(sm.size(ptr) < bytes)
             return false;

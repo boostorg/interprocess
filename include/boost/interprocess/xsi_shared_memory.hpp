@@ -80,17 +80,17 @@ class xsi_shared_memory
    //!Creates a new XSI shared memory from 'key', with size "size" and permissions "perm".
    //!If the shared memory previously exists, throws an error.
    xsi_shared_memory(create_only_t, const xsi_key &key, std::size_t size, const permissions& perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoCreate, key, perm, size);  }
+   {  this->priv_open_or_create(dtl::DoCreate, key, perm, size);  }
 
    //!Opens an existing shared memory with identifier 'key' or creates a new XSI shared memory from
    //!identifier 'key', with size "size" and permissions "perm".
    xsi_shared_memory(open_or_create_t, const xsi_key &key, std::size_t size, const permissions& perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoOpenOrCreate, key, perm, size);  }
+   {  this->priv_open_or_create(dtl::DoOpenOrCreate, key, perm, size);  }
 
    //!Tries to open a XSI shared memory with identifier 'key'
    //!If the shared memory does not previously exist, it throws an error.
    xsi_shared_memory(open_only_t, const xsi_key &key)
-   {  this->priv_open_or_create(ipcdetail::DoOpen, key, permissions(), 0);  }
+   {  this->priv_open_or_create(dtl::DoOpen, key, permissions(), 0);  }
 
    //!Moves the ownership of "moved"'s shared memory object to *this.
    //!After the call, "moved" does not represent any shared memory object.
@@ -135,7 +135,7 @@ class xsi_shared_memory
    //!Opens or creates a XSI shared memory. Returns true on success. On failure
    //!returns false and stores the cause in "err", so that expected outcomes like
    //!"the shared memory already exists" or "it does not exist" don't need an exception.
-   bool try_open_or_create( ipcdetail::create_enum_t type
+   bool try_open_or_create( dtl::create_enum_t type
                           , const xsi_key &key
                           , const permissions& perm
                           , std::size_t size
@@ -144,7 +144,7 @@ class xsi_shared_memory
    private:
 
    //!Opens or creates a XSI shared memory, throwing on failure.
-   bool priv_open_or_create( ipcdetail::create_enum_t type
+   bool priv_open_or_create( dtl::create_enum_t type
                            , const xsi_key &key
                            , const permissions& perm
                            , std::size_t size);
@@ -173,7 +173,7 @@ inline mapping_handle_t xsi_shared_memory::get_mapping_handle() const BOOST_NOEX
 {  const mapping_handle_t mhnd = { m_shmid, true};   return mhnd;   }
 
 inline bool xsi_shared_memory::priv_open_or_create
-   (ipcdetail::create_enum_t type, const xsi_key &key, const permissions& permissions, std::size_t size)
+   (dtl::create_enum_t type, const xsi_key &key, const permissions& permissions, std::size_t size)
 {
    error_info err;
    if(!this->try_open_or_create(type, key, permissions, size, err)){
@@ -183,20 +183,20 @@ inline bool xsi_shared_memory::priv_open_or_create
 }
 
 inline bool xsi_shared_memory::try_open_or_create
-   (ipcdetail::create_enum_t type, const xsi_key &key, const permissions& permissions, std::size_t size, error_info &err)
+   (dtl::create_enum_t type, const xsi_key &key, const permissions& permissions, std::size_t size, error_info &err)
 {
    int perm = (int)permissions.get_permissions();
    perm &= 0x01FF;
    int shmflg = perm;
 
    switch(type){
-      case ipcdetail::DoOpen:
+      case dtl::DoOpen:
          shmflg |= 0;
       break;
-      case ipcdetail::DoCreate:
+      case dtl::DoCreate:
          shmflg |= IPC_CREAT | IPC_EXCL;
       break;
-      case ipcdetail::DoOpenOrCreate:
+      case dtl::DoOpenOrCreate:
          shmflg |= IPC_CREAT;
       break;
       default:
@@ -206,7 +206,7 @@ inline bool xsi_shared_memory::try_open_or_create
 
    int ret = ::shmget(key.get_key(), size, shmflg);
    const int shmid = ret;
-   if((type == ipcdetail::DoOpen) && (-1 != ret)){
+   if((type == dtl::DoOpen) && (-1 != ret)){
       //Check that the segment can be queried.
       ::shmid_ds xsi_ds;
       ret = ::shmctl(ret, IPC_STAT, &xsi_ds);

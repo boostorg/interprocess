@@ -45,7 +45,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template<class VoidPointer>
 class basic_multiallocation_chain
@@ -73,7 +73,7 @@ class basic_multiallocation_chain
 
    void *pop_front()
    {
-      return boost::interprocess::ipcdetail::to_raw_pointer(this->base_t::pop_front());
+      return boost::interprocess::dtl::to_raw_pointer(this->base_t::pop_front());
    }
 };
 
@@ -619,7 +619,7 @@ class memory_algorithm_common
    }
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

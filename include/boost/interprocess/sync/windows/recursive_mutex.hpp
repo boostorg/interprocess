@@ -29,7 +29,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 //!Recursive mutex that can be placed in shared memory: a winapi_mutex, the
 //!owner thread and the number of times that the owner locked it.
@@ -130,7 +130,7 @@ class winapi_recursive_mutex
    volatile OS_systemwide_thread_id_t m_owner;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

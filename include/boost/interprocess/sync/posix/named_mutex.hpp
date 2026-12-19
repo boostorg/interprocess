@@ -30,7 +30,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class named_condition;
 
@@ -117,7 +117,7 @@ inline bool posix_named_mutex::remove(const char *name)
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

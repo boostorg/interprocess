@@ -33,7 +33,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class posix_condition
 {
@@ -91,7 +91,7 @@ class posix_condition
       if (!lock)
          throw lock_exception();
       //Posix does not support infinity absolute time so handle it here
-      if(ipcdetail::is_pos_infinity(abs_time)){
+      if(dtl::is_pos_infinity(abs_time)){
          this->wait(lock);
          return true;
       }
@@ -107,7 +107,7 @@ class posix_condition
       if (!lock)
          throw lock_exception();
       //Posix does not support infinity absolute time so handle it here
-      if(ipcdetail::is_pos_infinity(abs_time)){
+      if(dtl::is_pos_infinity(abs_time)){
          this->wait(lock, pred);
          return true;
       }
@@ -204,7 +204,7 @@ inline bool posix_condition::do_timed_wait
    return res != ETIMEDOUT;
 }
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

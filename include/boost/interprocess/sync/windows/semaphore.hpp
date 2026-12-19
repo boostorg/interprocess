@@ -37,7 +37,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 //!Semaphore that can be placed in shared memory.
 //!
@@ -240,12 +240,12 @@ inline boost::uint64_t winapi_semaphore::read_state()
 {
    //Every caller checks the value with a compare and swap, so the read needs
    //no ordering: it only must not see a half-written value
-   return ipcdetail::atomic_load(&m_state, ipcdetail::mo_relaxed);
+   return dtl::atomic_load(&m_state, dtl::mo_relaxed);
 }
 
 //If it fails, "expected" is updated with the current state
 inline bool winapi_semaphore::cas_state(boost::uint64_t &expected, boost::uint64_t desired)
-{  return ipcdetail::atomic_cas(&m_state, expected, desired, ipcdetail::mo_seq_cst);  }
+{  return dtl::atomic_cas(&m_state, expected, desired, dtl::mo_seq_cst);  }
 
 //Takes one count and returns true or, if there is none, registers this thread
 //as a waiter and returns false
@@ -361,7 +361,7 @@ inline void winapi_semaphore::post(unsigned release_count)
 }
 
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

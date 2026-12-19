@@ -73,7 +73,7 @@ class file_mapping
    //!After the call, "moved" does not represent any file mapping object.
    //!Does not throw
    file_mapping(BOOST_RV_REF(file_mapping) moved) BOOST_NOEXCEPT
-      :  m_handle(file_handle_t(ipcdetail::invalid_file()))
+      :  m_handle(file_handle_t(dtl::invalid_file()))
       ,  m_mode(read_only)
    {  this->swap(moved);   }
 
@@ -139,7 +139,7 @@ class file_mapping
 };
 
 inline file_mapping::file_mapping() BOOST_NOEXCEPT
-   :  m_handle(file_handle_t(ipcdetail::invalid_file()))
+   :  m_handle(file_handle_t(dtl::invalid_file()))
    ,  m_mode(read_only)
 {}
 
@@ -150,7 +150,7 @@ inline const char *file_mapping::get_name() const BOOST_NOEXCEPT
 {  return m_filename.getn(); }
 
 inline bool file_mapping::get_size(offset_t &size) const BOOST_NOEXCEPT
-{  return ipcdetail::get_file_size((file_handle_t)m_handle, size);  }
+{  return dtl::get_file_size((file_handle_t)m_handle, size);  }
 
 inline void file_mapping::swap(file_mapping &other) BOOST_NOEXCEPT
 {
@@ -160,7 +160,7 @@ inline void file_mapping::swap(file_mapping &other) BOOST_NOEXCEPT
 }
 
 inline mapping_handle_t file_mapping::get_mapping_handle() const BOOST_NOEXCEPT
-{  return ipcdetail::mapping_handle_from_file_handle(m_handle);  }
+{  return dtl::mapping_handle_from_file_handle(m_handle);  }
 
 inline mode_t file_mapping::get_mode() const BOOST_NOEXCEPT
 {  return m_mode; }
@@ -176,10 +176,10 @@ inline file_mapping::file_mapping
    }
 
    //Open file
-   m_handle = ipcdetail::open_existing_file(filename, mode);
+   m_handle = dtl::open_existing_file(filename, mode);
 
    //Check for error
-   if(m_handle == ipcdetail::invalid_file()){
+   if(m_handle == dtl::invalid_file()){
       const error_info err = system_error_code();
       this->priv_close();
       throw interprocess_exception(err);
@@ -188,7 +188,7 @@ inline file_mapping::file_mapping
 }
 
 inline bool file_mapping::remove(const char *filename)
-{  return ipcdetail::delete_file(filename);  }
+{  return dtl::delete_file(filename);  }
 
 #ifdef BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES
 inline file_mapping::file_mapping
@@ -202,10 +202,10 @@ inline file_mapping::file_mapping
    }
 
    //Open file
-   m_handle = ipcdetail::open_existing_file(filename, mode);
+   m_handle = dtl::open_existing_file(filename, mode);
 
    //Check for error
-   if(m_handle == ipcdetail::invalid_file()){
+   if(m_handle == dtl::invalid_file()){
       const error_info err = system_error_code();
       this->priv_close();
       throw interprocess_exception(err);
@@ -214,7 +214,7 @@ inline file_mapping::file_mapping
 }
 
 inline bool file_mapping::remove(const wchar_t *filename)
-{  return ipcdetail::delete_file(filename);  }
+{  return dtl::delete_file(filename);  }
 
 #endif
 
@@ -223,9 +223,9 @@ inline bool file_mapping::remove(const wchar_t *filename)
 
 inline void file_mapping::priv_close()
 {
-   if(m_handle != ipcdetail::invalid_file()){
-      ipcdetail::close_file(m_handle);
-      m_handle = ipcdetail::invalid_file();
+   if(m_handle != dtl::invalid_file()){
+      dtl::close_file(m_handle);
+      m_handle = dtl::invalid_file();
    }
 }
 
@@ -242,7 +242,7 @@ class remove_file_on_destroy
    {}
 
    ~remove_file_on_destroy()
-   {  ipcdetail::delete_file(m_name);  }
+   {  dtl::delete_file(m_name);  }
 };
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED

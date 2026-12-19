@@ -100,9 +100,9 @@ class allocator
    typedef typename boost::intrusive::
       pointer_traits<pointer>::template
          rebind_pointer<const T>::type          const_pointer;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type         reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type   const_reference;
    typedef typename segment_manager::size_type               size_type;
    typedef typename segment_manager::difference_type         difference_type;
@@ -129,7 +129,7 @@ class allocator
    //!Returns the segment manager.
    //!Never throws
    segment_manager* get_segment_manager()const
-   {  return ipcdetail::to_raw_pointer(mp_mngr);   }
+   {  return dtl::to_raw_pointer(mp_mngr);   }
 
    //!Constructor from the segment manager.
    //!Never throws
@@ -168,7 +168,7 @@ class allocator
    //!Deallocates memory previously allocated.
    //!Never throws
    void deallocate(const pointer &ptr, size_type)
-   {  mp_mngr->deallocate((void*)ipcdetail::to_raw_pointer(ptr));  }
+   {  mp_mngr->deallocate((void*)dtl::to_raw_pointer(ptr));  }
 
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
    //! <b>Requires</b>: Uses-allocator construction of T with allocator argument
@@ -221,7 +221,7 @@ class allocator
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
    size_type size(const pointer &p) const
    {
-      return (size_type)mp_mngr->size(ipcdetail::to_raw_pointer(p))/sizeof_value<T>::value;
+      return (size_type)mp_mngr->size(dtl::to_raw_pointer(p))/sizeof_value<T>::value;
    }
 
    BOOST_INTERPROCESS_NODISCARD
@@ -231,7 +231,7 @@ class allocator
       //Pass the size and alignment of the value type explicitly instead of
       //calling the typed overload, because that overload uses sizeof(T)
       //and can not be instantiated for allocator<void>
-      void *reuse_raw = ipcdetail::to_raw_pointer(reuse);
+      void *reuse_raw = dtl::to_raw_pointer(reuse);
       void * const ret = mp_mngr->allocation_command
          (command, limit_size, prefer_in_recvd_out_size, reuse_raw, sizeof_value<T>::value, alignof_value<T>::value);
       BOOST_ASSERT(0 == ((std::size_t)ret % alignof_value<T>::value));

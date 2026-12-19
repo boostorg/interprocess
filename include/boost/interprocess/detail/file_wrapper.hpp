@@ -29,7 +29,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail{
+namespace dtl{
 
 class file_wrapper
 {
@@ -45,18 +45,18 @@ class file_wrapper
    //!Creates a file object with name "name" and mode "mode", with the access mode "mode"
    //!If the file previously exists, throws an error.
    file_wrapper(create_only_t, const char *name, mode_t mode, const permissions &perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoCreate, name, mode, perm);  }
 
    //!Tries to create a file with name "name" and mode "mode", with the
    //!access mode "mode". If the file previously exists, it tries to open it with mode "mode".
    //!Otherwise throws an error.
    file_wrapper(open_or_create_t, const char *name, mode_t mode, const permissions &perm  = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoOpenOrCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoOpenOrCreate, name, mode, perm);  }
 
    //!Tries to open a file with name "name", with the access mode "mode".
    //!If the file does not previously exist, it throws an error.
    file_wrapper(open_only_t, const char *name, mode_t mode)
-   {  this->priv_open_or_create(ipcdetail::DoOpen, name, mode, permissions());  }
+   {  this->priv_open_or_create(dtl::DoOpen, name, mode, permissions());  }
 
    #if defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
@@ -66,7 +66,7 @@ class file_wrapper
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
    file_wrapper(create_only_t, const wchar_t *name, mode_t mode, const permissions &perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoCreate, name, mode, perm);  }
 
    //!Tries to create a file with name "name" and mode "mode", with the
    //!access mode "mode". If the file previously exists, it tries to open it with mode "mode".
@@ -75,7 +75,7 @@ class file_wrapper
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
    file_wrapper(open_or_create_t, const wchar_t *name, mode_t mode, const permissions &perm  = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoOpenOrCreate, name, mode, perm);  }
+   {  this->priv_open_or_create(dtl::DoOpenOrCreate, name, mode, perm);  }
 
    //!Tries to open a file with name "name", with the access mode "mode".
    //!If the file does not previously exist, it throws an error.
@@ -83,14 +83,14 @@ class file_wrapper
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
    file_wrapper(open_only_t, const wchar_t *name, mode_t mode)
-   {  this->priv_open_or_create(ipcdetail::DoOpen, name, mode, permissions());  }
+   {  this->priv_open_or_create(dtl::DoOpen, name, mode, permissions());  }
 
    #endif   //defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    //!Moves the ownership of "moved"'s file to *this.
    //!After the call, "moved" does not represent any file.
    //!Does not throw
    file_wrapper(BOOST_RV_REF(file_wrapper) moved)
-      : m_handle(file_handle_t(ipcdetail::invalid_file()))
+      : m_handle(file_handle_t(dtl::invalid_file()))
       , m_mode(read_only)
    {  this->swap(moved);   }
 
@@ -139,21 +139,21 @@ class file_wrapper
    //!and stores the cause in "err", so that expected outcomes like "the file
    //!already exists" or "the file does not exist" don't need an exception.
    template <class CharT>
-   bool try_open_or_create(ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err);
+   bool try_open_or_create(dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err);
 
    private:
    //!Closes a previously opened file mapping. Never throws.
    void priv_close();
    //!Opens or creates a file, throwing on failure.
    template <class CharT>
-   bool priv_open_or_create(ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm);
+   bool priv_open_or_create(dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm);
 
    file_handle_t  m_handle;
    mode_t         m_mode;
 };
 
 inline file_wrapper::file_wrapper()
-   : m_handle(file_handle_t(ipcdetail::invalid_file()))
+   : m_handle(file_handle_t(dtl::invalid_file()))
    , m_mode(read_only)
 {}
 
@@ -177,7 +177,7 @@ inline mode_t file_wrapper::get_mode() const
 
 template <class CharT>
 inline bool file_wrapper::priv_open_or_create
-   ( ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm)
+   ( dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm)
 {
    error_info err;
    if(!this->try_open_or_create(type, filename, mode, perm, err)){
@@ -188,7 +188,7 @@ inline bool file_wrapper::priv_open_or_create
 
 template <class CharT>
 inline bool file_wrapper::try_open_or_create
-   ( ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err)
+   ( dtl::create_enum_t type, const CharT *filename, mode_t mode, const permissions &perm, error_info &err)
 {
    if(mode != read_only && mode != read_write){
       err = mode_error;
@@ -197,13 +197,13 @@ inline bool file_wrapper::try_open_or_create
 
    //Open file existing native API to obtain the handle
    switch(type){
-      case ipcdetail::DoOpen:
+      case dtl::DoOpen:
          m_handle = open_existing_file(filename, mode);
       break;
-      case ipcdetail::DoCreate:
+      case dtl::DoCreate:
          m_handle = create_new_file(filename, mode, perm);
       break;
-      case ipcdetail::DoOpenOrCreate:
+      case dtl::DoOpenOrCreate:
          m_handle = create_or_open_file(filename, mode, perm);
       break;
       default:
@@ -240,7 +240,7 @@ inline void file_wrapper::priv_close()
    }
 }
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess {
 }  //namespace boost {
 

@@ -102,8 +102,8 @@ void do_test_condition_notify_one()
 {
    condition_test_data<Condition, Mutex> data;
 
-   boost::interprocess::ipcdetail::OS_thread_t thread;
-   boost::interprocess::ipcdetail::thread_launch(thread, bind_function(&condition_test_thread<Condition, Mutex>, &data));
+   boost::interprocess::dtl::OS_thread_t thread;
+   boost::interprocess::dtl::thread_launch(thread, bind_function(&condition_test_thread<Condition, Mutex>, &data));
    //Wait until the thread owns the mutex and is about to wait. Locking the
    //mutex below then makes sure it is already blocked in the condition
    BOOST_INTERPROCESS_CHECK(data.waiting.wait_at_least(1u));
@@ -115,7 +115,7 @@ void do_test_condition_notify_one()
       data.condition.notify_one();
    }
 
-   boost::interprocess::ipcdetail::thread_join(thread);
+   boost::interprocess::dtl::thread_join(thread);
    BOOST_INTERPROCESS_CHECK(data.awoken == 1);
 }
 
@@ -124,11 +124,11 @@ void do_test_condition_notify_all()
 {
    const int NUMTHREADS = 3;
 
-   boost::interprocess::ipcdetail::OS_thread_t thgroup[std::size_t(NUMTHREADS)];
+   boost::interprocess::dtl::OS_thread_t thgroup[std::size_t(NUMTHREADS)];
    condition_test_data<Condition, Mutex> data;
 
    for(int i = 0; i< NUMTHREADS; ++i){
-      boost::interprocess::ipcdetail::thread_launch(thgroup[i], bind_function(&condition_test_thread<Condition, Mutex>, &data));
+      boost::interprocess::dtl::thread_launch(thgroup[i], bind_function(&condition_test_thread<Condition, Mutex>, &data));
    }
 
    //Wait until every thread owns the mutex and is about to wait. Locking the
@@ -143,7 +143,7 @@ void do_test_condition_notify_all()
    data.condition.notify_all();
 
    for(int i = 0; i< NUMTHREADS; ++i){
-      boost::interprocess::ipcdetail::thread_join(thgroup[i]);
+      boost::interprocess::dtl::thread_join(thgroup[i]);
    }
    BOOST_INTERPROCESS_CHECK(data.awoken == NUMTHREADS);
 }
@@ -306,8 +306,8 @@ template <class Condition, class Mutex>
 void do_test_condition_waits()
 {
    condition_test_data<Condition, Mutex> data;
-   boost::interprocess::ipcdetail::OS_thread_t thread;
-   boost::interprocess::ipcdetail::thread_launch(thread, bind_function(&condition_test_waits<Condition, Mutex>, &data));
+   boost::interprocess::dtl::OS_thread_t thread;
+   boost::interprocess::dtl::thread_launch(thread, bind_function(&condition_test_waits<Condition, Mutex>, &data));
 
    //Wait until the thread owns the mutex and is about to wait, so that locking
    //it below blocks until the thread is really waiting on the condition. From
@@ -322,7 +322,7 @@ void do_test_condition_waits()
          do_test_condition_waits_step(data, lock, i);
    }
 
-   boost::interprocess::ipcdetail::thread_join(thread);
+   boost::interprocess::dtl::thread_join(thread);
    BOOST_INTERPROCESS_CHECK(data.awoken == 13);
 }
 
@@ -398,10 +398,10 @@ void do_test_condition_queue_notify_one(void)
       waiting_readers = 0;
       waiting_writer  = 0;
 
-      boost::interprocess::ipcdetail::OS_thread_t thgroup[std::size_t(NumThreads)];
+      boost::interprocess::dtl::OS_thread_t thgroup[std::size_t(NumThreads)];
       for(int i = 0; i< NumThreads; ++i){
          condition_func<Condition, Mutex> func(cond_full, cond_empty, mutex);
-         boost::interprocess::ipcdetail::thread_launch(thgroup[i], func);
+         boost::interprocess::dtl::thread_launch(thgroup[i], func);
       }
 
       //Add 20 elements one by one in the queue simulation
@@ -419,7 +419,7 @@ void do_test_condition_queue_notify_one(void)
             cond_empty.notify_one();
       }
       for(int i = 0; i< NumThreads; ++i){
-         boost::interprocess::ipcdetail::thread_join(thgroup[i]);
+         boost::interprocess::dtl::thread_join(thgroup[i]);
       }
       BOOST_INTERPROCESS_CHECK(count == 0);
       BOOST_INTERPROCESS_CHECK(waiting_readers == 0);
@@ -443,10 +443,10 @@ void do_test_condition_queue_notify_all(void)
       waiting_readers = 0;
       waiting_writer  = 0;
 
-      boost::interprocess::ipcdetail::OS_thread_t thgroup[std::size_t(NumThreads)];
+      boost::interprocess::dtl::OS_thread_t thgroup[std::size_t(NumThreads)];
       for(int i = 0; i< NumThreads; ++i){
          condition_func<Condition, Mutex> func(cond_full, cond_empty, mutex);
-         boost::interprocess::ipcdetail::thread_launch(thgroup[i], func);
+         boost::interprocess::dtl::thread_launch(thgroup[i], func);
       }
 
       //Fill queue to the max size and notify all several times
@@ -463,7 +463,7 @@ void do_test_condition_queue_notify_all(void)
             cond_empty.notify_all();
       }
       for(int i = 0; i< NumThreads; ++i){
-         boost::interprocess::ipcdetail::thread_join(thgroup[i]);
+         boost::interprocess::dtl::thread_join(thgroup[i]);
       }
       BOOST_INTERPROCESS_CHECK(count == 0);
       BOOST_INTERPROCESS_CHECK(waiting_readers == 0);

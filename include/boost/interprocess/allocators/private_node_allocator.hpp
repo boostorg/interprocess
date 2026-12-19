@@ -48,7 +48,7 @@ namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
-namespace ipcdetail {
+namespace dtl {
 
 template < unsigned int Version
          , class T
@@ -74,7 +74,7 @@ class private_node_allocator_base
    private:
    typedef private_node_allocator_base
       < Version, T, SegmentManager, NodesPerBlock>       self_t;
-   typedef ipcdetail::private_node_pool
+   typedef dtl::private_node_pool
          < SegmentManager
          , sizeof_value<T>::value
          , NodesPerBlock
@@ -94,9 +94,9 @@ class private_node_allocator_base
       pointer_traits<void_pointer>::template
          rebind_pointer<const T>::type                   const_pointer;
    typedef T                                             value_type;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                  reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type            const_reference;
    typedef typename segment_manager::size_type           size_type;
    typedef typename segment_manager::difference_type     difference_type;
@@ -107,10 +107,10 @@ class private_node_allocator_base
    //!Each copy of the allocator has its own pool, and the nodes must be deallocated
    //!with the pool that allocated them. So the allocator moves with the nodes
    //!when containers are move assigned or swapped.
-   typedef ipcdetail::false_type                         propagate_on_container_copy_assignment;
-   typedef ipcdetail::true_type                          propagate_on_container_move_assignment;
-   typedef ipcdetail::true_type                          propagate_on_container_swap;
-   typedef ipcdetail::false_type                         is_always_equal;
+   typedef dtl::false_type                         propagate_on_container_copy_assignment;
+   typedef dtl::true_type                          propagate_on_container_move_assignment;
+   typedef dtl::true_type                          propagate_on_container_swap;
+   typedef dtl::false_type                         is_always_equal;
 
    //!Obtains node_allocator from other node_allocator
    template<class T2>
@@ -124,7 +124,7 @@ class private_node_allocator_base
    template <int dummy>
    struct node_pool
    {
-      typedef ipcdetail::private_node_pool
+      typedef dtl::private_node_pool
          < SegmentManager
          , sizeof_value<T>::value
          , NodesPerBlock
@@ -275,7 +275,7 @@ class private_node_allocator_v1
 {
    BOOST_COPYABLE_AND_MOVABLE_ALT(private_node_allocator_v1)
    public:
-   typedef ipcdetail::private_node_allocator_base
+   typedef dtl::private_node_allocator_base
          < 1, T, SegmentManager, NodesPerBlock> base_t;
    typedef uses_segment_manager<SegmentManager> uses_segment_manager_t;
 
@@ -321,7 +321,7 @@ class private_node_allocator_v1
    {  swap(static_cast<base_t&>(alloc1), static_cast<base_t&>(alloc2));  }
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
@@ -337,7 +337,7 @@ template < class T
          >
 class private_node_allocator
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   :  public ipcdetail::private_node_allocator_base
+   :  public dtl::private_node_allocator_base
          < 2
          , T
          , SegmentManager
@@ -347,7 +347,7 @@ class private_node_allocator
 {
 
    #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
-   typedef ipcdetail::private_node_allocator_base
+   typedef dtl::private_node_allocator_base
          < 2, T, SegmentManager, NodesPerBlock> base_t;
 
    BOOST_COPYABLE_AND_MOVABLE_ALT(private_node_allocator)
@@ -405,9 +405,9 @@ class private_node_allocator
    typedef implementation_defined::pointer               pointer;
    typedef implementation_defined::const_pointer         const_pointer;
    typedef T                                             value_type;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                  reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type            const_reference;
    typedef typename segment_manager::size_type           size_type;
    typedef typename segment_manage::difference_type      difference_type;

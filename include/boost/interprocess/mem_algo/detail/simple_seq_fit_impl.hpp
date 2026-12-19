@@ -49,7 +49,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 //!This class implements the simple sequential fit algorithm with a simply
 //!linked list of free buffers.
@@ -123,9 +123,9 @@ class simple_seq_fit_impl
       size_type         m_extra_hdr_bytes;
    }  m_header;
 
-   friend class ipcdetail::memory_algorithm_common<simple_seq_fit_impl>;
+   friend class dtl::memory_algorithm_common<simple_seq_fit_impl>;
 
-   typedef ipcdetail::memory_algorithm_common<simple_seq_fit_impl> algo_impl_t;
+   typedef dtl::memory_algorithm_common<simple_seq_fit_impl> algo_impl_t;
 
    public:
    //!Constructor. "size" is the total size of the managed memory segment,
@@ -270,7 +270,7 @@ class simple_seq_fit_impl
    static const size_type Alignment      = ::boost::container::dtl::alignment_of
       < ::boost::container::dtl::max_align_t>::value;
    private:
-   static const size_type BlockCtrlBytes = ipcdetail::ct_rounded_size<sizeof(block_ctrl), Alignment>::value;
+   static const size_type BlockCtrlBytes = dtl::ct_rounded_size<sizeof(block_ctrl), Alignment>::value;
    static const size_type BlockCtrlUnits = BlockCtrlBytes/Alignment;
    static const size_type AllocatedCtrlBytes = BlockCtrlBytes;
    static const size_type AllocatedCtrlUnits = BlockCtrlUnits;
@@ -290,7 +290,7 @@ simple_seq_fit_impl<MutexFamily, VoidPointer>
    const size_type uint_aligned_this = uint_this/Alignment*Alignment;
    const size_type this_disalignment = (uint_this - uint_aligned_this);
    const size_type block1_off =
-      ipcdetail::get_rounded_size(sizeof(simple_seq_fit_impl) + extra_hdr_bytes + this_disalignment, Alignment)
+      dtl::get_rounded_size(sizeof(simple_seq_fit_impl) + extra_hdr_bytes + this_disalignment, Alignment)
       - this_disalignment;
    algo_impl_t::assert_alignment(this_disalignment + block1_off);
    return block1_off;
@@ -306,7 +306,7 @@ simple_seq_fit_impl<MutexFamily, VoidPointer>
    const size_type uint_aligned_this = uint_this/Alignment*Alignment;
    const size_type this_disalignment = (uint_this - uint_aligned_this);
    const size_type old_end =
-      ipcdetail::get_truncated_size(m_header.m_size + this_disalignment, Alignment)
+      dtl::get_truncated_size(m_header.m_size + this_disalignment, Alignment)
       - this_disalignment;
    algo_impl_t::assert_alignment(old_end + this_disalignment);
    return old_end;
@@ -326,7 +326,7 @@ inline simple_seq_fit_impl<MutexFamily, VoidPointer>::
 
    m_header.m_root.m_next  = move_detail::force_ptr<block_ctrl*>
       ((reinterpret_cast<char*>(this) + block1_off));
-   algo_impl_t::assert_alignment(ipcdetail::to_raw_pointer(m_header.m_root.m_next));
+   algo_impl_t::assert_alignment(dtl::to_raw_pointer(m_header.m_root.m_next));
    m_header.m_root.m_next->m_size  = (segment_size - block1_off)/Alignment;
    m_header.m_root.m_next->m_next  = &m_header.m_root;
 }
@@ -371,7 +371,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::shrink_to_fit()
    //Get the root and the first memory block
    block_ctrl *prev                 = &m_header.m_root;
    block_ctrl *last                 = &m_header.m_root;
-   block_ctrl *block                = ipcdetail::to_raw_pointer(last->m_next);
+   block_ctrl *block                = dtl::to_raw_pointer(last->m_next);
    block_ctrl * const root          = &m_header.m_root;
 
    //No free block?
@@ -381,7 +381,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::shrink_to_fit()
    while(block != root){
       prev  = last;
       last  = block;
-      block = ipcdetail::to_raw_pointer(block->m_next);
+      block = dtl::to_raw_pointer(block->m_next);
    }
 
    const char * const last_free_end_address   = reinterpret_cast<char*>(last) + last->m_size*Alignment;
@@ -400,7 +400,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::shrink_to_fit()
       unique_block = priv_allocate(boost::interprocess::allocate_new, 0, ignore_recvd, ignore_reuse);
       if(!unique_block)
          return;
-      last = ipcdetail::to_raw_pointer(m_header.m_root.m_next);
+      last = dtl::to_raw_pointer(m_header.m_root.m_next);
       BOOST_ASSERT(last_free_end_address == (reinterpret_cast<char*>(last) + last->m_size*Alignment));
    }
    const size_type last_units = last->m_size;
@@ -481,8 +481,8 @@ inline typename simple_seq_fit_impl<MutexFamily, VoidPointer>::size_type
 simple_seq_fit_impl<MutexFamily, VoidPointer>::
    get_min_size (size_type extra_hdr_bytes)
 {
-   return ipcdetail::get_rounded_size((size_type)sizeof(simple_seq_fit_impl),Alignment) +
-          ipcdetail::get_rounded_size(extra_hdr_bytes,Alignment)
+   return dtl::get_rounded_size((size_type)sizeof(simple_seq_fit_impl),Alignment) +
+          dtl::get_rounded_size(extra_hdr_bytes,Alignment)
           + BlockCtrlBytes;
 }
 
@@ -494,7 +494,7 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
    boost::interprocess::scoped_lock<interprocess_mutex> guard(m_header);
    //-----------------------
    return m_header.m_allocated == 0 &&
-          ipcdetail::to_raw_pointer(m_header.m_root.m_next->m_next) == &m_header.m_root;
+          dtl::to_raw_pointer(m_header.m_root.m_next->m_next) == &m_header.m_root;
 }
 
 template<class MutexFamily, class VoidPointer>
@@ -503,7 +503,7 @@ inline void simple_seq_fit_impl<MutexFamily, VoidPointer>::zero_free_memory()
    //-----------------------
    boost::interprocess::scoped_lock<interprocess_mutex> guard(m_header);
    //-----------------------
-   block_ctrl *block = ipcdetail::to_raw_pointer(m_header.m_root.m_next);
+   block_ctrl *block = dtl::to_raw_pointer(m_header.m_root.m_next);
 
    //Iterate through all free portions
    do{
@@ -511,7 +511,7 @@ inline void simple_seq_fit_impl<MutexFamily, VoidPointer>::zero_free_memory()
       std::memset( priv_get_user_buffer(block)
                  , 0
              , block->get_user_bytes());
-      block = ipcdetail::to_raw_pointer(block->m_next);
+      block = dtl::to_raw_pointer(block->m_next);
    }
    while(block != &m_header.m_root);
 }
@@ -523,7 +523,7 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
    //-----------------------
    boost::interprocess::scoped_lock<interprocess_mutex> guard(m_header);
    //-----------------------
-   block_ctrl *block = ipcdetail::to_raw_pointer(m_header.m_root.m_next);
+   block_ctrl *block = dtl::to_raw_pointer(m_header.m_root.m_next);
 
    size_type free_memory = 0;
 
@@ -533,7 +533,7 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
       if(!algo_impl_t::check_alignment(block))
          return false;
       //Free blocks's next must be always valid
-      block_ctrl * const next = ipcdetail::to_raw_pointer(block->m_next);
+      block_ctrl * const next = dtl::to_raw_pointer(block->m_next);
       if(!next){
          return false;
       }
@@ -627,7 +627,7 @@ inline typename simple_seq_fit_impl<MutexFamily, VoidPointer>::size_type
 simple_seq_fit_impl<MutexFamily, VoidPointer>::
    priv_get_total_units(size_type userbytes)
 {
-   size_type s = ipcdetail::get_rounded_size(userbytes, Alignment)/Alignment;
+   size_type s = dtl::get_rounded_size(userbytes, Alignment)/Alignment;
    if(!s)   ++s;
    return BlockCtrlUnits + s;
 }
@@ -659,11 +659,11 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
    }
 
    //Number of units to request (including block_ctrl header)
-   const size_type nunits = ipcdetail::get_rounded_size(preferred_size, Alignment)/Alignment + BlockCtrlUnits;
+   const size_type nunits = dtl::get_rounded_size(preferred_size, Alignment)/Alignment + BlockCtrlUnits;
 
    //Get the root and the first memory block
    block_ctrl *prev                 = &m_header.m_root;
-   block_ctrl *block                = ipcdetail::to_raw_pointer(prev->m_next);
+   block_ctrl *block                = dtl::to_raw_pointer(prev->m_next);
    block_ctrl * const root          = &m_header.m_root;
    block_ctrl *biggest_block        = 0;
    block_ctrl *prev_biggest_block   = 0;
@@ -697,14 +697,14 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
             }
             //Bad luck, let's check next block
             prev  = block;
-            block = ipcdetail::to_raw_pointer(block->m_next);
+            block = dtl::to_raw_pointer(block->m_next);
          }
       }
 
       //Bad luck finding preferred_size, now if we have any biggest_block
       //try with this block
       if(biggest_block){
-         const size_type limit_units = ipcdetail::get_rounded_size(limit_size, Alignment)/Alignment + BlockCtrlUnits;
+         const size_type limit_units = dtl::get_rounded_size(limit_size, Alignment)/Alignment + BlockCtrlUnits;
          if(biggest_block->m_size < limit_units){
             return reuse_ptr = 0, static_cast<void*>(0);
          }
@@ -761,13 +761,13 @@ inline
    //Take the address where the previous block should go
    block_ctrl * const root    = &m_header.m_root;
    block_ctrl *prev_2_block   = root;
-   block_ctrl *prev_block = ipcdetail::to_raw_pointer(root->m_next);
+   block_ctrl *prev_block = dtl::to_raw_pointer(root->m_next);
 
    while((reinterpret_cast<char*>(prev_block) + prev_block->m_size*Alignment)
             != reinterpret_cast<const char*>(ptr)
          && prev_block != root){
       prev_2_block = prev_block;
-      prev_block = ipcdetail::to_raw_pointer(prev_block->m_next);
+      prev_block = dtl::to_raw_pointer(prev_block->m_next);
    }
 
    if(prev_block == root || !prev_block->m_next)
@@ -807,8 +807,8 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
    received_size = old_block_size*Alignment - BlockCtrlBytes;
 
    //Now translate it to Alignment units
-   min_size       = ipcdetail::get_rounded_size(min_size, Alignment)/Alignment;
-   preferred_size = ipcdetail::get_rounded_size(preferred_size, Alignment)/Alignment;
+   min_size       = dtl::get_rounded_size(min_size, Alignment)/Alignment;
+   preferred_size = dtl::get_rounded_size(preferred_size, Alignment)/Alignment;
 
    //Some parameter checks
    if(min_size > preferred_size)
@@ -840,8 +840,8 @@ inline bool simple_seq_fit_impl<MutexFamily, VoidPointer>::
 
    //Find the previous free block of next_block
    block_ctrl *prev = &m_header.m_root;
-   while(ipcdetail::to_raw_pointer(prev->m_next) != next_block){
-      prev = ipcdetail::to_raw_pointer(prev->m_next);
+   while(dtl::to_raw_pointer(prev->m_next) != next_block){
+      prev = dtl::to_raw_pointer(prev->m_next);
    }
 
    //Now insert merged block in the free list
@@ -928,7 +928,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_deallocate(void* addr)
    //Pointer next always points to the first
    //(lower address) block
    block_ctrl * prev  = &m_header.m_root;
-   block_ctrl * pos   = ipcdetail::to_raw_pointer(m_header.m_root.m_next);
+   block_ctrl * pos   = dtl::to_raw_pointer(m_header.m_root.m_next);
    block_ctrl * const block = move_detail::force_ptr<block_ctrl*>(priv_get_block(addr));
 
    //All used blocks' next is marked with 0 so check it
@@ -947,16 +947,16 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_deallocate(void* addr)
    //This ordering comparison must be done with original pointers
    //types since their mapping to raw pointers can be different
    //in each process
-   while((ipcdetail::to_raw_pointer(pos) != &m_header.m_root) && (block > pos)){
+   while((dtl::to_raw_pointer(pos) != &m_header.m_root) && (block > pos)){
       prev = pos;
-      pos = ipcdetail::to_raw_pointer(pos->m_next);
+      pos = dtl::to_raw_pointer(pos->m_next);
    }
 
    //Try to combine with upper block
-   const char * const block_char_ptr = reinterpret_cast<char*>(ipcdetail::to_raw_pointer(block));
+   const char * const block_char_ptr = reinterpret_cast<char*>(dtl::to_raw_pointer(block));
 
    if ((block_char_ptr + Alignment*block->m_size) ==
-         reinterpret_cast<char*>(ipcdetail::to_raw_pointer(pos))){
+         reinterpret_cast<char*>(dtl::to_raw_pointer(pos))){
       block->m_size += pos->m_size;
       block->m_next  = pos->m_next;
    }
@@ -965,7 +965,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_deallocate(void* addr)
    }
 
    //Try to combine with lower block
-   if ((reinterpret_cast<char*>(ipcdetail::to_raw_pointer(prev))
+   if ((reinterpret_cast<char*>(dtl::to_raw_pointer(prev))
             + Alignment*prev->m_size) ==
         block_char_ptr){
 
@@ -978,7 +978,7 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::priv_deallocate(void* addr)
    }
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 }  //namespace interprocess {
 

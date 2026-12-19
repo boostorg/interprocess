@@ -132,7 +132,7 @@ extern "C" void _mm_pause(void);
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail {
+namespace dtl {
 
 template<int Dummy = 0>
 class num_core_holder
@@ -141,7 +141,7 @@ class num_core_holder
    static unsigned int get()
    {
       if(!num_cores){
-         return ipcdetail::get_num_cores();
+         return dtl::get_num_cores();
       }
       else{
          return num_cores;
@@ -153,9 +153,9 @@ class num_core_holder
 };
 
 template<int Dummy>
-unsigned int num_core_holder<Dummy>::num_cores = ipcdetail::get_num_cores();
+unsigned int num_core_holder<Dummy>::num_cores = dtl::get_num_cores();
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //! Waits in steps: each call to yield() is one step. The first steps (the busy
 //! steps) only spin on the CPU: no operation first, then a CPU pause. After the
@@ -187,7 +187,7 @@ class spin_wait
    {
       if(m_k){
          std::cout << "final m_k: " << m_k
-                   << " system tick(us): " << ipcdetail::get_system_tick_us() << std::endl;
+                   << " system tick(us): " << dtl::get_system_tick_us() << std::endl;
       }
    }
    #endif
@@ -241,10 +241,10 @@ class spin_wait
             this->init_tick_info();
          }
          else if( this->yield_or_sleep() ){
-            ipcdetail::thread_yield();
+            dtl::thread_yield();
          }
          else{
-            ipcdetail::thread_sleep_tick();
+            dtl::thread_sleep_tick();
          }
       }
       ++m_k;
@@ -259,14 +259,14 @@ class spin_wait
 
    void init_limits()
    {
-      const unsigned int num_cores = ipcdetail::num_core_holder<0>::get();
+      const unsigned int num_cores = dtl::num_core_holder<0>::get();
       m_k = num_cores > 1u ? 0u : m_busy_limit;
    }
 
    void init_tick_info()
    {
-      m_ul_yield_only_counts = ipcdetail::get_system_tick_in_highres_counts();
-      m_count_start = ipcdetail::get_current_system_highres_count();
+      m_ul_yield_only_counts = dtl::get_system_tick_in_highres_counts();
+      m_count_start = dtl::get_current_system_highres_count();
    }
 
    //Returns true if yield must be called, false is sleep must be called
@@ -276,15 +276,15 @@ class spin_wait
          return (m_k & 1u) != 0;
       }
       else{ //Try to see if we've reached yield-only time limit
-         const ipcdetail::OS_highres_count_t now = ipcdetail::get_current_system_highres_count();
-         const ipcdetail::OS_highres_count_t elapsed = ipcdetail::system_highres_count_subtract(now, m_count_start);
-         if(!ipcdetail::system_highres_count_less_ul(elapsed, m_ul_yield_only_counts)){
+         const dtl::OS_highres_count_t now = dtl::get_current_system_highres_count();
+         const dtl::OS_highres_count_t elapsed = dtl::system_highres_count_subtract(now, m_count_start);
+         if(!dtl::system_highres_count_less_ul(elapsed, m_ul_yield_only_counts)){
             #ifdef BOOST_INTERPROCESS_SPIN_WAIT_DEBUG
             std::cout << "elapsed!\n"
                       << "  m_ul_yield_only_counts: " << m_ul_yield_only_counts
-                     << " system tick(us): " << ipcdetail::get_system_tick_us() << '\n'
+                     << " system tick(us): " << dtl::get_system_tick_us() << '\n'
                       << "  m_k: " << m_k << " elapsed counts: ";
-                     ipcdetail::ostream_highres_count(std::cout, elapsed) << std::endl;
+                     dtl::ostream_highres_count(std::cout, elapsed) << std::endl;
             #endif
             //Yield-only time reached, now it's time to sleep
             m_ul_yield_only_counts = 0ul;
@@ -294,7 +294,7 @@ class spin_wait
       return true;   //Otherwise yield
    }
 
-   ipcdetail::OS_highres_count_t m_count_start;
+   dtl::OS_highres_count_t m_count_start;
    unsigned long m_ul_yield_only_counts;
    unsigned int  m_k;
    unsigned int  m_busy_limit;

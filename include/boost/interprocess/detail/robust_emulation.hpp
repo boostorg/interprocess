@@ -35,7 +35,7 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 namespace robust_emulation_helpers {
 
@@ -373,12 +373,12 @@ inline bool robust_spin_mutex<Mutex>::lock_own_unique_file()
 {
    //This function forces instantiation of the singleton
    robust_emulation_helpers::robust_mutex_lock_file * const dummy =
-      &ipcdetail::intermodule_singleton
+      &dtl::intermodule_singleton
          <robust_emulation_helpers::robust_mutex_lock_file>::get();
    return dummy != 0;
 }
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

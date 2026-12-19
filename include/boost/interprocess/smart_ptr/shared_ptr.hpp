@@ -49,7 +49,7 @@ namespace interprocess{
 template<class T, class VoidAllocator, class Deleter> class weak_ptr;
 template<class T, class VoidAllocator, class Deleter> class enable_shared_from_this;
 
-namespace ipcdetail{
+namespace dtl{
 
 template<class T, class VoidAllocator, class Deleter>
 inline void sp_enable_shared_from_this
@@ -68,7 +68,7 @@ template<class T, class VoidAllocator, class Deleter>
 inline void sp_enable_shared_from_this(shared_count<T, VoidAllocator, Deleter> const &, ...)
 {}
 
-} // namespace ipcdetail
+} // namespace dtl
 
 //!shared_ptr stores a pointer to a dynamically allocated object.
 //!The object pointed to is guaranteed to be deleted when the last shared_ptr pointing to
@@ -106,9 +106,9 @@ class shared_ptr
    typedef typename boost::intrusive::
       pointer_traits<void_ptr>::template
          rebind_pointer<T>::type                               pointer;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                        reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type                  const_reference;
    typedef typename boost::intrusive::
       pointer_traits<void_ptr>::template
@@ -138,9 +138,9 @@ class shared_ptr
          pointer_traits<pointer>::template
             rebind_pointer<T>::type                         ParameterPointer;
 
-      BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pointer, ParameterPointer>::value) ||
-                          (ipcdetail::is_pointer<pointer>::value));
-      ipcdetail::sp_enable_shared_from_this<T, VoidAllocator, Deleter>( m_pn, ipcdetail::to_raw_pointer(p), ipcdetail::to_raw_pointer(p) );
+      BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pointer, ParameterPointer>::value) ||
+                          (dtl::is_pointer<pointer>::value));
+      dtl::sp_enable_shared_from_this<T, VoidAllocator, Deleter>( m_pn, dtl::to_raw_pointer(p), dtl::to_raw_pointer(p) );
    }
 
    //!Copy constructs a shared_ptr. If r is empty, constructs an empty shared_ptr. Otherwise, constructs
@@ -180,24 +180,24 @@ class shared_ptr
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    template<class Y>
-   shared_ptr(shared_ptr<Y, VoidAllocator, Deleter> const & r, ipcdetail::static_cast_tag)
-      :  m_pn( pointer(static_cast<T*>(ipcdetail::to_raw_pointer(r.m_pn.to_raw_pointer())))
+   shared_ptr(shared_ptr<Y, VoidAllocator, Deleter> const & r, dtl::static_cast_tag)
+      :  m_pn( pointer(static_cast<T*>(dtl::to_raw_pointer(r.m_pn.to_raw_pointer())))
              , r.m_pn)
    {}
 
    template<class Y>
-   shared_ptr(shared_ptr<Y, VoidAllocator, Deleter> const & r, ipcdetail::const_cast_tag)
-      :  m_pn( pointer(const_cast<T*>(ipcdetail::to_raw_pointer(r.m_pn.to_raw_pointer())))
+   shared_ptr(shared_ptr<Y, VoidAllocator, Deleter> const & r, dtl::const_cast_tag)
+      :  m_pn( pointer(const_cast<T*>(dtl::to_raw_pointer(r.m_pn.to_raw_pointer())))
              , r.m_pn)
    {}
 
    template<class Y>
-   shared_ptr(shared_ptr<Y, VoidAllocator, Deleter> const & r, ipcdetail::dynamic_cast_tag)
-      :  m_pn( pointer(dynamic_cast<T*>(ipcdetail::to_raw_pointer(r.m_pn.to_raw_pointer())))
+   shared_ptr(shared_ptr<Y, VoidAllocator, Deleter> const & r, dtl::dynamic_cast_tag)
+      :  m_pn( pointer(dynamic_cast<T*>(dtl::to_raw_pointer(r.m_pn.to_raw_pointer())))
              , r.m_pn)
    {
       if(!m_pn.to_raw_pointer()){ // need to allocate new counter -- the cast failed
-         m_pn = ipcdetail::shared_count<T, VoidAllocator, Deleter>();
+         m_pn = dtl::shared_count<T, VoidAllocator, Deleter>();
       }
    }
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -244,8 +244,8 @@ class shared_ptr
       typedef typename boost::intrusive::
          pointer_traits<Pointer>::template
             rebind_pointer<T>::type                         ParameterPointer;
-      BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pointer, ParameterPointer>::value) ||
-                          (ipcdetail::is_pointer<Pointer>::value));
+      BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pointer, ParameterPointer>::value) ||
+                          (dtl::is_pointer<Pointer>::value));
       this_type(p, a, d).swap(*this);
    }
 
@@ -319,7 +319,7 @@ class shared_ptr
    template<class T2, class A2, class Deleter2> friend class shared_ptr;
    template<class T2, class A2, class Deleter2> friend class weak_ptr;
 
-   ipcdetail::shared_count<T, VoidAllocator, Deleter>   m_pn;    // reference counter
+   dtl::shared_count<T, VoidAllocator, Deleter>   m_pn;    // reference counter
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };  // shared_ptr
 
@@ -341,15 +341,15 @@ void swap(shared_ptr<T, VoidAllocator, Deleter> & a, shared_ptr<T, VoidAllocator
 
 template<class T, class VoidAllocator, class Deleter, class U> inline
 shared_ptr<T, VoidAllocator, Deleter> static_pointer_cast(shared_ptr<U, VoidAllocator, Deleter> const & r)
-{  return shared_ptr<T, VoidAllocator, Deleter>(r, ipcdetail::static_cast_tag());   }
+{  return shared_ptr<T, VoidAllocator, Deleter>(r, dtl::static_cast_tag());   }
 
 template<class T, class VoidAllocator, class Deleter, class U> inline
 shared_ptr<T, VoidAllocator, Deleter> const_pointer_cast(shared_ptr<U, VoidAllocator, Deleter> const & r)
-{  return shared_ptr<T, VoidAllocator, Deleter>(r, ipcdetail::const_cast_tag()); }
+{  return shared_ptr<T, VoidAllocator, Deleter>(r, dtl::const_cast_tag()); }
 
 template<class T, class VoidAllocator, class Deleter, class U> inline
 shared_ptr<T, VoidAllocator, Deleter> dynamic_pointer_cast(shared_ptr<U, VoidAllocator, Deleter> const & r)
-{  return shared_ptr<T, VoidAllocator, Deleter>(r, ipcdetail::dynamic_cast_tag());  }
+{  return shared_ptr<T, VoidAllocator, Deleter>(r, dtl::dynamic_cast_tag());  }
 
 // to_raw_pointer() enables boost::mem_fn to recognize shared_ptr
 template<class T, class VoidAllocator, class Deleter> inline
@@ -359,7 +359,7 @@ T * to_raw_pointer(shared_ptr<T, VoidAllocator, Deleter> const & p)
 //!operator<< for shared_ptr: writes p.get().
 //!
 template<class Ostream, class Y, class VoidAllocator, class Deleter>
-inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename ipcdetail::enable_if_c
+inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename dtl::enable_if_c
    < ::boost::move_detail::is_basic_ostream<Ostream>::value BOOST_INTERPROCESS_I Ostream&>::type)
    operator<< (Ostream & os, shared_ptr<Y, VoidAllocator, Deleter> const & p)
 {  os << p.get();   return os;   }

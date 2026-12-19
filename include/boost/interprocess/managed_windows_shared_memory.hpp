@@ -36,7 +36,7 @@
 namespace boost {
 namespace interprocess {
 
-namespace ipcdetail {
+namespace dtl {
 
 template
       <
@@ -56,7 +56,7 @@ struct wshmem_open_or_create
       = segment_manager_alignment > AllocationAlgorithm::Alignment
       ? segment_manager_alignment : AllocationAlgorithm::Alignment;
 
-   typedef  ipcdetail::managed_open_or_create_impl
+   typedef  dtl::managed_open_or_create_impl
       < windows_shared_memory
       , final_segment_manager_alignment
       , false
@@ -64,7 +64,7 @@ struct wshmem_open_or_create
 };
 
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //!A basic managed windows shared memory creation class. Initializes the
 //!shared memory segment. Inherits all basic functionality from
@@ -84,18 +84,18 @@ template
          template<class IndexConfig> class IndexType
       >
 class basic_managed_windows_shared_memory
-   : public ipcdetail::basic_managed_memory_impl
+   : public dtl::basic_managed_memory_impl
       < CharType, AllocationAlgorithm, IndexType
-      , ipcdetail::wshmem_open_or_create
+      , dtl::wshmem_open_or_create
          <CharType, AllocationAlgorithm, IndexType>::type::ManagedOpenOrCreateUserOffset>
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
-   typedef ipcdetail::basic_managed_memory_impl
+   typedef dtl::basic_managed_memory_impl
       < CharType, AllocationAlgorithm, IndexType
-      , ipcdetail::wshmem_open_or_create
+      , dtl::wshmem_open_or_create
          <CharType, AllocationAlgorithm, IndexType>::type::ManagedOpenOrCreateUserOffset>   base_t;
-   typedef ipcdetail::create_open_func<base_t>        create_open_func_t;
+   typedef dtl::create_open_func<base_t>        create_open_func_t;
 
    basic_managed_windows_shared_memory *get_this_pointer()
    {  return this;   }
@@ -119,7 +119,7 @@ class basic_managed_windows_shared_memory
       (create_only_t, const char *name,
      size_type size, const void *addr = 0, const permissions &perm = permissions())
       : m_wshm(create_only, name, size, read_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoCreate), perm)
+                create_open_func_t(get_this_pointer(), dtl::DoCreate), perm)
    {}
 
    //!Creates shared memory and creates and places the segment manager if
@@ -133,7 +133,7 @@ class basic_managed_windows_shared_memory
       const permissions &perm = permissions())
       : m_wshm(open_or_create, name, size, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpenOrCreate), perm)
+                dtl::DoOpenOrCreate), perm)
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -142,7 +142,7 @@ class basic_managed_windows_shared_memory
       (open_only_t, const char* name, const void *addr = 0)
       : m_wshm(open_only, name, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager
@@ -151,7 +151,7 @@ class basic_managed_windows_shared_memory
    basic_managed_windows_shared_memory
       (open_copy_on_write_t, const char* name, const void *addr = 0)
       : m_wshm(open_only, name, copy_on_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoOpen))
+                create_open_func_t(get_this_pointer(), dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager
@@ -161,7 +161,7 @@ class basic_managed_windows_shared_memory
       (open_read_only_t, const char* name, const void *addr = 0)
       : base_t()
       , m_wshm(open_only, name, read_only, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoOpen))
+                create_open_func_t(get_this_pointer(), dtl::DoOpen))
    {}
 
    //!Creates shared memory and creates and places the segment manager if
@@ -175,7 +175,7 @@ class basic_managed_windows_shared_memory
       const permissions &perm = permissions())
       : m_wshm(open_or_create, name, size, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpenOrCreate), perm)
+                dtl::DoOpenOrCreate), perm)
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -184,7 +184,7 @@ class basic_managed_windows_shared_memory
       (open_only_t, const wchar_t* name, const void *addr = 0)
       : m_wshm(open_only, name, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager
@@ -193,7 +193,7 @@ class basic_managed_windows_shared_memory
    basic_managed_windows_shared_memory
       (open_copy_on_write_t, const wchar_t* name, const void *addr = 0)
       : m_wshm(open_only, name, copy_on_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoOpen))
+                create_open_func_t(get_this_pointer(), dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager
@@ -203,7 +203,7 @@ class basic_managed_windows_shared_memory
       (open_read_only_t, const wchar_t* name, const void *addr = 0)
       : base_t()
       , m_wshm(open_only, name, read_only, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoOpen))
+                create_open_func_t(get_this_pointer(), dtl::DoOpen))
    {}
 
    //!Moves the ownership of "moved"'s managed memory to *this.
@@ -254,7 +254,7 @@ class basic_managed_windows_shared_memory
    }
 
    private:
-   typename ipcdetail::wshmem_open_or_create
+   typename dtl::wshmem_open_or_create
       <CharType, AllocationAlgorithm, IndexType>::type m_wshm;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };

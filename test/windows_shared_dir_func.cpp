@@ -21,31 +21,31 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 static bool dir_created = false;
 
 inline void get_shared_dir(std::string &shared_dir)
 {
-   shared_dir = boost::interprocess::ipcdetail::get_temporary_path();
+   shared_dir = boost::interprocess::dtl::get_temporary_path();
    shared_dir += "/boostipctest_";
    shared_dir += boost::interprocess::test::get_process_id_name();
    if(!dir_created)
-      ipcdetail::open_or_create_shared_directory(shared_dir.c_str());
+      dtl::open_or_create_shared_directory(shared_dir.c_str());
    dir_created = true;
 }
 
 inline void get_shared_dir(std::wstring &shared_dir)
 {
-   shared_dir = boost::interprocess::ipcdetail::get_temporary_wpath();
+   shared_dir = boost::interprocess::dtl::get_temporary_wpath();
    shared_dir += L"/boostipctest_";
    shared_dir += boost::interprocess::test::get_process_id_wname();
    if(!dir_created)
-      ipcdetail::open_or_create_shared_directory(shared_dir.c_str());
+      dtl::open_or_create_shared_directory(shared_dir.c_str());
    dir_created = true;
 }
 
-}}}   //namespace boost::interprocess::ipcdetail
+}}}   //namespace boost::interprocess::dtl
 
 #include <boost/interprocess/shared_memory_object.hpp>
 #include <iostream>
@@ -55,7 +55,7 @@ int main ()
    using namespace boost::interprocess;
    const char *const shm_name = "test_shm";
    std::string shared_dir;
-   ipcdetail::get_shared_dir(shared_dir);
+   dtl::get_shared_dir(shared_dir);
 
    std::string shm_path(shared_dir);
    shm_path += "/";
@@ -68,7 +68,7 @@ int main ()
          shared_memory_object shm(create_only, shm_name, read_write);
       }
 
-      ret = ipcdetail::invalid_file() == ipcdetail::open_existing_file(shm_path.c_str(), read_only) ?
+      ret = dtl::invalid_file() == dtl::open_existing_file(shm_path.c_str(), read_only) ?
                1 : 0;
       if(ret)
       {
@@ -76,7 +76,7 @@ int main ()
       }
    }
    shared_memory_object::remove(shm_name);
-   ipcdetail::remove_directory(shared_dir.c_str());
+   dtl::remove_directory(shared_dir.c_str());
 
    return ret;
 }

@@ -15,5 +15,5 @@ using namespace boost::interprocess;
 
 int main()
 {
-   return test::test_named_semaphore<ipcdetail::shm_named_semaphore>();
+   return test::test_named_semaphore<dtl::shm_named_semaphore>();
 }

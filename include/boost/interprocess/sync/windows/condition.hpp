@@ -34,7 +34,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class winapi_condition
 {
@@ -135,10 +135,10 @@ class winapi_condition
       mutex_type              m_mtx_unblock_lock;
    };
 
-   ipcdetail::condition_8a_wrapper<condition_data> m_condition_data;
+   dtl::condition_8a_wrapper<condition_data> m_condition_data;
 };
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

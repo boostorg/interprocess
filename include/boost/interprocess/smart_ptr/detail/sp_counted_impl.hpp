@@ -36,7 +36,7 @@ namespace boost {
 
 namespace interprocess {
 
-namespace ipcdetail {
+namespace dtl {
 
 //!A deleter for scoped_ptr that deallocates the memory
 //!allocated for an object using a STL allocator.
@@ -46,10 +46,10 @@ struct scoped_ptr_dealloc_functor
    typedef typename boost::container::
       allocator_traits<Allocator>::pointer pointer;
 
-   typedef ipcdetail::integral_constant<unsigned,
+   typedef dtl::integral_constant<unsigned,
       boost::interprocess::version<Allocator>::value>                   alloc_version;
-   typedef ipcdetail::integral_constant<unsigned, 1>     allocator_v1;
-   typedef ipcdetail::integral_constant<unsigned, 2>     allocator_v2;
+   typedef dtl::integral_constant<unsigned, 1>     allocator_v1;
+   typedef dtl::integral_constant<unsigned, 2>     allocator_v2;
 
    private:
    void priv_deallocate(const pointer &p, allocator_v1)
@@ -133,7 +133,7 @@ class sp_counted_impl_pd
       //Do it now!
       scoped_ptr< this_type, scoped_ptr_dealloc_functor<this_allocator> >
          deleter_ptr(this_ptr, a_copy);
-      ipcdetail::to_raw_pointer(this_ptr)->~this_type();
+      dtl::to_raw_pointer(this_ptr)->~this_type();
    }
 
    void release() // nothrow
@@ -153,7 +153,7 @@ class sp_counted_impl_pd
 };
 
 
-} // namespace ipcdetail
+} // namespace dtl
 
 } // namespace interprocess
 

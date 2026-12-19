@@ -54,7 +54,7 @@ class file_lock
    //!Constructs an empty file lock that is not associated with a file.
    //!Does not throw
    file_lock() BOOST_NOEXCEPT
-      :  m_file_hnd(file_handle_t(ipcdetail::invalid_file()))
+      :  m_file_hnd(file_handle_t(dtl::invalid_file()))
    {}
 
    //!Opens a file lock. Throws interprocess_exception if the file does not
@@ -95,7 +95,7 @@ class file_lock
    //!After the call, "moved" does not represent any file lock.
    //!Does not throw
    file_lock(BOOST_RV_REF(file_lock) moved) BOOST_NOEXCEPT
-      :  m_file_hnd(file_handle_t(ipcdetail::invalid_file()))
+      :  m_file_hnd(file_handle_t(dtl::invalid_file()))
    {  this->swap(moved);   }
 
    //!Moves the ownership of "moved"'s file lock to *this.
@@ -170,7 +170,7 @@ class file_lock
    //!Same as `timed_lock`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock(dtl::duration_to_ustime(dur)); }
 
    //!Precondition: The thread must have exclusive ownership of the mutex.
    //!Effects: The calling thread releases the exclusive ownership of the mutex.
@@ -225,7 +225,7 @@ class file_lock
    //!Same as `timed_lock_sharable`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_shared_for(const Duration &dur)
-   {  return this->timed_lock_sharable(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock_sharable(dtl::duration_to_ustime(dur)); }
 
    //!Precondition: The thread must have sharable ownership of the mutex.
    //!Effects: The calling thread releases the sharable ownership of the mutex.
@@ -246,9 +246,9 @@ class file_lock
 
 inline file_lock::file_lock(const char *name)
 {
-   m_file_hnd = ipcdetail::open_existing_file(name, read_write);
+   m_file_hnd = dtl::open_existing_file(name, read_write);
 
-   if(m_file_hnd == ipcdetail::invalid_file()){
+   if(m_file_hnd == dtl::invalid_file()){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -256,9 +256,9 @@ inline file_lock::file_lock(const char *name)
 
 inline file_lock::file_lock(open_or_create_t, const char *name, const permissions &perm)
 {
-   m_file_hnd = ipcdetail::create_or_open_file(name, read_write, perm);
+   m_file_hnd = dtl::create_or_open_file(name, read_write, perm);
 
-   if(m_file_hnd == ipcdetail::invalid_file()){
+   if(m_file_hnd == dtl::invalid_file()){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -268,9 +268,9 @@ inline file_lock::file_lock(open_or_create_t, const char *name, const permission
 
 inline file_lock::file_lock(const wchar_t *name)
 {
-   m_file_hnd = ipcdetail::open_existing_file(name, read_write);
+   m_file_hnd = dtl::open_existing_file(name, read_write);
 
-   if(m_file_hnd == ipcdetail::invalid_file()){
+   if(m_file_hnd == dtl::invalid_file()){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -278,9 +278,9 @@ inline file_lock::file_lock(const wchar_t *name)
 
 inline file_lock::file_lock(open_or_create_t, const wchar_t *name, const permissions &perm)
 {
-   m_file_hnd = ipcdetail::create_or_open_file(name, read_write, perm);
+   m_file_hnd = dtl::create_or_open_file(name, read_write, perm);
 
-   if(m_file_hnd == ipcdetail::invalid_file()){
+   if(m_file_hnd == dtl::invalid_file()){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -290,15 +290,15 @@ inline file_lock::file_lock(open_or_create_t, const wchar_t *name, const permiss
 
 inline file_lock::~file_lock()
 {
-   if(m_file_hnd != ipcdetail::invalid_file()){
-      ipcdetail::close_file(m_file_hnd);
-      m_file_hnd = ipcdetail::invalid_file();
+   if(m_file_hnd != dtl::invalid_file()){
+      dtl::close_file(m_file_hnd);
+      m_file_hnd = dtl::invalid_file();
    }
 }
 
 inline void file_lock::lock()
 {
-   if(!ipcdetail::acquire_file_lock(m_file_hnd)){
+   if(!dtl::acquire_file_lock(m_file_hnd)){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -307,7 +307,7 @@ inline void file_lock::lock()
 inline bool file_lock::try_lock()
 {
    bool result;
-   if(!ipcdetail::try_acquire_file_lock(m_file_hnd, result)){
+   if(!dtl::try_acquire_file_lock(m_file_hnd, result)){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -316,11 +316,11 @@ inline bool file_lock::try_lock()
 
 template<class TimePoint>
 inline bool file_lock::timed_lock(const TimePoint &abs_time)
-{  return ipcdetail::try_based_timed_lock(*this, abs_time);   }
+{  return dtl::try_based_timed_lock(*this, abs_time);   }
 
 inline void file_lock::unlock()
 {
-   if(!ipcdetail::release_file_lock(m_file_hnd)){
+   if(!dtl::release_file_lock(m_file_hnd)){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -328,7 +328,7 @@ inline void file_lock::unlock()
 
 inline void file_lock::lock_sharable()
 {
-   if(!ipcdetail::acquire_file_lock_sharable(m_file_hnd)){
+   if(!dtl::acquire_file_lock_sharable(m_file_hnd)){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -337,7 +337,7 @@ inline void file_lock::lock_sharable()
 inline bool file_lock::try_lock_sharable()
 {
    bool result;
-   if(!ipcdetail::try_acquire_file_lock_sharable(m_file_hnd, result)){
+   if(!dtl::try_acquire_file_lock_sharable(m_file_hnd, result)){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }
@@ -347,13 +347,13 @@ inline bool file_lock::try_lock_sharable()
 template<class TimePoint>
 inline bool file_lock::timed_lock_sharable(const TimePoint &abs_time)
 {
-   ipcdetail::lock_to_sharable<file_lock> lsh(*this);
-   return ipcdetail::try_based_timed_lock(lsh, abs_time);
+   dtl::lock_to_sharable<file_lock> lsh(*this);
+   return dtl::try_based_timed_lock(lsh, abs_time);
 }
 
 inline void file_lock::unlock_sharable()
 {
-   if(!ipcdetail::release_file_lock_sharable(m_file_hnd)){
+   if(!dtl::release_file_lock_sharable(m_file_hnd)){
       const error_info err(system_error_code());
       throw interprocess_exception(err);
    }

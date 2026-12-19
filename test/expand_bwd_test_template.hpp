@@ -110,7 +110,7 @@ template<class VectorWithExpandBwdAllocator>
 bool test_insert_with_expand_bwd()
 {
    typedef typename VectorWithExpandBwdAllocator::value_type value_type;
-   typedef typename boost::interprocess::ipcdetail::remove_volatile<value_type>::type non_volatile_value_type;
+   typedef typename boost::interprocess::dtl::remove_volatile<value_type>::type non_volatile_value_type;
    typedef std::vector<non_volatile_value_type> Vect;
    const std::size_t MemorySize = 1000;
 
@@ -184,7 +184,7 @@ template<class VectorWithExpandBwdAllocator>
 bool test_assign_with_expand_bwd()
 {
    typedef typename VectorWithExpandBwdAllocator::value_type value_type;
-   typedef typename boost::interprocess::ipcdetail::remove_volatile<value_type>::type non_volatile_value_type;
+   typedef typename boost::interprocess::dtl::remove_volatile<value_type>::type non_volatile_value_type;
    const std::size_t MemorySize = 200;
 
    const std::size_t Offset[]      = { 50, 50, 50};
@@ -232,10 +232,10 @@ bool test_assign_with_expand_bwd()
          }
       }
       BOOST_INTERPROCESS_CATCH(...){
-         delete [](const_cast<typename boost::interprocess::ipcdetail::remove_volatile<value_type>::type*>(memory));
+         delete [](const_cast<typename boost::interprocess::dtl::remove_volatile<value_type>::type*>(memory));
          BOOST_INTERPROCESS_RETHROW
       } BOOST_INTERPROCESS_CATCH_END
-      delete [](const_cast<typename boost::interprocess::ipcdetail::remove_volatile<value_type>::type*>(memory));
+      delete [](const_cast<typename boost::interprocess::dtl::remove_volatile<value_type>::type*>(memory));
    }
 
    return true;

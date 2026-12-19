@@ -155,11 +155,11 @@ void test_stress()
 
    const object_names<Cond, Mutex> names;
    data_t data(names);
-   ipcdetail::OS_thread_t threads[NumThreads];
+   dtl::OS_thread_t threads[NumThreads];
 
    //Producer with a bounded queue
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_launch(threads[i], consumer<data_t>(data, i));
+      dtl::thread_launch(threads[i], consumer<data_t>(data, i));
    for(unsigned i = 0; i != NumThreads*NumItems; ++i){
       lock_t lock(data.mtx);
       while(data.items >= MaxItems)
@@ -171,14 +171,14 @@ void test_stress()
          data.items_cond.notify_one();
    }
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_join(threads[i]);
+      dtl::thread_join(threads[i]);
    BOOST_INTERPROCESS_CHECK(data.consumed == NumThreads*NumItems);
 
    //Barrier
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_launch(threads[i], barrier_user<data_t>(data));
+      dtl::thread_launch(threads[i], barrier_user<data_t>(data));
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_join(threads[i]);
+      dtl::thread_join(threads[i]);
    BOOST_INTERPROCESS_CHECK(data.round == NumRounds);
 }
 
@@ -186,7 +186,7 @@ int main()
 {
    test_stress<named_condition, named_mutex>();
    #ifdef BOOST_INTERPROCESS_WINDOWS
-   test_stress<ipcdetail::winapi_named_condition, ipcdetail::winapi_named_mutex>();
+   test_stress<dtl::winapi_named_condition, dtl::winapi_named_mutex>();
    #endif
    return 0;
 }

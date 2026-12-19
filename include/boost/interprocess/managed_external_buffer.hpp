@@ -47,10 +47,10 @@ template
          template<class IndexConfig> class IndexType
       >
 class basic_managed_external_buffer
-   : public ipcdetail::basic_managed_memory_impl <CharType, AllocationAlgorithm, IndexType>
+   : public dtl::basic_managed_memory_impl <CharType, AllocationAlgorithm, IndexType>
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   typedef ipcdetail::basic_managed_memory_impl
+   typedef dtl::basic_managed_memory_impl
       <CharType, AllocationAlgorithm, IndexType>    base_t;
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_managed_external_buffer)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED

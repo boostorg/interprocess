@@ -78,8 +78,8 @@ namespace interprocess {
 extern "C" int madvise(caddr_t, size_t, int);
 #endif
 
-namespace ipcdetail{ class interprocess_tester; }
-namespace ipcdetail{ class raw_mapped_region_creator; }
+namespace dtl{ class interprocess_tester; }
+namespace dtl{ class raw_mapped_region_creator; }
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
@@ -153,7 +153,7 @@ class mapped_region
    :  m_base(0), m_size(0)
    ,  m_page_offset(0)
    ,  m_mode(read_only)
-   ,  m_file_or_mapping_hnd(ipcdetail::invalid_file())
+   ,  m_file_or_mapping_hnd(dtl::invalid_file())
    #else
    :  m_base(0), m_size(0), m_page_offset(0), m_mode(read_only), m_is_xsi(false)
    #endif
@@ -265,8 +265,8 @@ class mapped_region
    bool              m_is_xsi;
    #endif
 
-   friend class ipcdetail::interprocess_tester;
-   friend class ipcdetail::raw_mapped_region_creator;
+   friend class dtl::interprocess_tester;
+   friend class dtl::raw_mapped_region_creator;
    void dont_close_on_destruction();
    #if defined(BOOST_INTERPROCESS_WINDOWS) && !defined(BOOST_INTERPROCESS_FORCE_GENERIC_EMULATION)
    template<int Dummy>
@@ -385,7 +385,7 @@ inline offset_t mapped_region::priv_page_offset_addr_fixup(offset_t offset, cons
 
 inline mapped_region::mapped_region() BOOST_NOEXCEPT
    :  m_base(0), m_size(0), m_page_offset(0), m_mode(read_only)
-   ,  m_file_or_mapping_hnd(ipcdetail::invalid_file())
+   ,  m_file_or_mapping_hnd(dtl::invalid_file())
 {}
 
 template<int dummy>
@@ -405,7 +405,7 @@ inline mapped_region::mapped_region
    ,const void *address
    ,map_options_t map_options)
    :  m_base(0), m_size(0), m_page_offset(0), m_mode(mode)
-   ,  m_file_or_mapping_hnd(ipcdetail::invalid_file())
+   ,  m_file_or_mapping_hnd(dtl::invalid_file())
 {
    const mapping_handle_t mhandle = mapping.get_mapping_handle();
    {
@@ -449,7 +449,7 @@ inline mapped_region::mapped_region
       if(!mhandle.is_shm){
          //Create mapping handle
          native_mapping_handle = winapi::create_file_mapping
-            ( ipcdetail::file_handle_from_mapping_handle(mapping.get_mapping_handle())
+            ( dtl::file_handle_from_mapping_handle(mapping.get_mapping_handle())
             , protection, 0, (char*)0, 0);
 
          //Check if all is correct
@@ -570,9 +570,9 @@ inline void mapped_region::priv_close()
       winapi::unmap_view_of_file(addr);
       m_base = 0;
    }
-   if(m_file_or_mapping_hnd != ipcdetail::invalid_file()){
+   if(m_file_or_mapping_hnd != dtl::invalid_file()){
       winapi::close_handle(m_file_or_mapping_hnd);
-      m_file_or_mapping_hnd = ipcdetail::invalid_file();
+      m_file_or_mapping_hnd = dtl::invalid_file();
    }
 }
 
@@ -922,8 +922,8 @@ namespace interprocess {
 template<int Dummy>
 inline void mapped_region::destroy_syncs_in_range(const void *addr, std::size_t size)
 {
-   ipcdetail::sync_handles &handles =
-      ipcdetail::windows_intermodule_singleton<ipcdetail::sync_handles>::get();
+   dtl::sync_handles &handles =
+      dtl::windows_intermodule_singleton<dtl::sync_handles>::get();
    handles.destroy_syncs_in_range(addr, size);
 }
 

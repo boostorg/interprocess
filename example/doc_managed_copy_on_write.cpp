@@ -27,10 +27,10 @@ int main()
    #if 1
    const char *ManagedFile  = 0;
    const char *ManagedFile2 = 0;
-   std::string managed_file_name(boost::interprocess::ipcdetail::get_temporary_path());
+   std::string managed_file_name(boost::interprocess::dtl::get_temporary_path());
    managed_file_name += "/"; managed_file_name += test::get_process_id_name();
    ManagedFile = managed_file_name.c_str();
-   std::string managed_file2_name(boost::interprocess::ipcdetail::get_temporary_path());
+   std::string managed_file2_name(boost::interprocess::dtl::get_temporary_path());
    managed_file2_name += "/"; managed_file2_name += test::get_process_id_name();  managed_file2_name += "_2";
    ManagedFile2 = managed_file2_name.c_str();
    #else

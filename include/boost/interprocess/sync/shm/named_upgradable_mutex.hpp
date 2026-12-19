@@ -36,7 +36,7 @@ namespace boost {
 namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-namespace ipcdetail{ class interprocess_tester; }
+namespace dtl{ class interprocess_tester; }
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
 class named_condition;
@@ -230,15 +230,15 @@ class named_upgradable_mutex
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
-   friend class ipcdetail::interprocess_tester;
+   friend class dtl::interprocess_tester;
    void dont_close_on_destruction();
 
    interprocess_upgradable_mutex *mutex() const
    {  return static_cast<interprocess_upgradable_mutex*>(m_shmem.get_user_address()); }
 
-   typedef ipcdetail::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
+   typedef dtl::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
    open_create_impl_t m_shmem;
-   typedef ipcdetail::named_creation_functor<interprocess_upgradable_mutex> construct_func_t;
+   typedef dtl::named_creation_functor<interprocess_upgradable_mutex> construct_func_t;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };
 
@@ -255,7 +255,7 @@ inline named_upgradable_mutex::named_upgradable_mutex
                   open_create_impl_t::ManagedOpenOrCreateUserOffset
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoCreate)
+               ,construct_func_t(dtl::DoCreate)
                ,perm)
 {}
 
@@ -267,7 +267,7 @@ inline named_upgradable_mutex::named_upgradable_mutex
                   open_create_impl_t::ManagedOpenOrCreateUserOffset
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoOpenOrCreate)
+               ,construct_func_t(dtl::DoOpenOrCreate)
                ,perm)
 {}
 
@@ -277,11 +277,11 @@ inline named_upgradable_mutex::named_upgradable_mutex
                ,name
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoOpen))
+               ,construct_func_t(dtl::DoOpen))
 {}
 
 inline void named_upgradable_mutex::dont_close_on_destruction()
-{  ipcdetail::interprocess_tester::dont_close_on_destruction(m_shmem);  }
+{  dtl::interprocess_tester::dont_close_on_destruction(m_shmem);  }
 
 inline void named_upgradable_mutex::lock()
 {  this->mutex()->lock();  }

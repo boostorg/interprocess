@@ -30,7 +30,7 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 //Now this class is a singleton, initializing the singleton in
 //the first get() function call if LazyInit is true. If false
@@ -44,7 +44,7 @@ class intermodule_singleton
    #endif
 {};
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

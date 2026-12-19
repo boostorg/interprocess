@@ -36,8 +36,8 @@ struct file_destroyer
    }
 };
 
-typedef boost::interprocess::ipcdetail::managed_open_or_create_impl
-   <boost::interprocess::ipcdetail::file_wrapper, 0, true, false> mapped_file;
+typedef boost::interprocess::dtl::managed_open_or_create_impl
+   <boost::interprocess::dtl::file_wrapper, 0, true, false> mapped_file;
 
 //This wrapper is necessary to have a common constructor
 //in generic named_creation_template functions

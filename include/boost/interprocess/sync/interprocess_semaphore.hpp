@@ -97,11 +97,11 @@ class interprocess_semaphore
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
    #if defined(BOOST_INTERPROCESS_SEMAPHORE_USE_POSIX)
-      typedef ipcdetail::posix_semaphore internal_sem_t;
+      typedef dtl::posix_semaphore internal_sem_t;
    #elif defined(BOOST_INTERPROCESS_SEMAPHORE_USE_WINAPI)
-      typedef ipcdetail::winapi_semaphore internal_sem_t;
+      typedef dtl::winapi_semaphore internal_sem_t;
    #else
-      typedef ipcdetail::spin_semaphore internal_sem_t;
+      typedef dtl::spin_semaphore internal_sem_t;
    #endif   //#if defined(BOOST_INTERPROCESS_FORCE_GENERIC_EMULATION)
    internal_sem_t m_sem;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -121,7 +121,7 @@ inline interprocess_semaphore::~interprocess_semaphore(){}
 
 inline void interprocess_semaphore::wait()
 {
-   ipcdetail::lock_to_wait<internal_sem_t> ltw(m_sem);
+   dtl::lock_to_wait<internal_sem_t> ltw(m_sem);
    timeout_when_locking_aware_lock(ltw);
 }
 

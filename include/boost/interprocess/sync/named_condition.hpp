@@ -43,7 +43,7 @@ namespace boost {
 namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-namespace ipcdetail{ class interprocess_tester; }
+namespace dtl{ class interprocess_tester; }
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
 //! A global condition variable that can be created by name.
@@ -162,13 +162,13 @@ class named_condition
    //!standard library interface and uses relative timeouts.
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur)); }
 
    //!Same as `timed_wait`, but this function is modeled after the
    //!standard library interface and uses relative timeouts
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur), pred); }
 
    //!Erases a named condition from the system.
    //!Returns false on error. Never throws.
@@ -188,15 +188,15 @@ class named_condition
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
    #if defined(BOOST_INTERPROCESS_NAMED_CONDITION_USE_WINAPI)
-   typedef ipcdetail::winapi_named_condition   condition_type;
+   typedef dtl::winapi_named_condition   condition_type;
    #else
-   typedef ipcdetail::shm_named_condition       condition_type;
+   typedef dtl::shm_named_condition       condition_type;
    #endif
    condition_type m_cond;
 
-   friend class ipcdetail::interprocess_tester;
+   friend class dtl::interprocess_tester;
    void dont_close_on_destruction()
-   {  ipcdetail::interprocess_tester::dont_close_on_destruction(m_cond); }
+   {  dtl::interprocess_tester::dont_close_on_destruction(m_cond); }
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };
 
@@ -243,14 +243,14 @@ inline void named_condition::notify_all()
 template <typename L>
 inline void named_condition::wait(L& lock)
 {
-   ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+   dtl::internal_mutex_lock<L> internal_lock(lock);
    m_cond.wait(internal_lock);
 }
 
 template <typename L, typename Pr>
 inline void named_condition::wait(L& lock, Pr pred)
 {
-   ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+   dtl::internal_mutex_lock<L> internal_lock(lock);
    m_cond.wait(internal_lock, pred);
 }
 
@@ -258,7 +258,7 @@ template <typename L, typename TimePoint>
 inline bool named_condition::timed_wait
    (L& lock, const TimePoint &abs_time)
 {
-   ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+   dtl::internal_mutex_lock<L> internal_lock(lock);
    return m_cond.timed_wait(internal_lock, abs_time);
 }
 
@@ -266,7 +266,7 @@ template <typename L, typename TimePoint, typename Pr>
 inline bool named_condition::timed_wait
    (L& lock, const TimePoint &abs_time, Pr pred)
 {
-   ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+   dtl::internal_mutex_lock<L> internal_lock(lock);
    return m_cond.timed_wait(internal_lock, abs_time, pred);
 }
 

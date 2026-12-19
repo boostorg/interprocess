@@ -357,6 +357,11 @@ template <typename T1>
 BOOST_FORCEINLINE BOOST_CXX14_CONSTEXPR void ignore(T1 const&)
 {}
 
+//Implementation details. The old name "ipcdetail" is an alias, so that
+//code that uses it (for example, Boost.Flyweight) still compiles.
+namespace dtl {}
+namespace ipcdetail = dtl;
+
 }} //namespace boost::interprocess {
 
 #if !(defined BOOST_NO_EXCEPTIONS)

@@ -16,7 +16,7 @@
 int main()
 {
    using namespace boost::interprocess;
-   return test::test_all_semaphore<ipcdetail::winapi_semaphore>();
+   return test::test_all_semaphore<dtl::winapi_semaphore>();
 }
 #else
 

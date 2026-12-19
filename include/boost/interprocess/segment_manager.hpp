@@ -165,7 +165,7 @@ class segment_manager_base
    void grow(size_type extra_size)
    {
       //Growing managed segments that use raw pointers is UB, so disallow it.
-      BOOST_INTERPROCESS_STATIC_ASSERT(!(ipcdetail::is_same<void*, void_pointer>::value));
+      BOOST_INTERPROCESS_STATIC_ASSERT(!(dtl::is_same<void*, void_pointer>::value));
       MemoryAlgorithm::grow(extra_size);
    }
 
@@ -325,22 +325,22 @@ class segment_manager
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
-   typedef ipcdetail::block_header<size_type> block_header_t;
-   typedef ipcdetail::index_config<CharType, MemoryAlgorithm>  index_config_named;
-   typedef ipcdetail::index_config<char, MemoryAlgorithm>      index_config_unique;
+   typedef dtl::block_header<size_type> block_header_t;
+   typedef dtl::index_config<CharType, MemoryAlgorithm>  index_config_named;
+   typedef dtl::index_config<char, MemoryAlgorithm>      index_config_unique;
    typedef IndexType<index_config_named>                    index_type;
-   typedef ipcdetail::bool_<is_intrusive_index<index_type>::value >    is_intrusive_t;
-   typedef ipcdetail::bool_<is_node_index<index_type>::value>          is_node_index_t;
+   typedef dtl::bool_<is_intrusive_index<index_type>::value >    is_intrusive_t;
+   typedef dtl::bool_<is_node_index<index_type>::value>          is_node_index_t;
 
    public:
    typedef IndexType<index_config_named>                    named_index_t;
    typedef IndexType<index_config_unique>                   unique_index_t;
-   typedef ipcdetail::char_ptr_holder<CharType>                char_ptr_holder_t;
-   typedef ipcdetail::segment_manager_iterator_transform
+   typedef dtl::char_ptr_holder<CharType>                char_ptr_holder_t;
+   typedef dtl::segment_manager_iterator_transform
       <typename named_index_t::const_iterator
       ,is_intrusive_index<index_type>::value>   named_transform;
 
-   typedef ipcdetail::segment_manager_iterator_transform
+   typedef dtl::segment_manager_iterator_transform
       <typename unique_index_t::const_iterator
       ,is_intrusive_index<index_type>::value>   unique_transform;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -358,14 +358,14 @@ class segment_manager
    template<class T>
    struct construct_proxy
    {
-      typedef ipcdetail::named_proxy<segment_manager, T, false>   type;
+      typedef dtl::named_proxy<segment_manager, T, false>   type;
    };
 
    //!Constructor proxy object definition helper class
    template<class T>
    struct construct_iter_proxy
    {
-      typedef ipcdetail::named_proxy<segment_manager, T, true>   type;
+      typedef dtl::named_proxy<segment_manager, T, true>   type;
    };
 
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -657,7 +657,7 @@ class segment_manager
 
       //Security overflow check
       if(num > ((size_type)-1)/sizeof(object_type)){
-         return ipcdetail::null_or_bad_alloc<object_type>(dothrow);
+         return dtl::null_or_bad_alloc<object_type>(dothrow);
       }
       if(name == 0){
          return this->priv_anonymous_construct(pr, num, dothrow);
@@ -697,7 +697,7 @@ class segment_manager
    //!and the object count. On failure the first member of the
    //!returned pair is 0.
    template <class T>
-   std::pair<T*, size_type> priv_find_impl (const ipcdetail::unique_instance_t*, bool lock)
+   std::pair<T*, size_type> priv_find_impl (const dtl::unique_instance_t*, bool lock)
    {
       size_type size;
       void * const ret = priv_generic_find<T>(typeid(T).name(), m_header.m_unique_index, size, lock);
@@ -724,11 +724,11 @@ class segment_manager
       void * const ptr_struct = this->allocate_aligned(total_size, t_alignment, nothrow<>::get());
       #endif
       if(!ptr_struct){
-         return ipcdetail::null_or_bad_alloc<object_type>(dothrow);
+         return dtl::null_or_bad_alloc<object_type>(dothrow);
       }
 
       //Build scoped ptr to avoid leaks with constructor exception
-      ipcdetail::mem_algo_deallocator<segment_manager_base_type> mem
+      dtl::mem_algo_deallocator<segment_manager_base_type> mem
          (ptr_struct, *static_cast<segment_manager_base_type*>(this));
 
       //Now construct the header
@@ -851,10 +851,10 @@ class segment_manager
    template <class T, class CharT>
    T *priv_generic_find
       (const CharT* name,
-       IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> > &index,
+       IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index,
        size_type &length, bool use_lock)
    {
-      typedef IndexType<ipcdetail::index_config
+      typedef IndexType<dtl::index_config
                            <CharT, MemoryAlgorithm> > index_t;
       typedef typename index_t::iterator              index_it;
       typedef typename index_t::compare_key_type      compare_key_t;
@@ -886,11 +886,11 @@ class segment_manager
    template <class T, class CharT>
    bool priv_generic_named_destroy
      (block_header_t *block_header
-     ,IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> > &index
-     ,ipcdetail::true_ is_node_index)
+     ,IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index
+     ,dtl::true_ is_node_index)
    {
       (void)is_node_index;
-      typedef IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> >  index_t;
+      typedef IndexType<dtl::index_config<CharT, MemoryAlgorithm> >  index_t;
       typedef typename index_t::index_data_t         index_data_t;
 
       index_data_t * const si = block_header_t::template to_first_header<index_data_t>(block_header);
@@ -900,8 +900,8 @@ class segment_manager
    template <class T, class CharT>
    bool priv_generic_named_destroy
      (block_header_t *block_header
-     ,IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> > &index
-     ,ipcdetail::false_ is_node_index)
+     ,IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index
+     ,dtl::false_ is_node_index)
    {
       (void)is_node_index;
       const CharT * const name = static_cast<const CharT*>(block_header->template name<CharT>());
@@ -910,9 +910,9 @@ class segment_manager
 
    template <class T, class CharT>
    bool priv_generic_named_destroy(const CharT *name,
-                                   IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> > &index)
+                                   IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index)
    {
-      typedef IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> >  index_t;
+      typedef IndexType<dtl::index_config<CharT, MemoryAlgorithm> >  index_t;
       typedef typename index_t::iterator              index_it;
       typedef typename index_t::compare_key_type      compare_key_t;
 
@@ -934,10 +934,10 @@ class segment_manager
 
    template <class T, class CharT>
    bool priv_generic_named_destroy_impl
-      (typename IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> >::iterator it,
-      IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> > &index)
+      (typename IndexType<dtl::index_config<CharT, MemoryAlgorithm> >::iterator it,
+      IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index)
    {
-      typedef IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> >  index_t;
+      typedef IndexType<dtl::index_config<CharT, MemoryAlgorithm> >  index_t;
       typedef typename index_t::index_data_t         index_data_t;
 
       //Get allocation parameters
@@ -974,13 +974,13 @@ class segment_manager
    }
 
    template<class IndexIt>
-   static block_header_t* priv_block_header_from_it(IndexIt it, ipcdetail::true_) //is_intrusive
+   static block_header_t* priv_block_header_from_it(IndexIt it, dtl::true_) //is_intrusive
    {  return block_header_t::from_first_header(&*it); }
 
    template<class IndexIt>
-   static block_header_t* priv_block_header_from_it(IndexIt it, ipcdetail::false_ ) //!is_intrusive
+   static block_header_t* priv_block_header_from_it(IndexIt it, dtl::false_ ) //!is_intrusive
    {
-      return static_cast<block_header_t*>(ipcdetail::to_raw_pointer(it->second.m_ptr));
+      return static_cast<block_header_t*>(dtl::to_raw_pointer(it->second.m_ptr));
    }
 
    //!Generic named new function for
@@ -988,7 +988,7 @@ class segment_manager
    template<class Proxy, class CharT>
    typename Proxy::object_type * priv_generic_named_construct
       (Proxy pr, unsigned char type, const CharT *name, size_type num, bool try2find, bool dothrow,
-      IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> > &index)
+      IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index)
    {
       typedef typename Proxy::object_type object_type;
       const std::size_t namelen  = std::char_traits<CharT>::length(name);
@@ -1000,7 +1000,7 @@ class segment_manager
                                 , sizeof(CharT)
                                 , namelen);
 
-      typedef IndexType<ipcdetail::index_config<CharT, MemoryAlgorithm> >  index_t;
+      typedef IndexType<dtl::index_config<CharT, MemoryAlgorithm> >  index_t;
       typedef typename index_t::iterator                       index_it;
       typedef typename index_t::compare_key_type               compare_key_t;
       typedef typename index_t::insert_commit_data   commit_data_t;
@@ -1036,7 +1036,7 @@ class segment_manager
          if(try2find){
             return static_cast<object_type*>(priv_block_header_from_it(existing_it, is_intrusive_t())->value());
          }
-         return ipcdetail::null_or_already_exists<object_type>(dothrow);
+         return dtl::null_or_already_exists<object_type>(dothrow);
       }
 
       //Allocates buffer for name + data, this can throw (it hurts)
@@ -1054,7 +1054,7 @@ class segment_manager
          #endif
          
          if(!buffer_ptr)
-            return ipcdetail::null_or_bad_alloc<object_type>(dothrow);
+            return dtl::null_or_bad_alloc<object_type>(dothrow);
 
          front_space = block_header_t::template front_space_with_header<t_alignment, index_data_t>();
          hdr = block_header_t::from_first_header(reinterpret_cast<index_data_t*>((void*)((char*)buffer_ptr + front_space)));
@@ -1071,7 +1071,7 @@ class segment_manager
          
          //Check if there is enough memory
          if (!buffer_ptr)
-            return ipcdetail::null_or_bad_alloc<object_type>(dothrow);
+            return dtl::null_or_bad_alloc<object_type>(dothrow);
          hdr = reinterpret_cast<block_header_t*>((void*)((char*)buffer_ptr + front_space));
       }
 
@@ -1079,7 +1079,7 @@ class segment_manager
       hdr = ::new(hdr, boost_container_new_t()) block_header_t(block_info);
 
       //Build scoped ptr to avoid leaks with constructor exception
-      ipcdetail::mem_algo_deallocator<segment_manager_base_type> mem
+      dtl::mem_algo_deallocator<segment_manager_base_type> mem
          (buffer_ptr, *static_cast<segment_manager_base_type*>(this));
 
       void * const ptr = hdr->value();

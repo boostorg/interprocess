@@ -61,7 +61,7 @@ class semaphore_test_wrapper
    {  return this->timed_lock(abs_time);  }
 
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(boost::interprocess::ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock(boost::interprocess::dtl::duration_to_ustime(dur)); }
 
    void unlock()
    {  this->post();  }

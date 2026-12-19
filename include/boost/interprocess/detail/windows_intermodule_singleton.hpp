@@ -41,7 +41,7 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 namespace intermodule_singleton_helpers {
 
@@ -307,7 +307,7 @@ class windows_intermodule_singleton
       >
 {};
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

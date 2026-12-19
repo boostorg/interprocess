@@ -67,9 +67,9 @@ class weak_ptr
    typedef typename boost::intrusive::
       pointer_traits<alloc_ptr>::template
          rebind_pointer<T>::type                         pointer;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <T>::type            reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <T>::type            const_reference;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
@@ -211,7 +211,7 @@ class weak_ptr
    {  return m_pn < rhs.m_pn;  }
 
    template<class Y>
-   void _internal_assign(const ipcdetail::shared_count<Y, A, D> & pn2)
+   void _internal_assign(const dtl::shared_count<Y, A, D> & pn2)
    {
 
       m_pn = pn2;
@@ -222,7 +222,7 @@ class weak_ptr
    template<class T2, class A2, class D2> friend class shared_ptr;
    template<class T2, class A2, class D2> friend class weak_ptr;
 
-   ipcdetail::weak_count<T, A, D> m_pn;      // reference counter
+   dtl::weak_count<T, A, D> m_pn;      // reference counter
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };  // weak_ptr
 

@@ -47,7 +47,7 @@ namespace interprocess {
 
 #if defined(BOOST_INTERPROCESS_WINDOWS)
 
-namespace ipcdetail {
+namespace dtl {
 
 template <int Dummy>
 struct unrestricted_permissions_holder
@@ -58,7 +58,7 @@ struct unrestricted_permissions_holder
 template<int Dummy>
 winapi::interprocess_all_access_security unrestricted_permissions_holder<Dummy>::unrestricted;
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 #endif   //defined BOOST_INTERPROCESS_WINDOWS
 
@@ -110,7 +110,7 @@ class permissions
    void set_unrestricted() BOOST_NOEXCEPT
    {
       #if defined (BOOST_INTERPROCESS_WINDOWS)
-      m_perm = &ipcdetail::unrestricted_permissions_holder<0>::unrestricted;
+      m_perm = &dtl::unrestricted_permissions_holder<0>::unrestricted;
       #else
       m_perm = 0666;
       #endif

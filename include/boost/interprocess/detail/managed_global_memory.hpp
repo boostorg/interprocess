@@ -34,12 +34,12 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 struct intermodule_singleton_mutex_family
 {
-   typedef boost::interprocess::ipcdetail::spin_mutex              mutex_type;
-   typedef boost::interprocess::ipcdetail::spin_recursive_mutex    recursive_mutex_type;
+   typedef boost::interprocess::dtl::spin_mutex              mutex_type;
+   typedef boost::interprocess::dtl::spin_recursive_mutex    recursive_mutex_type;
 };
 
 struct intermodule_types
@@ -110,7 +110,7 @@ class basic_managed_global_memory
 };
 
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

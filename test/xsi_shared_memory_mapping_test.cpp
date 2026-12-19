@@ -56,9 +56,9 @@ int main ()
    const char *names[2] = { filename.c_str(), 0 };
 
    file_mapping::remove(names[0]);
-   {  ipcdetail::file_wrapper(create_only, names[0], read_write); }
+   {  dtl::file_wrapper(create_only, names[0], read_write); }
 
-   xsi_key key(names[0], static_cast<boost::uint8_t>(boost::interprocess::ipcdetail::get_current_system_highres_rand()));
+   xsi_key key(names[0], static_cast<boost::uint8_t>(boost::interprocess::dtl::get_current_system_highres_rand()));
    file_mapping::remove(names[0]);
    remove_shared_memory(key);
 

@@ -25,34 +25,34 @@ static bool test_wrapper_failure()
    const std::string name(test::add_to_process_id_name("_semfail"));
 
    //Open a semaphore that does not exist
-   ipcdetail::winapi_semaphore_wrapper sem;
+   dtl::winapi_semaphore_wrapper sem;
    if(sem.open_semaphore(name.c_str()) || sem.handle())
       return false;
 
    //Create a semaphore with the name of an existing mutex
-   ipcdetail::winapi_mutex_wrapper mut;
+   dtl::winapi_mutex_wrapper mut;
    if(!mut.open_or_create(name.c_str(), permissions()))
       return false;
    bool created = true;
-   if(sem.open_or_create(name.c_str(), 0, ipcdetail::winapi_semaphore_wrapper::MaxCount, permissions(), created)
+   if(sem.open_or_create(name.c_str(), 0, dtl::winapi_semaphore_wrapper::MaxCount, permissions(), created)
       || created || sem.handle())
       return false;
    mut.close();
 
    //After a failure, the same wrapper can create a semaphore
-   if(!sem.open_or_create(name.c_str(), 1, ipcdetail::winapi_semaphore_wrapper::MaxCount, permissions(), created)
+   if(!sem.open_or_create(name.c_str(), 1, dtl::winapi_semaphore_wrapper::MaxCount, permissions(), created)
       || !created || !sem.handle())
       return false;
 
    //Now the semaphore exists, so it can be opened
-   ipcdetail::winapi_semaphore_wrapper sem2;
+   dtl::winapi_semaphore_wrapper sem2;
    return sem2.open_semaphore(name.c_str()) && sem2.try_wait() && !sem.try_wait();
 }
 
 //The constructor must throw if Windows can't create the semaphore
 static bool test_constructor_failure()
 {
-   typedef ipcdetail::winapi_named_semaphore semaphore_t;
+   typedef dtl::winapi_named_semaphore semaphore_t;
    const std::string name(test::add_to_process_id_name("_semctor"));
    semaphore_t::remove(name.c_str());
 
@@ -75,7 +75,7 @@ int main()
       return 1;
    if(!test_constructor_failure())
       return 2;
-   return test::test_named_semaphore<ipcdetail::winapi_named_semaphore>();
+   return test::test_named_semaphore<dtl::winapi_named_semaphore>();
 }
 
 #else

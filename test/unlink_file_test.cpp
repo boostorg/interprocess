@@ -8,7 +8,7 @@
 //
 //////////////////////////////////////////////////////////////////////////////
 
-//Tests that ipcdetail::delete_file (implemented in Windows with
+//Tests that dtl::delete_file (implemented in Windows with
 //winapi::unlink_file) offers POSIX unlink-like semantics:
 //
 //- Deleting the name must succeed even if the file is in use
@@ -34,65 +34,65 @@ namespace {
 template<class CharT>
 bool file_exists(const CharT *name)
 {
-   file_handle_t h = ipcdetail::open_existing_file(name, read_only);
-   if(h == ipcdetail::invalid_file())
+   file_handle_t h = dtl::open_existing_file(name, read_only);
+   if(h == dtl::invalid_file())
       return false;
-   ipcdetail::close_file(h);
+   dtl::close_file(h);
    return true;
 }
 
 void closed_file_test(const char *filename)
 {
-   file_handle_t h = ipcdetail::create_new_file(filename, read_write);
-   BOOST_TEST(h != ipcdetail::invalid_file());
-   BOOST_TEST(ipcdetail::write_file(h, "unlink", 6u));
-   BOOST_TEST(ipcdetail::close_file(h));
+   file_handle_t h = dtl::create_new_file(filename, read_write);
+   BOOST_TEST(h != dtl::invalid_file());
+   BOOST_TEST(dtl::write_file(h, "unlink", 6u));
+   BOOST_TEST(dtl::close_file(h));
    BOOST_TEST(file_exists(filename));
 
-   BOOST_TEST(ipcdetail::delete_file(filename));
+   BOOST_TEST(dtl::delete_file(filename));
    BOOST_TEST(!file_exists(filename));
 
    //Deleting a non-existing file must fail
-   BOOST_TEST(!ipcdetail::delete_file(filename));
+   BOOST_TEST(!dtl::delete_file(filename));
 }
 
 void in_use_file_test(const char *filename)
 {
-   file_handle_t h = ipcdetail::create_new_file(filename, read_write);
-   BOOST_TEST(h != ipcdetail::invalid_file());
+   file_handle_t h = dtl::create_new_file(filename, read_write);
+   BOOST_TEST(h != dtl::invalid_file());
 
    //Deleting the name must succeed while the handle is open
-   BOOST_TEST(ipcdetail::delete_file(filename));
+   BOOST_TEST(dtl::delete_file(filename));
    BOOST_TEST(!file_exists(filename));
 
    //The name must be immediately reusable
-   file_handle_t h2 = ipcdetail::create_new_file(filename, read_write);
-   BOOST_TEST(h2 != ipcdetail::invalid_file());
+   file_handle_t h2 = dtl::create_new_file(filename, read_write);
+   BOOST_TEST(h2 != dtl::invalid_file());
 
    //The unlinked file must still be usable through the old handle...
-   BOOST_TEST(ipcdetail::write_file(h, "still alive", 11u));
+   BOOST_TEST(dtl::write_file(h, "still alive", 11u));
    offset_t size = 0;
-   BOOST_TEST(ipcdetail::get_file_size(h, size));
+   BOOST_TEST(dtl::get_file_size(h, size));
    BOOST_TEST_EQ(size, offset_t(11));
 
    //...and it must be independent from the new file with the old name
    offset_t size2 = 1;
-   BOOST_TEST(ipcdetail::get_file_size(h2, size2));
+   BOOST_TEST(dtl::get_file_size(h2, size2));
    BOOST_TEST_EQ(size2, offset_t(0));
 
-   BOOST_TEST(ipcdetail::close_file(h));
-   BOOST_TEST(ipcdetail::close_file(h2));
-   BOOST_TEST(ipcdetail::delete_file(filename));
+   BOOST_TEST(dtl::close_file(h));
+   BOOST_TEST(dtl::close_file(h2));
+   BOOST_TEST(dtl::delete_file(filename));
 }
 
 void mapped_file_test(const char *filename)
 {
    const std::size_t FileSize = 4096u;
    {
-      file_handle_t h = ipcdetail::create_new_file(filename, read_write);
-      BOOST_TEST(h != ipcdetail::invalid_file());
-      BOOST_TEST(ipcdetail::truncate_file(h, FileSize));
-      BOOST_TEST(ipcdetail::close_file(h));
+      file_handle_t h = dtl::create_new_file(filename, read_write);
+      BOOST_TEST(h != dtl::invalid_file());
+      BOOST_TEST(dtl::truncate_file(h, FileSize));
+      BOOST_TEST(dtl::close_file(h));
    }
    {
       file_mapping mapping(filename, read_write);
@@ -105,10 +105,10 @@ void mapped_file_test(const char *filename)
       BOOST_TEST(!file_exists(filename));
 
       //The name must be immediately reusable
-      file_handle_t h2 = ipcdetail::create_new_file(filename, read_write);
-      BOOST_TEST(h2 != ipcdetail::invalid_file());
-      BOOST_TEST(ipcdetail::close_file(h2));
-      BOOST_TEST(ipcdetail::delete_file(filename));
+      file_handle_t h2 = dtl::create_new_file(filename, read_write);
+      BOOST_TEST(h2 != dtl::invalid_file());
+      BOOST_TEST(dtl::close_file(h2));
+      BOOST_TEST(dtl::delete_file(filename));
 
       //The mapped region must remain intact
       BOOST_TEST(0 == std::memcmp(region.get_address(), "mapped", 6u));
@@ -118,15 +118,15 @@ void mapped_file_test(const char *filename)
 #ifdef BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES
 void wide_char_test(const wchar_t *filename)
 {
-   file_handle_t h = ipcdetail::create_new_file(filename, read_write);
-   BOOST_TEST(h != ipcdetail::invalid_file());
+   file_handle_t h = dtl::create_new_file(filename, read_write);
+   BOOST_TEST(h != dtl::invalid_file());
 
    //Deleting the name must succeed while the handle is open
-   BOOST_TEST(ipcdetail::delete_file(filename));
+   BOOST_TEST(dtl::delete_file(filename));
    BOOST_TEST(!file_exists(filename));
 
-   BOOST_TEST(ipcdetail::close_file(h));
-   BOOST_TEST(!ipcdetail::delete_file(filename));
+   BOOST_TEST(dtl::close_file(h));
+   BOOST_TEST(!dtl::delete_file(filename));
 }
 #endif
 
@@ -137,13 +137,13 @@ int main()
    BOOST_INTERPROCESS_TRY{
       const std::string filename = get_filename() + "_unlink_test";
       //Remove any leftover from a previous crashed run (process ids are reused)
-      ipcdetail::delete_file(filename.c_str());
+      dtl::delete_file(filename.c_str());
       closed_file_test(filename.c_str());
       in_use_file_test(filename.c_str());
       mapped_file_test(filename.c_str());
       #ifdef BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES
       const std::wstring wfilename = get_wfilename() + L"_unlink_test";
-      ipcdetail::delete_file(wfilename.c_str());
+      dtl::delete_file(wfilename.c_str());
       wide_char_test(wfilename.c_str());
       #endif
    }

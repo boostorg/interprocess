@@ -15,5 +15,5 @@ int main(int argc, char *argv[])
 {
    using namespace boost::interprocess;
    return test::robust_mutex_test
-      < ipcdetail::robust_spin_mutex<ipcdetail::spin_mutex> >(argc, argv);
+      < dtl::robust_spin_mutex<dtl::spin_mutex> >(argc, argv);
 }

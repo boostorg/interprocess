@@ -36,7 +36,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template
       <
@@ -56,14 +56,14 @@ struct mfile_open_or_create
       = segment_manager_alignment > AllocationAlgorithm::Alignment
       ? segment_manager_alignment : AllocationAlgorithm::Alignment;
 
-   typedef  ipcdetail::managed_open_or_create_impl
+   typedef  dtl::managed_open_or_create_impl
       < file_wrapper
       , final_segment_manager_alignment
       , true
       , false> type;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //!A basic mapped file named object creation class. Initializes the
 //!mapped file. Inherits all basic functionality from
@@ -76,23 +76,23 @@ template
       >
 class basic_managed_mapped_file
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   : public ipcdetail::basic_managed_memory_impl
+   : public dtl::basic_managed_memory_impl
       < CharType, AllocationAlgorithm, IndexType
-      , ipcdetail::mfile_open_or_create
+      , dtl::mfile_open_or_create
          <CharType, AllocationAlgorithm, IndexType>::type::ManagedOpenOrCreateUserOffset>
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    public:
-   typedef ipcdetail::basic_managed_memory_impl
+   typedef dtl::basic_managed_memory_impl
       <CharType, AllocationAlgorithm, IndexType,
-      ipcdetail::mfile_open_or_create<CharType, AllocationAlgorithm, IndexType>
+      dtl::mfile_open_or_create<CharType, AllocationAlgorithm, IndexType>
          ::type::ManagedOpenOrCreateUserOffset>   base_t;
-   typedef ipcdetail::file_wrapper device_type;
+   typedef dtl::file_wrapper device_type;
 
    private:
 
-   typedef ipcdetail::create_open_func<base_t>        create_open_func_t;
+   typedef dtl::create_open_func<base_t>        create_open_func_t;
 
    basic_managed_mapped_file *get_this_pointer()
    {  return this;   }
@@ -118,7 +118,7 @@ class basic_managed_mapped_file
    basic_managed_mapped_file(create_only_t, const char *name,
                              size_type size, const void *addr = 0, const permissions &perm = permissions())
       : m_mfile(create_only, name, size, read_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoCreate), perm)
+                create_open_func_t(get_this_pointer(), dtl::DoCreate), perm)
    {}
 
    //!Creates mapped file and creates and places the segment manager if
@@ -130,7 +130,7 @@ class basic_managed_mapped_file
                               const void *addr = 0, const permissions &perm = permissions())
       : m_mfile(open_or_create, name, size, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpenOrCreate), perm)
+                dtl::DoOpenOrCreate), perm)
    {}
 
    //!Connects to a created mapped file and its segment manager.
@@ -139,7 +139,7 @@ class basic_managed_mapped_file
                               const void *addr = 0)
       : m_mfile(open_only, name, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created mapped file and its segment manager
@@ -149,7 +149,7 @@ class basic_managed_mapped_file
                               const void *addr = 0)
       : m_mfile(open_only, name, copy_on_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created mapped file and its segment manager
@@ -159,7 +159,7 @@ class basic_managed_mapped_file
                               const void *addr = 0)
       : m_mfile(open_only, name, read_only, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    #if defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -172,7 +172,7 @@ class basic_managed_mapped_file
    basic_managed_mapped_file(create_only_t, const wchar_t *name,
                              size_type size, const void *addr = 0, const permissions &perm = permissions())
       : m_mfile(create_only, name, size, read_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoCreate), perm)
+                create_open_func_t(get_this_pointer(), dtl::DoCreate), perm)
    {}
 
    //!Creates mapped file and creates and places the segment manager if
@@ -187,7 +187,7 @@ class basic_managed_mapped_file
                               const void *addr = 0, const permissions &perm = permissions())
       : m_mfile(open_or_create, name, size, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpenOrCreate), perm)
+                dtl::DoOpenOrCreate), perm)
    {}
 
    //!Connects to a created mapped file and its segment manager.
@@ -199,7 +199,7 @@ class basic_managed_mapped_file
                               const void *addr = 0)
       : m_mfile(open_only, name, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created mapped file and its segment manager
@@ -212,7 +212,7 @@ class basic_managed_mapped_file
                               const void *addr = 0)
       : m_mfile(open_only, name, copy_on_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created mapped file and its segment manager
@@ -225,7 +225,7 @@ class basic_managed_mapped_file
                               const void *addr = 0)
       : m_mfile(open_only, name, read_only, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    #endif //defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -340,7 +340,7 @@ class basic_managed_mapped_file
    }
 
    private:
-   typename ipcdetail::mfile_open_or_create
+   typename dtl::mfile_open_or_create
       <CharType, AllocationAlgorithm, IndexType>::type m_mfile;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };

@@ -26,7 +26,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 struct named_creation_functor_no_arg{};
 
@@ -71,7 +71,7 @@ class named_creation_functor
    const Arg m_arg;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

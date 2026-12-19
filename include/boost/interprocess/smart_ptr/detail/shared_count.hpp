@@ -36,7 +36,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail{
+namespace dtl{
 
 template<class T, class VoidAllocator, class Deleter>
 class weak_count;
@@ -109,7 +109,7 @@ class shared_count
                         deallocator(m_pi, alloc);
             //It's more correct to use VoidAllocator::construct but
             //this needs copy constructor and we don't like it
-            ::new(ipcdetail::to_raw_pointer(m_pi), boost_container_new_t())counted_impl(p, a, d);
+            ::new(dtl::to_raw_pointer(m_pi), boost_container_new_t())counted_impl(p, a, d);
             deallocator.release();
          }
       }
@@ -335,7 +335,7 @@ template<class T, class VoidAllocator, class Deleter, class T2, class VoidAlloca
 bool operator<(weak_count<T, VoidAllocator, Deleter> const & a, weak_count<T2, VoidAllocator2, Deleter2> const & b)
 {  return a.internal_less(b);   }
 
-} // namespace ipcdetail
+} // namespace dtl
 } // namespace interprocess
 } // namespace boost
 

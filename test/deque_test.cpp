@@ -42,14 +42,14 @@ using namespace boost::interprocess;
 
 //Function to check if both sets are equal
 template<class V1, class V2>
-bool copyable_only(V1 *, V2 *, ipcdetail::false_type)
+bool copyable_only(V1 *, V2 *, dtl::false_type)
 {
    return true;
 }
 
 //Function to check if both sets are equal
 template<class V1, class V2>
-bool copyable_only(V1 *shmdeque, V2 *stddeque, ipcdetail::true_type)
+bool copyable_only(V1 *shmdeque, V2 *stddeque, dtl::true_type)
 {
    typedef typename V1::value_type IntType;
    std::size_t size = shmdeque->size();
@@ -228,7 +228,7 @@ bool do_test()
          }
 
          if(!copyable_only(shmdeque, stddeque
-                        ,ipcdetail::bool_<!ipcdetail::is_same<IntType, test::movable_int>::value>())){
+                        ,dtl::bool_<!dtl::is_same<IntType, test::movable_int>::value>())){
             return false;
          }
 

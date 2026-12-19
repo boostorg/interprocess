@@ -54,14 +54,14 @@ class scoped_ptr
    scoped_ptr & operator=(scoped_ptr const &);
 
    typedef scoped_ptr<T, Deleter> this_type;
-   typedef typename ipcdetail::add_reference<T>::type reference;
+   typedef typename dtl::add_reference<T>::type reference;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:
 
    typedef T element_type;
    typedef Deleter deleter_type;
-   typedef typename ipcdetail::pointer_type<T, Deleter>::type pointer;
+   typedef typename dtl::pointer_type<T, Deleter>::type pointer;
 
    //!Constructs a scoped_ptr, storing a copy of p(which can be 0) and d.
    //!Does not throw.

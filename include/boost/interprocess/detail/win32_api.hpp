@@ -1015,11 +1015,11 @@ struct function_address_holder
       BOOST_ASSERT(id < (unsigned int)NumModule);
       //State 0: not loaded, 1: loading, 2: loaded. The acquire read of state 2
       //makes the address that the loader wrote before the release visible
-      for(unsigned i = 0; ipcdetail::atomic_load(&ModuleStates[id], ipcdetail::mo_acquire) < 2u; ++i){
+      for(unsigned i = 0; dtl::atomic_load(&ModuleStates[id], dtl::mo_acquire) < 2u; ++i){
          boost::uint32_t not_loaded = 0u;
-         if(ipcdetail::atomic_cas(&ModuleStates[id], not_loaded, 1u, ipcdetail::mo_seq_cst)){
+         if(dtl::atomic_cas(&ModuleStates[id], not_loaded, 1u, dtl::mo_seq_cst)){
             ModuleAddresses[id] = get_module_from_id(id);
-            ipcdetail::atomic_store(&ModuleStates[id], 2u, ipcdetail::mo_release);
+            dtl::atomic_store(&ModuleStates[id], 2u, dtl::mo_release);
             break;
          }
          else if(i & 1){
@@ -1045,11 +1045,11 @@ struct function_address_holder
    {
       BOOST_ASSERT(id < (unsigned int)NumFunction);
       //Same states as get_module
-      for(unsigned i = 0; ipcdetail::atomic_load(&FunctionStates[id], ipcdetail::mo_acquire) < 2u; ++i){
+      for(unsigned i = 0; dtl::atomic_load(&FunctionStates[id], dtl::mo_acquire) < 2u; ++i){
          boost::uint32_t not_loaded = 0u;
-         if(ipcdetail::atomic_cas(&FunctionStates[id], not_loaded, 1u, ipcdetail::mo_seq_cst)){
+         if(dtl::atomic_cas(&FunctionStates[id], not_loaded, 1u, dtl::mo_seq_cst)){
             FunctionAddresses[id] = get_address_from_dll(id);
-            ipcdetail::atomic_store(&FunctionStates[id], 2u, ipcdetail::mo_release);
+            dtl::atomic_store(&FunctionStates[id], 2u, dtl::mo_release);
             break;
          }
          else if(i & 1){
@@ -1344,7 +1344,7 @@ inline bool unlink_file(const CharT *filename)
          //Use the value that this thread's decrement produces: a separate read
          //of the counter can see the decrement of another thread too
          static volatile boost::uint32_t u32_count = 0;
-         const boost::uint32_t count = ipcdetail::atomic_fetch_sub(&u32_count, 1u, ipcdetail::mo_seq_cst) - 1u;
+         const boost::uint32_t count = dtl::atomic_fetch_sub(&u32_count, 1u, dtl::mo_seq_cst) - 1u;
          buffer_to_wide_str(&count, sizeof(boost::uint32_t), &ren_name[filename_string_length]);
          filename_string_length += sizeof(boost::uint32_t)*2u;
 

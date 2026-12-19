@@ -29,7 +29,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 // Greatest common divisor and least common multiple
 
@@ -111,7 +111,7 @@ inline std::size_t floor_log2 (std::size_t x)
    return log2;
 }
 
-} // namespace ipcdetail
+} // namespace dtl
 } // namespace interprocess
 } // namespace boost
 

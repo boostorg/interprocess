@@ -39,7 +39,7 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 namespace intermodule_singleton_helpers {
 
@@ -510,7 +510,7 @@ template <typename C, bool L, bool P, class ThreadSafeGlobalMap>
 typename intermodule_singleton_impl<C, L, P, ThreadSafeGlobalMap>::lifetime_type
    intermodule_singleton_impl<C, L, P, ThreadSafeGlobalMap>::lifetime;
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

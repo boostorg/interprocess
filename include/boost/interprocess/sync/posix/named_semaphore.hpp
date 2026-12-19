@@ -28,10 +28,10 @@ namespace boost {
 namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-namespace ipcdetail{ class interprocess_tester; }
+namespace dtl{ class interprocess_tester; }
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
-namespace ipcdetail {
+namespace dtl {
 
 class posix_named_semaphore
 {
@@ -73,14 +73,14 @@ class posix_named_semaphore
    {  return semaphore_unlink(name);   }
 
    private:
-   friend class ipcdetail::interprocess_tester;
+   friend class dtl::interprocess_tester;
    void dont_close_on_destruction()
    {  mp_sem = BOOST_INTERPROCESS_POSIX_SEM_FAILED; }
 
    sem_t      *mp_sem;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

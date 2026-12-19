@@ -33,7 +33,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class windows_named_sync_interface
 {
@@ -216,7 +216,7 @@ inline bool windows_named_sync::remove(const char *name)
    BOOST_INTERPROCESS_TRY{
       //Make sure a temporary path is created for shared memory
       std::string semfile;
-      ipcdetail::shared_filepath(name, semfile);
+      dtl::shared_filepath(name, semfile);
       return winapi::unlink_file(semfile.c_str());
    }
    BOOST_INTERPROCESS_CATCH(...){
@@ -229,7 +229,7 @@ inline bool windows_named_sync::remove(const wchar_t *name)
    BOOST_INTERPROCESS_TRY{
       //Make sure a temporary path is created for shared memory
       std::wstring semfile;
-      ipcdetail::shared_filepath(name, semfile);
+      dtl::shared_filepath(name, semfile);
       return winapi::unlink_file(semfile.c_str());
    }
    BOOST_INTERPROCESS_CATCH(...){
@@ -237,7 +237,7 @@ inline bool windows_named_sync::remove(const wchar_t *name)
    } BOOST_INTERPROCESS_CATCH_END
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

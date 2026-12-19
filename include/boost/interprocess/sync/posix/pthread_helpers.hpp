@@ -28,7 +28,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail{
+namespace dtl{
 
    #if defined BOOST_INTERPROCESS_POSIX_PROCESS_SHARED
 
@@ -165,7 +165,7 @@ namespace ipcdetail{
 
    #endif   //#if defined(BOOST_INTERPROCESS_POSIX_BARRIERS) && defined(BOOST_INTERPROCESS_POSIX_PROCESS_SHARED)
 
-}//namespace ipcdetail
+}//namespace dtl
 
 }//namespace interprocess
 

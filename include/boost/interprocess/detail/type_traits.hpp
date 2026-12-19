@@ -25,7 +25,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 struct nat{};
 
@@ -153,7 +153,7 @@ struct is_cv_same
                                     , typename remove_const_volatile<U>::type >::value;
 };
 
-} // namespace ipcdetail
+} // namespace dtl
 }  //namespace interprocess {
 }  //namespace boost {
 

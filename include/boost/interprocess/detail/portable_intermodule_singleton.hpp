@@ -38,7 +38,7 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 typedef basic_managed_global_memory<shared_memory_object, true>    managed_global_memory;
 
@@ -352,7 +352,7 @@ class portable_intermodule_singleton
    : public intermodule_singleton_impl<C, LazyInit, Phoenix, managed_global_memory>
 {};
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

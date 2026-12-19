@@ -13,8 +13,8 @@
 #ifdef BOOST_WINDOWS
 
 //Force user-defined get_shared_dir
-#define BOOST_INTERPROCESS_SHARED_DIR_PATH boost::interprocess::ipcdetail::get_temporary_path()
-#define BOOST_INTERPROCESS_SHARED_DIR_WPATH boost::interprocess::ipcdetail::get_temporary_wpath()
+#define BOOST_INTERPROCESS_SHARED_DIR_PATH boost::interprocess::dtl::get_temporary_path()
+#define BOOST_INTERPROCESS_SHARED_DIR_WPATH boost::interprocess::dtl::get_temporary_wpath()
 #include <string>
 
 #include "get_process_id_name.hpp"
@@ -34,7 +34,7 @@ int main ()
 
       shared_memory_object::remove(shm_name);
       std::string shared_dir;
-      ipcdetail::get_shared_dir(shared_dir);
+      dtl::get_shared_dir(shared_dir);
 
       std::string shm_path(shared_dir);
       shm_path += "/";
@@ -43,7 +43,7 @@ int main ()
          shared_memory_object shm(create_only, shm_name, read_write);
       }
 
-      ret = ipcdetail::invalid_file() == ipcdetail::open_existing_file(shm_path.c_str(), read_only) ?
+      ret = dtl::invalid_file() == dtl::open_existing_file(shm_path.c_str(), read_only) ?
                1 : 0;
       if(ret)
       {
@@ -59,7 +59,7 @@ int main ()
 
       shared_memory_object::remove(wshm_name);
       std::wstring wshared_dir;
-      ipcdetail::get_shared_dir(wshared_dir);
+      dtl::get_shared_dir(wshared_dir);
 
       shared_memory_object::remove(wshm_name);
       std::wstring wshm_path(wshared_dir);
@@ -68,7 +68,7 @@ int main ()
       {
          shared_memory_object shm(create_only, wshm_name, read_write);
       }
-      ret = ipcdetail::invalid_file() == ipcdetail::open_existing_file(wshm_path.c_str(), read_only) ?
+      ret = dtl::invalid_file() == dtl::open_existing_file(wshm_path.c_str(), read_only) ?
                1 : 0;
       if(ret)
       {

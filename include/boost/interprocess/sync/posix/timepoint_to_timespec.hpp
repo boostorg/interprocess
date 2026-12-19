@@ -27,7 +27,7 @@ namespace boost {
 
 namespace interprocess {
 
-namespace ipcdetail {
+namespace dtl {
 
 template<class TimePoint>
 inline timespec timepoint_to_timespec ( const TimePoint &tm
@@ -82,7 +82,7 @@ inline timespec timepoint_to_timespec ( const TimePoint &tm
    return ts;
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 }  //namespace interprocess {
 

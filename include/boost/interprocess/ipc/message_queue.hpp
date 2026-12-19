@@ -51,7 +51,7 @@
 
 namespace boost{  namespace interprocess{
 
-namespace ipcdetail
+namespace dtl
 {
    template<class VoidPointer>
    class msg_queue_initialization_func_t;
@@ -237,7 +237,7 @@ class message_queue_t
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
 
-   friend class ipcdetail::msg_queue_initialization_func_t<VoidPointer>;
+   friend class dtl::msg_queue_initialization_func_t<VoidPointer>;
 
    template<mqblock_types Block, class TimePoint>
    bool do_receive(void *buffer,         size_type buffer_size,
@@ -251,15 +251,15 @@ class message_queue_t
    //!Returns the needed memory size for the shared message queue.
    //!Never throws
    static size_type get_mem_size(size_type max_msg_size, size_type max_num_msg);
-   typedef ipcdetail::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
+   typedef dtl::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
    open_create_impl_t m_shmem;
 
    template<class Lock, class TimePoint>
-   static bool do_cond_wait(ipcdetail::bool_<true>, interprocess_condition &cond, Lock &lock, const TimePoint &abs_time)
+   static bool do_cond_wait(dtl::bool_<true>, interprocess_condition &cond, Lock &lock, const TimePoint &abs_time)
    {  return cond.timed_wait(lock, abs_time);  }
 
    template<class Lock, class TimePoint>
-   static bool do_cond_wait(ipcdetail::bool_<false>, interprocess_condition &cond, Lock &lock, const TimePoint &)
+   static bool do_cond_wait(dtl::bool_<false>, interprocess_condition &cond, Lock &lock, const TimePoint &)
    {  cond.wait(lock); return true;  }
 
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -267,7 +267,7 @@ class message_queue_t
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
-namespace ipcdetail {
+namespace dtl {
 
 //!This header is the prefix of each message in the queue
 template<class VoidPointer>
@@ -339,7 +339,7 @@ class priority_functor
 //!   the index structure.
 template<class VoidPointer>
 class mq_hdr_t
-   : public ipcdetail::priority_functor<VoidPointer>
+   : public dtl::priority_functor<VoidPointer>
 {
    typedef VoidPointer                                                     void_pointer;
    typedef msg_hdr_t<void_pointer>                                         msg_header;
@@ -353,7 +353,7 @@ class mq_hdr_t
    typedef typename boost::intrusive::
       pointer_traits<void_pointer>::template
          rebind_pointer<msg_hdr_ptr_t>::type                              msg_hdr_ptr_ptr_t;
-   typedef ipcdetail::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
+   typedef dtl::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
 
    public:
    //!Constructor. This object must be constructed in the beginning of the
@@ -548,9 +548,9 @@ class mq_hdr_t
       const size_type
        msg_hdr_align  = ::boost::container::dtl::alignment_of<msg_header>::value,
        index_align    = ::boost::container::dtl::alignment_of<msg_hdr_ptr_t>::value,
-         r_hdr_size     = ipcdetail::ct_rounded_size<sizeof(mq_hdr_t), index_align>::value,
-         r_index_size   = ipcdetail::get_rounded_size<size_type>(max_num_msg*sizeof(msg_hdr_ptr_t), msg_hdr_align),
-         r_max_msg_size = ipcdetail::get_rounded_size<size_type>(max_msg_size, msg_hdr_align) + sizeof(msg_header);
+         r_hdr_size     = dtl::ct_rounded_size<sizeof(mq_hdr_t), index_align>::value,
+         r_index_size   = dtl::get_rounded_size<size_type>(max_num_msg*sizeof(msg_hdr_ptr_t), msg_hdr_align),
+         r_max_msg_size = dtl::get_rounded_size<size_type>(max_msg_size, msg_hdr_align) + sizeof(msg_header);
       return r_hdr_size + r_index_size + (max_num_msg*r_max_msg_size) +
          open_create_impl_t::ManagedOpenOrCreateUserOffset;
    }
@@ -562,9 +562,9 @@ class mq_hdr_t
       const size_type
         msg_hdr_align  = ::boost::container::dtl::alignment_of<msg_header>::value,
         index_align    = ::boost::container::dtl::alignment_of<msg_hdr_ptr_t>::value,
-         r_hdr_size     = ipcdetail::ct_rounded_size<sizeof(mq_hdr_t), index_align>::value,
-         r_index_size   = ipcdetail::get_rounded_size<size_type>(m_max_num_msg*sizeof(msg_hdr_ptr_t), msg_hdr_align),
-         r_max_msg_size = ipcdetail::get_rounded_size<size_type>(m_max_msg_size, msg_hdr_align) + sizeof(msg_header);
+         r_hdr_size     = dtl::ct_rounded_size<sizeof(mq_hdr_t), index_align>::value,
+         r_index_size   = dtl::get_rounded_size<size_type>(m_max_num_msg*sizeof(msg_hdr_ptr_t), msg_hdr_align),
+         r_max_msg_size = dtl::get_rounded_size<size_type>(m_max_msg_size, msg_hdr_align) + sizeof(msg_header);
 
       //Pointer to the index
       msg_hdr_ptr_t * const index =  move_detail::force_ptr<msg_hdr_ptr_t*>
@@ -650,7 +650,7 @@ class msg_queue_initialization_func_t
    const size_type m_maxmsgsize;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 template<class VoidPointer>
 inline message_queue_t<VoidPointer>::~message_queue_t()
@@ -659,7 +659,7 @@ inline message_queue_t<VoidPointer>::~message_queue_t()
 template<class VoidPointer>
 inline typename message_queue_t<VoidPointer>::size_type message_queue_t<VoidPointer>::get_mem_size
    (size_type max_msg_size, size_type max_num_msg)
-{  return ipcdetail::mq_hdr_t<VoidPointer>::get_mem_size(max_msg_size, max_num_msg);   }
+{  return dtl::mq_hdr_t<VoidPointer>::get_mem_size(max_msg_size, max_num_msg);   }
 
 template<class VoidPointer>
 inline message_queue_t<VoidPointer>::message_queue_t(create_only_t,
@@ -674,7 +674,7 @@ inline message_queue_t<VoidPointer>::message_queue_t(create_only_t,
               read_write,
               static_cast<void*>(0),
               //Prepare initialization functor
-              ipcdetail::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
+              dtl::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
               perm)
 {}
 
@@ -691,7 +691,7 @@ inline message_queue_t<VoidPointer>::message_queue_t(open_or_create_t,
               read_write,
               static_cast<void*>(0),
               //Prepare initialization functor
-              ipcdetail::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
+              dtl::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
               perm)
 {}
 
@@ -703,7 +703,7 @@ inline message_queue_t<VoidPointer>::message_queue_t(open_only_t, const char *na
               read_write,
               static_cast<void*>(0),
               //Prepare initialization functor
-              ipcdetail::msg_queue_initialization_func_t<VoidPointer> ())
+              dtl::msg_queue_initialization_func_t<VoidPointer> ())
 {}
 
 #if defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -721,7 +721,7 @@ inline message_queue_t<VoidPointer>::message_queue_t(create_only_t,
               read_write,
               static_cast<void*>(0),
               //Prepare initialization functor
-              ipcdetail::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
+              dtl::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
               perm)
 {}
 
@@ -738,7 +738,7 @@ inline message_queue_t<VoidPointer>::message_queue_t(open_or_create_t,
               read_write,
               static_cast<void*>(0),
               //Prepare initialization functor
-              ipcdetail::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
+              dtl::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size),
               perm)
 {}
 
@@ -750,7 +750,7 @@ inline message_queue_t<VoidPointer>::message_queue_t(open_only_t, const wchar_t 
               read_write,
               static_cast<void*>(0),
               //Prepare initialization functor
-              ipcdetail::msg_queue_initialization_func_t<VoidPointer> ())
+              dtl::msg_queue_initialization_func_t<VoidPointer> ())
 {}
 
 #endif //defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -761,7 +761,7 @@ inline message_queue_t<VoidPointer>::message_queue_t(size_type max_num_msg,
    :  m_shmem(get_mem_size(max_msg_size, max_num_msg),
             static_cast<void*>(0),
             //Prepare initialization functor
-            ipcdetail::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size))
+            dtl::msg_queue_initialization_func_t<VoidPointer> (max_num_msg, max_msg_size))
 {}
 
 template<class VoidPointer>
@@ -780,7 +780,7 @@ inline bool message_queue_t<VoidPointer>::timed_send
    (const void *buffer, size_type buffer_size
    ,unsigned int priority, const TimePoint &abs_time)
 {
-   if(ipcdetail::is_pos_infinity(abs_time)){
+   if(dtl::is_pos_infinity(abs_time)){
       this->send(buffer, buffer_size, priority);
       return true;
    }
@@ -793,7 +793,7 @@ inline bool message_queue_t<VoidPointer>::do_send(
                                 const void *buffer,      size_type buffer_size,
                                 unsigned int priority,   const TimePoint &abs_time)
 {
-   ipcdetail::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<ipcdetail::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
+   dtl::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<dtl::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
    //Check if buffer is smaller than maximum allowed
    if (buffer_size > p_hdr->m_max_msg_size) {
       throw interprocess_exception(size_error);
@@ -816,14 +816,14 @@ inline bool message_queue_t<VoidPointer>::do_send(
 
                case blocking :
                   do{
-                     (void)do_cond_wait(ipcdetail::bool_<false>(), p_hdr->m_cond_send, lock, abs_time);
+                     (void)do_cond_wait(dtl::bool_<false>(), p_hdr->m_cond_send, lock, abs_time);
                   }
                   while (p_hdr->is_full());
                break;
 
                case timed :
                   do{
-                     if(!do_cond_wait(ipcdetail::bool_<Block == timed>(), p_hdr->m_cond_send, lock, abs_time)) {
+                     if(!do_cond_wait(dtl::bool_<Block == timed>(), p_hdr->m_cond_send, lock, abs_time)) {
                         if(p_hdr->is_full()){
                            --p_hdr->m_blocked_senders;
                            return false;
@@ -846,7 +846,7 @@ inline bool message_queue_t<VoidPointer>::do_send(
 
       notify_blocked_receivers = 0 != p_hdr->m_blocked_receivers;
       //Insert the first free message in the priority queue
-      ipcdetail::msg_hdr_t<VoidPointer> &free_msg_hdr = p_hdr->queue_free_msg(priority);
+      dtl::msg_hdr_t<VoidPointer> &free_msg_hdr = p_hdr->queue_free_msg(priority);
 
       //Sanity check, free msgs are always cleaned when received
       BOOST_ASSERT(free_msg_hdr.priority == 0);
@@ -888,7 +888,7 @@ inline bool
                                 size_type &recvd_size,   unsigned int &priority,
                                 const TimePoint &abs_time)
 {
-   if(ipcdetail::is_pos_infinity(abs_time)){
+   if(dtl::is_pos_infinity(abs_time)){
       this->receive(buffer, buffer_size, recvd_size, priority);
       return true;
    }
@@ -903,7 +903,7 @@ inline bool
                           size_type &recvd_size,   unsigned int &priority,
                           const TimePoint &abs_time)
 {
-   ipcdetail::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<ipcdetail::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
+   dtl::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<dtl::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
    //Check if buffer is big enough for any message
    if (buffer_size < p_hdr->m_max_msg_size) {
       throw interprocess_exception(size_error);
@@ -926,14 +926,14 @@ inline bool
 
                case blocking :
                   do{
-                     (void)do_cond_wait(ipcdetail::bool_<false>(), p_hdr->m_cond_recv, lock, abs_time);
+                     (void)do_cond_wait(dtl::bool_<false>(), p_hdr->m_cond_recv, lock, abs_time);
                   }
                   while (p_hdr->is_empty());
                break;
 
                case timed :
                   do{
-                     if(!do_cond_wait(ipcdetail::bool_<Block == timed>(), p_hdr->m_cond_recv, lock, abs_time)) {
+                     if(!do_cond_wait(dtl::bool_<Block == timed>(), p_hdr->m_cond_recv, lock, abs_time)) {
                         if(p_hdr->is_empty()){
                            --p_hdr->m_blocked_receivers;
                            return false;
@@ -959,7 +959,7 @@ inline bool
       notify_blocked_senders = 0 != p_hdr->m_blocked_senders;
 
       //There is at least one message ready to pick, get the top one
-      ipcdetail::msg_hdr_t<VoidPointer> &top_msg = p_hdr->top_msg();
+      dtl::msg_hdr_t<VoidPointer> &top_msg = p_hdr->top_msg();
 
       //Get data from the message
       recvd_size     = top_msg.len;
@@ -989,20 +989,20 @@ inline bool
 template<class VoidPointer>
 inline typename message_queue_t<VoidPointer>::size_type message_queue_t<VoidPointer>::get_max_msg() const
 {
-   const ipcdetail::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<const ipcdetail::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
+   const dtl::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<const dtl::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
    return p_hdr ? p_hdr->m_max_num_msg : 0;  }
 
 template<class VoidPointer>
 inline typename message_queue_t<VoidPointer>::size_type message_queue_t<VoidPointer>::get_max_msg_size() const
 {
-   const ipcdetail::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<const ipcdetail::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
+   const dtl::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<const dtl::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
    return p_hdr ? p_hdr->m_max_msg_size : 0;
 }
 
 template<class VoidPointer>
 inline typename message_queue_t<VoidPointer>::size_type message_queue_t<VoidPointer>::get_num_msg() const
 {
-   ipcdetail::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<ipcdetail::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
+   dtl::mq_hdr_t<VoidPointer> *const p_hdr = static_cast<dtl::mq_hdr_t<VoidPointer>*>(m_shmem.get_user_address());
    if(p_hdr){
       //---------------------------------------------
       scoped_lock<interprocess_mutex> lock(p_hdr->m_mutex);

@@ -50,7 +50,7 @@ namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
-namespace ipcdetail{
+namespace dtl{
 
 template < unsigned int Version
          , class T
@@ -77,7 +77,7 @@ class node_allocator_base
    template <int dummy>
    struct node_pool
    {
-      typedef ipcdetail::shared_node_pool
+      typedef dtl::shared_node_pool
          < SegmentManager
          , sizeof_value<T>::value
          , NodesPerBlock
@@ -100,9 +100,9 @@ class node_allocator_base
       pointer_traits<void_pointer>::template
          rebind_pointer<const T>::type                   const_pointer;
    typedef T                                             value_type;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                  reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type            const_reference;
    typedef typename segment_manager::size_type           size_type;
    typedef typename segment_manager::difference_type     difference_type;
@@ -136,14 +136,14 @@ class node_allocator_base
    //!pool. Increments the reference count of the associated node pool.
    //!Can throw boost::interprocess::bad_alloc
    node_allocator_base(segment_manager *segment_mngr)
-      : mp_node_pool(ipcdetail::get_or_create_node_pool<typename node_pool<0>::type>(segment_mngr)) { }
+      : mp_node_pool(dtl::get_or_create_node_pool<typename node_pool<0>::type>(segment_mngr)) { }
 
    //!Copy constructor from other node_allocator_base. Increments the reference
    //!count of the associated node pool. Never throws
    node_allocator_base(const node_allocator_base &other)
       : mp_node_pool(other.get_node_pool())
    {
-      node_pool<0>::get(ipcdetail::to_raw_pointer(mp_node_pool))->inc_ref_count();
+      node_pool<0>::get(dtl::to_raw_pointer(mp_node_pool))->inc_ref_count();
    }
 
    //!Copy constructor from related node_allocator_base. If not present, constructs
@@ -152,7 +152,7 @@ class node_allocator_base
    template<class T2>
    node_allocator_base
       (const node_allocator_base<Version, T2, SegmentManager, NodesPerBlock> &other)
-      : mp_node_pool(ipcdetail::get_or_create_node_pool<typename node_pool<0>::type>(other.get_segment_manager())) { }
+      : mp_node_pool(dtl::get_or_create_node_pool<typename node_pool<0>::type>(other.get_segment_manager())) { }
 
    //!Assignment from other node_allocator_base
    node_allocator_base& operator=(const node_allocator_base &other)
@@ -165,17 +165,17 @@ class node_allocator_base
    //!Destructor, removes node_pool_t from memory
    //!if its reference count reaches to zero. Never throws
    ~node_allocator_base()
-   {  ipcdetail::destroy_node_pool_if_last_link(node_pool<0>::get(ipcdetail::to_raw_pointer(mp_node_pool)));   }
+   {  dtl::destroy_node_pool_if_last_link(node_pool<0>::get(dtl::to_raw_pointer(mp_node_pool)));   }
 
    //!Returns a pointer to the node pool.
    //!Never throws
    void* get_node_pool() const
-   {  return ipcdetail::to_raw_pointer(mp_node_pool);   }
+   {  return dtl::to_raw_pointer(mp_node_pool);   }
 
    //!Returns the segment manager.
    //!Never throws
    segment_manager* get_segment_manager()const
-   {  return node_pool<0>::get(ipcdetail::to_raw_pointer(mp_node_pool))->get_segment_manager();  }
+   {  return node_pool<0>::get(dtl::to_raw_pointer(mp_node_pool))->get_segment_manager();  }
 
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
    //! <b>Requires</b>: Uses-allocator construction of T with allocator argument
@@ -262,7 +262,7 @@ class node_allocator_v1
          >
 {
    public:
-   typedef ipcdetail::node_allocator_base
+   typedef dtl::node_allocator_base
          < 1, T, SegmentManager, NodesPerBlock> base_t;
 
    template<class T2>
@@ -286,7 +286,7 @@ class node_allocator_v1
    {}
 };
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
@@ -304,7 +304,7 @@ template < class T
          >
 class node_allocator
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   :  public ipcdetail::node_allocator_base
+   :  public dtl::node_allocator_base
          < 2
          , T
          , SegmentManager
@@ -314,7 +314,7 @@ class node_allocator
 {
 
    #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
-   typedef ipcdetail::node_allocator_base
+   typedef dtl::node_allocator_base
          < 2, T, SegmentManager, NodesPerBlock> base_t;
    public:
    typedef boost::interprocess::version_type<node_allocator, 2>   version;
@@ -346,9 +346,9 @@ class node_allocator
    typedef implementation_defined::pointer               pointer;
    typedef implementation_defined::const_pointer         const_pointer;
    typedef T                                             value_type;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                  reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type            const_reference;
    typedef typename segment_manager::size_type           size_type;
    typedef typename segment_manager::difference_type     difference_type;

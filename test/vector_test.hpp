@@ -35,14 +35,14 @@ namespace interprocess{
 namespace test{
 
 template<class V1, class V2>
-bool copyable_only(V1 *, V2 *, boost::interprocess::ipcdetail::false_type)
+bool copyable_only(V1 *, V2 *, boost::interprocess::dtl::false_type)
 {
    return true;
 }
 
 //Function to check if both sets are equal
 template<class V1, class V2>
-bool copyable_only(V1 *shmvector, V2 *stdvector, boost::interprocess::ipcdetail::true_type)
+bool copyable_only(V1 *shmvector, V2 *stdvector, boost::interprocess::dtl::true_type)
 {
    typedef typename V1::value_type IntType;
    std::size_t size = shmvector->size();
@@ -186,7 +186,7 @@ int vector_test()
          if(!test::CheckEqualContainers(shmvector, stdvector)) return 1;
 
          if(!copyable_only(shmvector, stdvector
-                        ,ipcdetail::bool_<!ipcdetail::is_same<IntType, test::movable_int>::value>())){
+                        ,dtl::bool_<!dtl::is_same<IntType, test::movable_int>::value>())){
             return 1;
          }
 

@@ -107,7 +107,7 @@ class interprocess_sharable_mutex
    //!Same as `timed_lock`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock(dtl::duration_to_ustime(dur)); }
 
    //!Precondition: The thread must have exclusive ownership of the mutex.
    //!Effects: The calling thread releases the exclusive ownership of the mutex.
@@ -174,7 +174,7 @@ class interprocess_sharable_mutex
    //!Same as `timed_lock_sharable`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_shared_for(const Duration &dur)
-   {  return this->timed_lock_sharable(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock_sharable(dtl::duration_to_ustime(dur)); }
 
    //!Precondition: The thread must have sharable ownership of the mutex.
    //!Effects: The calling thread releases the sharable ownership of the mutex.

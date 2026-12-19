@@ -182,11 +182,11 @@ bool waiter_side(const names &n, const Notifier &notifier, const bool &notifier_
    Condition reply(create_only, n.reply.c_str());
    const shared_turn turn(create_only, n.turn.c_str());
 
-   ipcdetail::OS_thread_t thread;
+   dtl::OS_thread_t thread;
    bool ok = true;
    {
       scoped_lock<Mutex> lock(mutex);
-      if(0 != ipcdetail::thread_launch(thread, notifier))
+      if(0 != dtl::thread_launch(thread, notifier))
          return false;
 
       for(int i = 0; ok && i != Iterations; ++i){
@@ -195,7 +195,7 @@ bool waiter_side(const names &n, const Notifier &notifier, const bool &notifier_
          reply.notify_one();
       }
    }
-   ipcdetail::thread_join(thread);
+   dtl::thread_join(thread);
    return ok && notifier_result;
 }
 
@@ -236,7 +236,7 @@ int main(int argc, char *argv[])
          if(!test_condition<named_condition_any, named_mutex>("any", argv[0]))
             return 1;
          #if defined(BOOST_INTERPROCESS_WINDOWS)
-         if(!test_condition<ipcdetail::winapi_named_condition_any, ipcdetail::winapi_named_mutex>("win", argv[0]))
+         if(!test_condition<dtl::winapi_named_condition_any, dtl::winapi_named_mutex>("win", argv[0]))
             return 1;
          #endif
       }
@@ -250,7 +250,7 @@ int main(int argc, char *argv[])
             ok = notifier_side<named_condition_any, named_mutex>(n);
          #if defined(BOOST_INTERPROCESS_WINDOWS)
          else if(type == "win")
-            ok = notifier_side<ipcdetail::winapi_named_condition_any, ipcdetail::winapi_named_mutex>(n);
+            ok = notifier_side<dtl::winapi_named_condition_any, dtl::winapi_named_mutex>(n);
          #endif
          return ok ? 0 : 1;
       }

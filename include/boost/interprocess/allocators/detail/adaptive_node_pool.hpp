@@ -40,7 +40,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template< class SegmentManager
         , std::size_t NodeSize
@@ -108,12 +108,12 @@ template< class SegmentManager
         , std::size_t NodeAlign
         >
 class shared_adaptive_node_pool
-   :  public ipcdetail::shared_pool_impl
+   :  public dtl::shared_pool_impl
       < private_adaptive_node_pool
          <SegmentManager, NodeSize, NodesPerBlock, MaxFreeBlocks, OverheadPercent, NodeAlign>
       >
 {
-   typedef ipcdetail::shared_pool_impl
+   typedef dtl::shared_pool_impl
       < private_adaptive_node_pool
          <SegmentManager, NodeSize, NodesPerBlock, MaxFreeBlocks, OverheadPercent, NodeAlign>
       > base_t;
@@ -123,7 +123,7 @@ class shared_adaptive_node_pool
    {}
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

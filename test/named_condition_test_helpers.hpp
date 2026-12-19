@@ -81,42 +81,42 @@ class named_condition_test_wrapper
    template <typename L>
    void wait(L& lock)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       NamedCondition::wait(internal_lock);
    }
 
    template <typename L, typename Pr>
    void wait(L& lock, Pr pred)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       NamedCondition::wait(internal_lock, pred);
    }
 
    template <typename L, typename TimePoint>
    bool timed_wait(L& lock, const TimePoint &abs_time)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       return NamedCondition::timed_wait(internal_lock, abs_time);
    }
 
    template <typename L, typename TimePoint, typename Pr>
    bool timed_wait(L& lock, const TimePoint &abs_time, Pr pred)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       return NamedCondition::timed_wait(internal_lock, abs_time, pred);
    }
 
    template <typename L, class TimePoint>
    cv_status wait_until(L& lock, const TimePoint &abs_time)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       return NamedCondition::wait_until(internal_lock, abs_time);
    }
 
    template <typename L, class TimePoint, typename Pr>
    bool wait_until(L& lock, const TimePoint &abs_time, Pr pred)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       return NamedCondition::wait_until(internal_lock, abs_time, pred);
    }
 
@@ -147,7 +147,7 @@ class named_condition_creation_test_wrapper
 
    ~named_condition_creation_test_wrapper()   {
       if(--count_){
-         ipcdetail::interprocess_tester::
+         dtl::interprocess_tester::
             dont_close_on_destruction(static_cast<NamedCondition&>(*this));
       }
    }
@@ -180,7 +180,7 @@ class named_condition_creation_test_wrapper_w
 
    ~named_condition_creation_test_wrapper_w()   {
       if(--count_){
-         ipcdetail::interprocess_tester::
+         dtl::interprocess_tester::
             dont_close_on_destruction(static_cast<NamedCondition&>(*this));
       }
    }

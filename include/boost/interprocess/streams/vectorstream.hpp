@@ -76,7 +76,7 @@
 namespace boost {  namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-namespace ipcdetail {
+namespace dtl {
 
 //Makes the size of the vector n. When the vector supports it, the new
 //characters are not initialized: basic_vectorbuf never reads characters
@@ -161,7 +161,7 @@ struct vectorbuf_extract<CharVector, false>
 
 #endif   //#if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
 //!A streambuf class that controls the transmission of elements to and from
@@ -185,7 +185,7 @@ class basic_vectorbuf
    private:
    typedef std::basic_streambuf<char_type, traits_type> base_t;
    BOOST_INTERPROCESS_STATIC_ASSERT_MSG
-      ((ipcdetail::is_same<char_type, typename CharTraits::char_type>::value)
+      ((dtl::is_same<char_type, typename CharTraits::char_type>::value)
       , "CharTraits::char_type must be the character type of the vector");
 
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_vectorbuf)
@@ -205,7 +205,7 @@ class basic_vectorbuf
    explicit basic_vectorbuf(const VectorParameter &param,
                             std::ios_base::openmode mode
                                  = std::ios_base::in | std::ios_base::out
-                            BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
+                            BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename dtl::vectorbuf_param<VectorParameter>::type * = 0))
       :  base_t(), m_mode(mode), m_vect(param)
    {  this->initialize_pointers();   }
 
@@ -322,7 +322,7 @@ class basic_vectorbuf
       //The state of a moved-from vector is not specified
       m_vect.clear();
       #else
-      vector_type ret(ipcdetail::vectorbuf_extract
+      vector_type ret(dtl::vectorbuf_extract
          <vector_type, ::boost::has_move_emulation_enabled<vector_type>::value>::extract(m_vect));
       #endif
       this->initialize_pointers();
@@ -463,7 +463,7 @@ class basic_vectorbuf
    //Makes the size of the vector n. The new characters are not initialized
    //if the vector supports it, they are written before they are read.
    void resize_uninitialized(std::size_t n)
-   {  ipcdetail::vectorbuf_resize<vector_type>::resize(m_vect, n);   }
+   {  dtl::vectorbuf_resize<vector_type>::resize(m_vect, n);   }
 
    //Positions of the read and write areas and of the high water mark,
    //relative to the start of the vector
@@ -765,7 +765,7 @@ class basic_ivectorstream
    template<class VectorParameter>
    basic_ivectorstream(const VectorParameter &param,
                        std::ios_base::openmode mode = std::ios_base::in
-                       BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
+                       BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename dtl::vectorbuf_param<VectorParameter>::type * = 0))
       : base_t(0) //Initializes first the base class to safely init the virtual basic_ios base
                   //(via basic_ios::init() call in base_t's constructor) without the risk of a
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
@@ -787,7 +787,7 @@ class basic_ivectorstream
       ,  vectorbuf_t(boost::move(static_cast<basic_ivectorstream&>(other).get_buf()))
    {
       this->base_t::rdbuf(&this->get_buf());
-      ipcdetail::ios_move_state(*this, static_cast<basic_ivectorstream&>(other));
+      dtl::ios_move_state(*this, static_cast<basic_ivectorstream&>(other));
    }
    #endif
 
@@ -802,7 +802,7 @@ class basic_ivectorstream
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       base_t::operator=(boost::move(static_cast<base_t&>(o)));
       #else
-      ipcdetail::ios_move_state(*this, o);
+      dtl::ios_move_state(*this, o);
       #endif
       this->get_buf() = boost::move(o.get_buf());
       return *this;
@@ -817,7 +817,7 @@ class basic_ivectorstream
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       base_t::swap(other);
       #else
-      ipcdetail::ios_swap_state(*this, other);
+      dtl::ios_swap_state(*this, other);
       #endif
       this->get_buf().swap(other.get_buf());
    }
@@ -948,7 +948,7 @@ class basic_ovectorstream
    template<class VectorParameter>
    basic_ovectorstream(const VectorParameter &param,
                         std::ios_base::openmode mode = std::ios_base::out
-                        BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
+                        BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename dtl::vectorbuf_param<VectorParameter>::type * = 0))
       : base_t(0) //Initializes first the base class to safely init the virtual basic_ios base
                   //(via basic_ios::init() call in base_t's constructor) without the risk of a
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
@@ -970,7 +970,7 @@ class basic_ovectorstream
       ,  vectorbuf_t(boost::move(static_cast<basic_ovectorstream&>(other).get_buf()))
    {
       this->base_t::rdbuf(&this->get_buf());
-      ipcdetail::ios_move_state(*this, static_cast<basic_ovectorstream&>(other));
+      dtl::ios_move_state(*this, static_cast<basic_ovectorstream&>(other));
    }
    #endif
 
@@ -985,7 +985,7 @@ class basic_ovectorstream
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       base_t::operator=(boost::move(static_cast<base_t&>(o)));
       #else
-      ipcdetail::ios_move_state(*this, o);
+      dtl::ios_move_state(*this, o);
       #endif
       this->get_buf() = boost::move(o.get_buf());
       return *this;
@@ -1000,7 +1000,7 @@ class basic_ovectorstream
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       base_t::swap(other);
       #else
-      ipcdetail::ios_swap_state(*this, other);
+      dtl::ios_swap_state(*this, other);
       #endif
       this->get_buf().swap(other.get_buf());
    }
@@ -1134,7 +1134,7 @@ class basic_vectorstream
    template<class VectorParameter>
    basic_vectorstream(const VectorParameter &param, std::ios_base::openmode mode
                       = std::ios_base::in | std::ios_base::out
-                      BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename ipcdetail::vectorbuf_param<VectorParameter>::type * = 0))
+                      BOOST_MOVE_DOCIGN(BOOST_MOVE_I typename dtl::vectorbuf_param<VectorParameter>::type * = 0))
       : base_t(0) //Initializes first the base class to safely init the virtual basic_ios base
                   //(via basic_ios::init() call in base_t's constructor) without the risk of a
                   //previous throwing vectorbuf constructor. Set the streambuf after risk has gone.
@@ -1156,7 +1156,7 @@ class basic_vectorstream
       ,  vectorbuf_t(boost::move(static_cast<basic_vectorstream&>(other).get_buf()))
    {
       this->base_t::rdbuf(&this->get_buf());
-      ipcdetail::ios_move_state(*this, static_cast<basic_vectorstream&>(other));
+      dtl::ios_move_state(*this, static_cast<basic_vectorstream&>(other));
    }
    #endif
 
@@ -1171,7 +1171,7 @@ class basic_vectorstream
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       base_t::operator=(boost::move(static_cast<base_t&>(o)));
       #else
-      ipcdetail::ios_move_state(*this, o);
+      dtl::ios_move_state(*this, o);
       #endif
       this->get_buf() = boost::move(o.get_buf());
       return *this;
@@ -1186,7 +1186,7 @@ class basic_vectorstream
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       base_t::swap(other);
       #else
-      ipcdetail::ios_swap_state(*this, other);
+      dtl::ios_swap_state(*this, other);
       #endif
       this->get_buf().swap(other.get_buf());
    }

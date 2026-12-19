@@ -144,7 +144,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail{
+namespace dtl{
 
 #if defined (BOOST_INTERPROCESS_WINDOWS)
 
@@ -966,7 +966,7 @@ inline int thread_launch( OS_thread_t & pt, F f )
    return r;
 }
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess {
 }  //namespace boost {
 

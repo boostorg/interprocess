@@ -21,7 +21,7 @@ int main ()
 {
    if(!test::do_test_condition<interprocess_condition_any, interprocess_mutex>())
       return 1;
-   if(!test::do_test_condition<interprocess_condition_any, ipcdetail::spin_mutex>())
+   if(!test::do_test_condition<interprocess_condition_any, dtl::spin_mutex>())
       return 1;
    if(!test::do_test_condition<interprocess_condition_any, interprocess_recursive_mutex>())
       return 1;

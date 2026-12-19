@@ -72,9 +72,9 @@ class allocator_v1
       pointer_traits<cvoid_ptr>::template
          rebind_pointer<const T>::type          const_pointer;
 
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type         reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type   const_reference;
    typedef typename segment_manager::size_type           size_type;
    typedef typename segment_manager::difference_type     difference_type;
@@ -88,7 +88,7 @@ class allocator_v1
 
    //!Returns the segment manager. Never throws
    segment_manager* get_segment_manager()const
-   {  return ipcdetail::to_raw_pointer(mp_mngr);   }
+   {  return dtl::to_raw_pointer(mp_mngr);   }
 /*
    //!Returns address of mutable object. Never throws
    pointer address(reference value) const
@@ -125,12 +125,12 @@ class allocator_v1
 
    //!Deallocates memory previously allocated. Never throws
    void deallocate(const pointer &ptr, size_type)
-   {  mp_mngr->deallocate((void*)ipcdetail::to_raw_pointer(ptr));  }
+   {  mp_mngr->deallocate((void*)dtl::to_raw_pointer(ptr));  }
 
    //!Construct object, calling constructor.
    //!Throws if T(const T&) throws
    void construct(const pointer &ptr, const_reference value)
-   {  new((void*)ipcdetail::to_raw_pointer(ptr)) value_type(value);  }
+   {  new((void*)dtl::to_raw_pointer(ptr)) value_type(value);  }
 
    //!Destroys object. Throws if object's destructor throws
    void destroy(const pointer &ptr)

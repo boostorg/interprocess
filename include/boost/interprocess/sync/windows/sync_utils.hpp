@@ -40,7 +40,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 inline bool bytes_to_str(const void *mem, const std::size_t mem_length, char *out_str, std::size_t &out_length)
 {
@@ -182,7 +182,7 @@ class sync_handles
       }
 
       bool used() const
-      {  return ipcdetail::atomic_load(&m_uses, ipcdetail::mo_seq_cst) != 0u;  }
+      {  return dtl::atomic_load(&m_uses, dtl::mo_seq_cst) != 0u;  }
 
       sync_id                  m_id;
       void                    *m_hnd;
@@ -317,7 +317,7 @@ class sync_handles
    {
       lock_t lock(mtx_);
       handle_data &data = this->priv_obtain(lock, id, mapping_address, 0)->second;
-      ipcdetail::atomic_fetch_add(&data.m_uses, 1u, ipcdetail::mo_seq_cst);
+      dtl::atomic_fetch_add(&data.m_uses, 1u, dtl::mo_seq_cst);
       uses = &data.m_uses;
       return data.m_hnd;
    }
@@ -325,8 +325,8 @@ class sync_handles
    //!Doesn't need the lock: the entry can't be removed while it's used
    static void end_use_semaphore(volatile boost::uint32_t *uses)
    {
-      BOOST_ASSERT(ipcdetail::atomic_load(uses, ipcdetail::mo_seq_cst) != 0u);
-      ipcdetail::atomic_fetch_sub(uses, 1u, ipcdetail::mo_seq_cst);
+      BOOST_ASSERT(dtl::atomic_load(uses, dtl::mo_seq_cst) != 0u);
+      dtl::atomic_fetch_sub(uses, 1u, dtl::mo_seq_cst);
    }
 
    void destroy_handle(const void *mapping_address)
@@ -360,7 +360,7 @@ class sync_handles
 };
 
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

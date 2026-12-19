@@ -55,7 +55,7 @@ class deleter
    {}
 
    void operator()(const pointer &p) const
-   {  mp_mngr->destroy_ptr(ipcdetail::to_raw_pointer(p));   }
+   {  mp_mngr->destroy_ptr(dtl::to_raw_pointer(p));   }
 };
 
 }  //namespace interprocess {

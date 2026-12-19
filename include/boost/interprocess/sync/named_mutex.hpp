@@ -160,7 +160,7 @@ class named_mutex
    //!Same as `timed_lock`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock(dtl::duration_to_ustime(dur)); }
 
    //!Erases a named mutex from the system.
    //!Returns false on error. Never throws.
@@ -179,16 +179,16 @@ class named_mutex
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
-   friend class ipcdetail::interprocess_tester;
+   friend class dtl::interprocess_tester;
    void dont_close_on_destruction();
 
    public:
    #if defined(BOOST_INTERPROCESS_NAMED_MUTEX_USE_POSIX)
-      typedef ipcdetail::posix_named_mutex      internal_mutex_type;
+      typedef dtl::posix_named_mutex      internal_mutex_type;
    #elif defined(BOOST_INTERPROCESS_NAMED_MUTEX_USE_WINAPI)
-      typedef ipcdetail::winapi_named_mutex    internal_mutex_type;
+      typedef dtl::winapi_named_mutex    internal_mutex_type;
    #else
-      typedef ipcdetail::shm_named_mutex        internal_mutex_type;
+      typedef dtl::shm_named_mutex        internal_mutex_type;
    #endif
    internal_mutex_type &internal_mutex()
    {  return m_mut; }
@@ -229,7 +229,7 @@ inline named_mutex::named_mutex(open_only_t, const wchar_t *name)
 #endif   //defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
 inline void named_mutex::dont_close_on_destruction()
-{  ipcdetail::interprocess_tester::dont_close_on_destruction(m_mut); }
+{  dtl::interprocess_tester::dont_close_on_destruction(m_mut); }
 
 inline named_mutex::~named_mutex()
 {}

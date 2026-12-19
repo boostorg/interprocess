@@ -38,7 +38,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template <class T>
 inline T* to_raw_pointer(T* p)
@@ -47,7 +47,7 @@ inline T* to_raw_pointer(T* p)
 template <class Pointer>
 inline typename boost::intrusive::pointer_traits<Pointer>::element_type*
 to_raw_pointer(const Pointer &p)
-{  return boost::interprocess::ipcdetail::to_raw_pointer(p.operator->());  }
+{  return boost::interprocess::dtl::to_raw_pointer(p.operator->());  }
 
 //Rounds "orig_size" by excess to round_to bytes
 template<class SizeType>
@@ -102,7 +102,7 @@ struct ct_max_pow2_less<0, 0>
    static const std::size_t value = 0;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //!Trait class to detect if an index is a node
 //!index. This allows more efficient operations

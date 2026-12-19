@@ -39,7 +39,7 @@ namespace boost {
 namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-namespace ipcdetail{ class interprocess_tester; }
+namespace dtl{ class interprocess_tester; }
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
 //!A recursive mutex with a global name, so it can be found from different
@@ -146,7 +146,7 @@ class named_recursive_mutex
    //!Same as `timed_lock`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock(dtl::duration_to_ustime(dur)); }
 
    //!Erases a named recursive mutex from the system.
    //!Returns false on error. Never throws.
@@ -163,13 +163,13 @@ class named_recursive_mutex
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
-   friend class ipcdetail::interprocess_tester;
+   friend class dtl::interprocess_tester;
    void dont_close_on_destruction();
 
    #if defined(BOOST_INTERPROCESS_NAMED_RECURSIVE_MUTEX_USE_WINAPI)
-      typedef ipcdetail::winapi_named_recursive_mutex   impl_t;
+      typedef dtl::winapi_named_recursive_mutex   impl_t;
    #else
-      typedef ipcdetail::shm_named_recursive_mutex impl_t;
+      typedef dtl::shm_named_recursive_mutex impl_t;
    #endif
    impl_t m_mut;
 
@@ -182,7 +182,7 @@ inline named_recursive_mutex::~named_recursive_mutex()
 {}
 
 inline void named_recursive_mutex::dont_close_on_destruction()
-{  ipcdetail::interprocess_tester::dont_close_on_destruction(m_mut);  }
+{  dtl::interprocess_tester::dont_close_on_destruction(m_mut);  }
 
 inline named_recursive_mutex::named_recursive_mutex(create_only_t, const char *name, const permissions &perm)
    :  m_mut  (create_only, name, perm)

@@ -105,7 +105,7 @@ struct iunordered_set_index_aux
 
       std::size_t operator()(const value_type &val) const
       {
-         const char_type * const beg = ipcdetail::to_raw_pointer(val.name()),
+         const char_type * const beg = dtl::to_raw_pointer(val.name()),
                         * const end = beg + val.name_length();
          return hash_char_range(beg, end);
       }
@@ -204,8 +204,8 @@ class iunordered_set_index
          return old_size;
       }
 
-      for( bucket_type *p = ipcdetail::to_raw_pointer(buckets) + received_size
-         , *pend = ipcdetail::to_raw_pointer(buckets) + old_size
+      for( bucket_type *p = dtl::to_raw_pointer(buckets) + received_size
+         , *pend = dtl::to_raw_pointer(buckets) + old_size
          ; p != pend
          ; ++p){
          p->~bucket_type();

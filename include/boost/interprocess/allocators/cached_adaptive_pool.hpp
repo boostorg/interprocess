@@ -39,7 +39,7 @@ namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
-namespace ipcdetail {
+namespace dtl {
 
 template < class T
          , class SegmentManager
@@ -48,9 +48,9 @@ template < class T
          , unsigned char OverheadPercent = 5
          >
 class cached_adaptive_pool_v1
-   :  public ipcdetail::cached_allocator_impl
+   :  public dtl::cached_allocator_impl
          < T
-         , ipcdetail::shared_adaptive_node_pool
+         , dtl::shared_adaptive_node_pool
             < SegmentManager
             , sizeof_value<T>::value
             , NodesPerBlock
@@ -62,9 +62,9 @@ class cached_adaptive_pool_v1
 {
    BOOST_COPYABLE_AND_MOVABLE_ALT(cached_adaptive_pool_v1)
    public:
-   typedef ipcdetail::cached_allocator_impl
+   typedef dtl::cached_allocator_impl
          < T
-         , ipcdetail::shared_adaptive_node_pool
+         , dtl::shared_adaptive_node_pool
             < SegmentManager
             , sizeof_value<T>::value
             , NodesPerBlock
@@ -111,7 +111,7 @@ class cached_adaptive_pool_v1
    {}
 };
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
@@ -140,9 +140,9 @@ template < class T
          >
 class cached_adaptive_pool
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   :  public ipcdetail::cached_allocator_impl
+   :  public dtl::cached_allocator_impl
          < T
-         , ipcdetail::shared_adaptive_node_pool
+         , dtl::shared_adaptive_node_pool
             < SegmentManager
             , sizeof_value<T>::value
             , NodesPerBlock
@@ -156,9 +156,9 @@ class cached_adaptive_pool
 
    #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
    public:
-   typedef ipcdetail::cached_allocator_impl
+   typedef dtl::cached_allocator_impl
          < T
-         , ipcdetail::shared_adaptive_node_pool
+         , dtl::shared_adaptive_node_pool
             < SegmentManager
             , sizeof_value<T>::value
             , NodesPerBlock
@@ -211,9 +211,9 @@ class cached_adaptive_pool
    typedef implementation_defined::pointer               pointer;
    typedef implementation_defined::const_pointer         const_pointer;
    typedef T                                             value_type;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type                  reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type            const_reference;
    typedef typename segment_manager::size_type           size_type;
    typedef typename segment_manager::difference_type     difference_type;

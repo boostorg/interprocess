@@ -28,7 +28,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 struct two {char _[2];};
 
@@ -68,7 +68,7 @@ struct pointer_type
         typename remove_reference<D>::type>::type type;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

@@ -26,7 +26,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class posix_semaphore
 {
@@ -58,7 +58,7 @@ class posix_semaphore
    sem_t       m_sem;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

@@ -16,5 +16,5 @@ using namespace boost::interprocess;
 
 int main()
 {
-   return test::test_named_condition<ipcdetail::shm_named_condition, ipcdetail::shm_named_mutex>();
+   return test::test_named_condition<dtl::shm_named_condition, dtl::shm_named_mutex>();
 }

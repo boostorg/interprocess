@@ -25,11 +25,11 @@ typedef test::overaligned_copyable_int oint_t;
 //Alias an integer node allocator type
 typedef private_adaptive_pool
    <int, managed_shared_memory::segment_manager> priv_node_allocator_t;
-typedef ipcdetail::private_adaptive_pool_v1
+typedef dtl::private_adaptive_pool_v1
    <int, managed_shared_memory::segment_manager> priv_node_allocator_v1_t;
 typedef private_adaptive_pool
    < oint_t, managed_shared_memory::segment_manager> shmem_onode_allocator_t;
-typedef ipcdetail::private_adaptive_pool_v1
+typedef dtl::private_adaptive_pool_v1
    < oint_t, managed_shared_memory::segment_manager> shmem_onode_allocator_v1_t;
 
 namespace boost {
@@ -40,11 +40,11 @@ template class private_adaptive_pool<int, managed_shared_memory::segment_manager
 template class private_adaptive_pool<oint_t, managed_shared_memory::segment_manager>;
 template class private_adaptive_pool<void, managed_shared_memory::segment_manager>;
 
-namespace ipcdetail {
+namespace dtl {
 
-template class ipcdetail::private_adaptive_pool_v1<int, managed_shared_memory::segment_manager>;
-template class ipcdetail::private_adaptive_pool_v1<oint_t, managed_shared_memory::segment_manager>;
-template class ipcdetail::private_adaptive_pool_v1<void, managed_shared_memory::segment_manager>;
+template class dtl::private_adaptive_pool_v1<int, managed_shared_memory::segment_manager>;
+template class dtl::private_adaptive_pool_v1<oint_t, managed_shared_memory::segment_manager>;
+template class dtl::private_adaptive_pool_v1<void, managed_shared_memory::segment_manager>;
 
 }}}
 

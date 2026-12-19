@@ -203,12 +203,12 @@ void test_wake_other_process(shared_memory_object &shm)
    sem_t_ * const ready = ::new(ready_sem(region)) sem_t_(0);
 
    int result = -1;
-   ipcdetail::OS_thread_t thread;
-   ipcdetail::thread_launch(thread, child_launcher("wait", result));
+   dtl::OS_thread_t thread;
+   dtl::thread_launch(thread, child_launcher("wait", result));
    ready->wait();
-   ipcdetail::thread_sleep_ms(200);
+   dtl::thread_sleep_ms(200);
    sem->post();
-   ipcdetail::thread_join(thread);
+   dtl::thread_join(thread);
    BOOST_INTERPROCESS_CHECK(result == 0);
    sem->~sem_t_();
    ready->~sem_t_();
@@ -221,12 +221,12 @@ void test_condition_wake_other_process(shared_memory_object &shm)
    sem_t_ * const ready = ::new(ready_sem(region)) sem_t_(0);
 
    int result = -1;
-   ipcdetail::OS_thread_t thread;
-   ipcdetail::thread_launch(thread, child_launcher("wait_cond", result));
+   dtl::OS_thread_t thread;
+   dtl::thread_launch(thread, child_launcher("wait_cond", result));
    ready->wait();
-   ipcdetail::thread_sleep_ms(200);
+   dtl::thread_sleep_ms(200);
    notify_value(*data);
-   ipcdetail::thread_join(thread);
+   dtl::thread_join(thread);
    BOOST_INTERPROCESS_CHECK(result == 0);
    data->~cond_data();
    ready->~sem_t_();
@@ -262,17 +262,17 @@ void test_condition_two_mappings(shared_memory_object &shm)
    mapped_region region2(shm, read_write);
    cond_data * const data2 = get<cond_data>(region2);
    bool result = false;
-   ipcdetail::OS_thread_t thread;
+   dtl::OS_thread_t thread;
    {
       mapped_region region1(shm, read_write);
       cond_data * const data1 = ::new(region1.get_address()) cond_data;
       //Use the condition through the first mapping
       BOOST_INTERPROCESS_CHECK(!wait_value(*data1, 10));
-      ipcdetail::thread_launch(thread, value_waiter(*data2, result));
-      ipcdetail::thread_sleep_ms(200);
+      dtl::thread_launch(thread, value_waiter(*data2, result));
+      dtl::thread_sleep_ms(200);
    }
    notify_value(*data2);
-   ipcdetail::thread_join(thread);
+   dtl::thread_join(thread);
    BOOST_INTERPROCESS_CHECK(result);
    data2->~cond_data();
 }
@@ -308,9 +308,9 @@ void test_locked_mutex_two_mappings(shared_memory_object &shm)
    }
    for(int i = 0; i != 2; ++i){
       bool locked = false;
-      ipcdetail::OS_thread_t thread;
-      ipcdetail::thread_launch(thread, try_locker(*mtx2, locked));
-      ipcdetail::thread_join(thread);
+      dtl::OS_thread_t thread;
+      dtl::thread_launch(thread, try_locker(*mtx2, locked));
+      dtl::thread_join(thread);
       //Locked in the first iteration, free in the second one
       BOOST_INTERPROCESS_CHECK(locked == (i == 1));
       if(i == 0)
@@ -325,7 +325,7 @@ static const unsigned NumItems   = 20000;
 
 struct consumer
 {
-   consumer(ipcdetail::winapi_semaphore &sem, bool timed)
+   consumer(dtl::winapi_semaphore &sem, bool timed)
       : m_psem(&sem), m_timed(timed)
    {}
 
@@ -339,16 +339,16 @@ struct consumer
       }
    }
 
-   ipcdetail::winapi_semaphore *m_psem;
+   dtl::winapi_semaphore *m_psem;
    bool m_timed;
 };
 
 void test_no_lost_wakeups()
 {
-   ipcdetail::winapi_semaphore sem(0);
-   ipcdetail::OS_thread_t threads[NumThreads];
+   dtl::winapi_semaphore sem(0);
+   dtl::OS_thread_t threads[NumThreads];
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_launch(threads[i], consumer(sem, i % 2u != 0u));
+      dtl::thread_launch(threads[i], consumer(sem, i % 2u != 0u));
 
    //Post different amounts
    unsigned pending = NumThreads*NumItems;
@@ -358,11 +358,11 @@ void test_no_lost_wakeups()
       sem.post(count);
       pending -= count;
       if(i % 64u == 0u)
-         ipcdetail::thread_yield();
+         dtl::thread_yield();
    }
 
    for(unsigned i = 0; i != NumThreads; ++i)
-      ipcdetail::thread_join(threads[i]);
+      dtl::thread_join(threads[i]);
    BOOST_INTERPROCESS_CHECK(!sem.try_wait());
 }
 
@@ -377,7 +377,7 @@ struct poster
    {
       for(unsigned i = 0; i != NumItems; ++i){
          while(!*m_pnext)
-            ipcdetail::thread_yield();
+            dtl::thread_yield();
          sem_t_ * const sem = *m_pnext;
          *m_pnext = 0;
          sem->post();
@@ -390,15 +390,15 @@ struct poster
 void test_destroy_after_wait()
 {
    sem_t_ * volatile next = 0;
-   ipcdetail::OS_thread_t thread;
-   ipcdetail::thread_launch(thread, poster(next));
+   dtl::OS_thread_t thread;
+   dtl::thread_launch(thread, poster(next));
    for(unsigned i = 0; i != NumItems; ++i){
       sem_t_ * const sem = new sem_t_(0);
       next = sem;
       sem->wait();
       delete sem;
    }
-   ipcdetail::thread_join(thread);
+   dtl::thread_join(thread);
 }
 
 int main(int argc, char **argv)

@@ -23,13 +23,13 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 using boost::container::dtl::tuple;
 using boost::container::dtl::build_number_seq;
 using boost::container::dtl::index_tuple;
 using boost::container::dtl::get;
 
-}}}   //namespace boost { namespace interprocess { namespace ipcdetail {
+}}}   //namespace boost { namespace interprocess { namespace dtl {
 
 #endif   //#ifndef BOOST_INTERPROCESS_DETAIL_VARIADIC_TEMPLATES_TOOLS_HPP

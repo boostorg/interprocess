@@ -34,7 +34,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail{
+namespace dtl{
 
 //!Helper class to define typedefs from IndexTraits
 template <class MapConfig>
@@ -55,17 +55,17 @@ struct map_index_aux
        key_less, allocator_type>                   index_t;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //!Index type based in boost::interprocess::map. Just derives from boost::interprocess::map
 //!and defines the interface needed by managed memory segments
 template <class MapConfig>
 class map_index
    //Derive class from map specialization
-   : private ipcdetail::map_index_aux<MapConfig>::index_t
+   : private dtl::map_index_aux<MapConfig>::index_t
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   typedef ipcdetail::map_index_aux<MapConfig>     index_aux;
+   typedef dtl::map_index_aux<MapConfig>     index_aux;
    typedef typename index_aux::index_t             base_type;
    typedef typename MapConfig::
       segment_manager_base                         segment_manager_base;

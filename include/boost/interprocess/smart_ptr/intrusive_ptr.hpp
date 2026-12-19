@@ -88,7 +88,7 @@ class intrusive_ptr
    intrusive_ptr(const pointer &p, bool add_ref = true) BOOST_NOEXCEPT
 	   : m_ptr(p)
    {
-      if(m_ptr != 0 && add_ref) intrusive_ptr_add_ref(ipcdetail::to_raw_pointer(m_ptr));
+      if(m_ptr != 0 && add_ref) intrusive_ptr_add_ref(dtl::to_raw_pointer(m_ptr));
    }
 
    //!Copy constructor. Copies the internal pointer and if rhs.get() is not
@@ -96,7 +96,7 @@ class intrusive_ptr
    intrusive_ptr(intrusive_ptr const & rhs) BOOST_NOEXCEPT
       :  m_ptr(rhs.m_ptr)
    {
-      if(m_ptr != 0) intrusive_ptr_add_ref(ipcdetail::to_raw_pointer(m_ptr));
+      if(m_ptr != 0) intrusive_ptr_add_ref(dtl::to_raw_pointer(m_ptr));
    }
 
    //!Move constructor. Moves the internal pointer. Does not throw
@@ -111,7 +111,7 @@ class intrusive_ptr
    template<class U> intrusive_ptr(intrusive_ptr<U, VP> const & rhs) BOOST_NOEXCEPT
       :  m_ptr(rhs.get())
    {
-      if(m_ptr != 0) intrusive_ptr_add_ref(ipcdetail::to_raw_pointer(m_ptr));
+      if(m_ptr != 0) intrusive_ptr_add_ref(dtl::to_raw_pointer(m_ptr));
    }
 
    //!Destructor. Calls reset(). Does not throw
@@ -159,7 +159,7 @@ class intrusive_ptr
       if(m_ptr != 0) {
         const pointer ptr = m_ptr;
         m_ptr = 0;
-        intrusive_ptr_release(ipcdetail::to_raw_pointer(ptr));
+        intrusive_ptr_release(dtl::to_raw_pointer(ptr));
       }
    }
 
@@ -271,7 +271,7 @@ void swap(intrusive_ptr<T, VP> & lhs,
 //!operator<< for intrusive_ptr: writes p.get().
 //!
 template<class Ostream, class Y, class VP>
-inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename ipcdetail::enable_if_c
+inline BOOST_INTERPROCESS_DOC1ST(Ostream&, typename dtl::enable_if_c
    < ::boost::move_detail::is_basic_ostream<Ostream>::value BOOST_INTERPROCESS_I Ostream&>::type)
    operator<< (Ostream & os, intrusive_ptr<Y, VP> const & p) BOOST_NOEXCEPT
 {  os << p.get(); return os;  }

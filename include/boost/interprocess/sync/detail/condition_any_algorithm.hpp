@@ -27,7 +27,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 ////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////
@@ -123,7 +123,7 @@ class condition_any_wrapper
    condition_any_wrapper &operator=(const condition_any_wrapper &);
 
    ConditionAnyMembers m_data;
-   typedef ipcdetail::condition_any_algorithm<ConditionAnyMembers> algo_type;
+   typedef dtl::condition_any_algorithm<ConditionAnyMembers> algo_type;
 
    public:
 
@@ -182,7 +182,7 @@ class condition_any_wrapper
    }
 };
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

@@ -151,15 +151,15 @@ class named_semaphore
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
-   friend class ipcdetail::interprocess_tester;
+   friend class dtl::interprocess_tester;
    void dont_close_on_destruction();
 
    #if defined(BOOST_INTERPROCESS_NAMED_SEMAPHORE_USES_POSIX_SEMAPHORES)
-      typedef ipcdetail::posix_named_semaphore   impl_t;
+      typedef dtl::posix_named_semaphore   impl_t;
    #elif defined(BOOST_INTERPROCESS_NAMED_SEMAPHORE_USE_WINAPI)
-      typedef ipcdetail::winapi_named_semaphore impl_t;
+      typedef dtl::winapi_named_semaphore impl_t;
    #else
-      typedef ipcdetail::shm_named_semaphore     impl_t;
+      typedef dtl::shm_named_semaphore     impl_t;
    #endif
    impl_t m_sem;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
@@ -203,7 +203,7 @@ inline named_semaphore::~named_semaphore()
 {}
 
 inline void named_semaphore::dont_close_on_destruction()
-{  ipcdetail::interprocess_tester::dont_close_on_destruction(m_sem);  }
+{  dtl::interprocess_tester::dont_close_on_destruction(m_sem);  }
 
 inline void named_semaphore::wait()
 {  m_sem.wait();  }

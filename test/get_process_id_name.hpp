@@ -44,7 +44,7 @@ inline void get_process_id_name(std::string &str)
 {
    std::stringstream sstr;
    sstr << "bip" << std::hex
-        << boost::interprocess::ipcdetail::get_current_process_id()
+        << boost::interprocess::dtl::get_current_process_id()
         << get_process_unique_stamp() << std::ends;
    str = sstr.str().c_str();
 }
@@ -53,7 +53,7 @@ inline void get_process_id_ptr_name(std::string &str, const void *ptr)
 {
    std::stringstream sstr;
    sstr << "bip" << std::hex
-        << boost::interprocess::ipcdetail::get_current_process_id()
+        << boost::interprocess::dtl::get_current_process_id()
         << get_process_unique_stamp()
         << reinterpret_cast<std::size_t>(ptr) << std::ends;
    str = sstr.str().c_str();
@@ -97,7 +97,7 @@ inline const char *add_to_process_id_ptr_name(const char *name, void *ptr)
 
 inline std::string get_filename()
 {
-   std::string ret (ipcdetail::get_temporary_path());
+   std::string ret (dtl::get_temporary_path());
    ret += "/";
    ret += test::get_process_id_name();
    return ret;
@@ -111,7 +111,7 @@ inline void get_process_id_wname(std::wstring &str)
 {
    std::wstringstream sstr;
    sstr << L"bip" << std::hex
-        << boost::interprocess::ipcdetail::get_current_process_id()
+        << boost::interprocess::dtl::get_current_process_id()
         << get_process_unique_stamp() << std::ends;
    str = sstr.str().c_str();
 }
@@ -140,7 +140,7 @@ inline const wchar_t *add_to_process_id_name(const wchar_t *name)
 
 inline std::wstring get_wfilename()
 {
-   std::wstring ret (ipcdetail::get_temporary_wpath());
+   std::wstring ret (dtl::get_temporary_wpath());
    ret += L"/";
    ret += test::get_process_id_wname();
    return ret;

@@ -24,7 +24,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template<class Lock>
 class internal_mutex_lock
@@ -102,7 +102,7 @@ class lock_to_wait
       {  return l_.timed_wait(abs_time);   }
 };
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

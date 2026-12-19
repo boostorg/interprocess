@@ -35,7 +35,7 @@
 namespace boost {
 namespace interprocess {
 
-namespace ipcdetail {
+namespace dtl {
 
 template
       <
@@ -55,14 +55,14 @@ struct shmem_open_or_create
       = segment_manager_alignment > AllocationAlgorithm::Alignment
       ? segment_manager_alignment : AllocationAlgorithm::Alignment;
 
-   typedef ipcdetail::managed_open_or_create_impl
+   typedef dtl::managed_open_or_create_impl
       < shared_memory_object
       , final_segment_manager_alignment
       , true
       , false> type;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //!A basic shared memory named object creation class. Initializes the
 //!shared memory segment. Inherits all basic functionality from
@@ -74,21 +74,21 @@ template
          template<class IndexConfig> class IndexType
       >
 class basic_managed_shared_memory
-   : public ipcdetail::basic_managed_memory_impl
+   : public dtl::basic_managed_memory_impl
       < CharType, AllocationAlgorithm, IndexType
-      , ipcdetail::shmem_open_or_create<CharType, AllocationAlgorithm, IndexType>::type::ManagedOpenOrCreateUserOffset>
-   , private ipcdetail::shmem_open_or_create<CharType, AllocationAlgorithm, IndexType>::type
+      , dtl::shmem_open_or_create<CharType, AllocationAlgorithm, IndexType>::type::ManagedOpenOrCreateUserOffset>
+   , private dtl::shmem_open_or_create<CharType, AllocationAlgorithm, IndexType>::type
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   typedef typename ipcdetail::shmem_open_or_create
+   typedef typename dtl::shmem_open_or_create
       < CharType
       , AllocationAlgorithm
       , IndexType>::type                                 base2_t;
-   typedef ipcdetail::basic_managed_memory_impl
+   typedef dtl::basic_managed_memory_impl
       <CharType, AllocationAlgorithm, IndexType,
       base2_t::ManagedOpenOrCreateUserOffset>            base_t;
 
-   typedef ipcdetail::create_open_func<base_t>        create_open_func_t;
+   typedef dtl::create_open_func<base_t>        create_open_func_t;
 
    basic_managed_shared_memory *get_this_pointer()
    {  return this;   }
@@ -124,7 +124,7 @@ class basic_managed_shared_memory
                              size_type size, const void *addr = 0, const permissions& perm = permissions())
       : base_t()
       , base2_t(create_only, name, size, read_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoCreate), perm)
+                create_open_func_t(get_this_pointer(), dtl::DoCreate), perm)
    {}
 
    //!Creates shared memory and creates and places the segment manager if
@@ -137,7 +137,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_or_create, name, size, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpenOrCreate), perm)
+                dtl::DoOpenOrCreate), perm)
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -148,7 +148,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_only, name, copy_on_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -159,7 +159,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_only, name, read_only, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -169,7 +169,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_only, name, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    #if defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -183,7 +183,7 @@ class basic_managed_shared_memory
                              size_type size, const void *addr = 0, const permissions& perm = permissions())
       : base_t()
       , base2_t(create_only, name, size, read_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoCreate), perm)
+                create_open_func_t(get_this_pointer(), dtl::DoCreate), perm)
    {}
 
    //!Creates shared memory and creates and places the segment manager if
@@ -199,7 +199,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_or_create, name, size, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpenOrCreate), perm)
+                dtl::DoOpenOrCreate), perm)
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -213,7 +213,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_only, name, copy_on_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -227,7 +227,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_only, name, read_only, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -240,7 +240,7 @@ class basic_managed_shared_memory
       : base_t()
       , base2_t(open_only, name, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    #endif //defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)

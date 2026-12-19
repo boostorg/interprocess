@@ -109,7 +109,7 @@ class ConcurrentThrowingClass
       arrived.wait_at_least(concurrent_thread_count);
       //Let the peer threads reach the singleton wait loop before failing
       for(unsigned i = 0; i != 1000u; ++i){
-         ipcdetail::thread_yield();
+         dtl::thread_yield();
       }
       throw int(0);
    }
@@ -127,7 +127,7 @@ void concurrent_throwing_get(void *, volatile boost::uint32_t &returned_count)
    BOOST_INTERPROCESS_TRY{
       ThrowingSingleton::get();
       //get() must never return when the singleton could not be constructed
-      ipcdetail::atomic_fetch_add(&returned_count, 1u, ipcdetail::mo_seq_cst);
+      dtl::atomic_fetch_add(&returned_count, 1u, dtl::mo_seq_cst);
    }
    BOOST_INTERPROCESS_CATCH(...){
    } BOOST_INTERPROCESS_CATCH_END
@@ -141,19 +141,19 @@ int concurrent_throwing_singleton_test()
    typedef IntermoduleType<ThrowingType, true, false>    ThrowingSingleton;
 
    volatile boost::uint32_t returned_count = 0u;
-   ipcdetail::OS_thread_t threads[concurrent_thread_count];
+   dtl::OS_thread_t threads[concurrent_thread_count];
 
    for(boost::uint32_t i = 0; i != concurrent_thread_count; ++i){
-      ipcdetail::thread_launch
+      dtl::thread_launch
          ( threads[i]
          , test::thread_adapter<volatile boost::uint32_t>
             (&concurrent_throwing_get<Tag, ThrowingSingleton>, 0, returned_count));
    }
    for(boost::uint32_t i = 0; i != concurrent_thread_count; ++i){
-      ipcdetail::thread_join(threads[i]);
+      dtl::thread_join(threads[i]);
    }
 
-   return ipcdetail::atomic_load(&returned_count, ipcdetail::mo_seq_cst) ? 1 : 0;
+   return dtl::atomic_load(&returned_count, dtl::mo_seq_cst) ? 1 : 0;
 }
 
 //A class simulating a logger
@@ -349,13 +349,13 @@ int dead_reference_singleton_test()
 //reduce name length
 template<typename C, bool LazyInit, bool Phoenix>
 class port_singleton
-   : public ipcdetail::portable_intermodule_singleton<C, LazyInit, Phoenix>
+   : public dtl::portable_intermodule_singleton<C, LazyInit, Phoenix>
 {};
 
 #ifdef BOOST_INTERPROCESS_WINDOWS
 template<typename C, bool LazyInit, bool Phoenix>
 class win_singleton
-   : public ipcdetail::windows_intermodule_singleton< C, LazyInit, Phoenix>
+   : public dtl::windows_intermodule_singleton< C, LazyInit, Phoenix>
 {};
 #endif
 

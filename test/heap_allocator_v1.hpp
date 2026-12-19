@@ -70,9 +70,9 @@ class heap_allocator_v1
    typedef typename boost::intrusive::
       pointer_traits<cvoid_ptr>::template
          rebind_pointer<const T>::type          const_pointer;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <value_type>::type         reference;
-   typedef typename ipcdetail::add_reference
+   typedef typename dtl::add_reference
                      <const value_type>::type   const_reference;
    typedef typename SegmentManager::size_type            size_type;
    typedef typename SegmentManager::difference_type      difference_type;
@@ -86,7 +86,7 @@ class heap_allocator_v1
 
    //!Returns the segment manager. Never throws
    segment_manager* get_segment_manager()const
-   {  return ipcdetail::to_raw_pointer(mp_mngr);   }
+   {  return dtl::to_raw_pointer(mp_mngr);   }
 
    //!Returns address of mutable object. Never throws
    pointer address(reference value) const
@@ -121,14 +121,14 @@ class heap_allocator_v1
    //!Deallocates memory previously allocated. Never throws
    void deallocate(const pointer &ptr, size_type)
    {
-      char *ptr_raw = (char*)ipcdetail::to_raw_pointer(ptr);
+      char *ptr_raw = (char*)dtl::to_raw_pointer(ptr);
       ::delete[] ptr_raw;
    }
 
    //!Construct object, calling constructor.
    //!Throws if T(const T&) throws
    void construct(const pointer &ptr, const_reference value)
-   {  new((void*)ipcdetail::to_raw_pointer(ptr)) value_type(value);  }
+   {  new((void*)dtl::to_raw_pointer(ptr)) value_type(value);  }
 
    //!Destroys object. Throws if object's destructor throws
    void destroy(const pointer &ptr)

@@ -86,15 +86,15 @@ void test_types_and_conversions()
    typedef offset_ptr<volatile int>       pvint_t;
    typedef offset_ptr<const volatile int> pcvint_t;
 
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pint_t::element_type, int>::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pcint_t::element_type, const int>::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pvint_t::element_type, volatile int>::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pcvint_t::element_type, const volatile int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pint_t::element_type, int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pcint_t::element_type, const int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pvint_t::element_type, volatile int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pcvint_t::element_type, const volatile int>::value));
 
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pint_t::value_type,   int>::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pcint_t::value_type,  int>::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pvint_t::value_type,  int>::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pcvint_t::value_type, int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pint_t::value_type,   int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pcint_t::value_type,  int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pvint_t::value_type,  int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pcvint_t::value_type, int>::value));
    int dummy_int = 9;
 
    {  pint_t pint(&dummy_int);
@@ -367,10 +367,10 @@ bool test_pointer_traits()
 {
    typedef offset_ptr<int> OInt;
    typedef boost::intrusive::pointer_traits< OInt > PTOInt;
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<PTOInt::element_type, int>::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<PTOInt::pointer, OInt >::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<PTOInt::difference_type, OInt::difference_type >::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<PTOInt::rebind_pointer<double>::type, offset_ptr<double> >::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<PTOInt::element_type, int>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<PTOInt::pointer, OInt >::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<PTOInt::difference_type, OInt::difference_type >::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<PTOInt::rebind_pointer<double>::type, offset_ptr<double> >::value));
    int dummy;
    OInt oi(&dummy);
    if(boost::intrusive::pointer_traits<OInt>::pointer_to(dummy) != oi){
@@ -546,7 +546,7 @@ void test_cast()
 //
 //////////////////////////////////////////////////////////////////////////////
 
-//ipcdetail::is_same can't be used with reference types
+//dtl::is_same can't be used with reference types
 template<class T, class U>
 struct op_is_same
 {  static const bool value = false;  };
@@ -577,16 +577,16 @@ void test_nested_types()
    //rebind
    #if defined(BOOST_NO_CXX11_TEMPLATE_ALIASES)
    BOOST_INTERPROCESS_STATIC_ASSERT
-      ((ipcdetail::is_same<pint_t::rebind<double>::other, offset_ptr<double> >::value));
+      ((dtl::is_same<pint_t::rebind<double>::other, offset_ptr<double> >::value));
    #else
    BOOST_INTERPROCESS_STATIC_ASSERT
-      ((ipcdetail::is_same<pint_t::rebind<double>, offset_ptr<double> >::value));
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<pint_t::other, pint_t>::value));
+      ((dtl::is_same<pint_t::rebind<double>, offset_ptr<double> >::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<pint_t::other, pint_t>::value));
    #endif
 
    //Backwards compatibility with pointer_to_other
    BOOST_INTERPROCESS_STATIC_ASSERT
-      ((ipcdetail::is_same<boost::pointer_to_other<pint_t, double>::type, offset_ptr<double> >::value));
+      ((dtl::is_same<boost::pointer_to_other<pint_t, double>::type, offset_ptr<double> >::value));
 
    //Optimization traits
    BOOST_INTERPROCESS_STATIC_ASSERT((boost::has_trivial_destructor<pint_t>::value));
@@ -878,7 +878,7 @@ void test_to_raw_pointer()
    int dummy_int = 0;
    const offset_ptr<int> p(&dummy_int);
    BOOST_TEST(boost::interprocess::to_raw_pointer(p) == &dummy_int);
-   BOOST_TEST(ipcdetail::to_raw_pointer(p) == &dummy_int);
+   BOOST_TEST(dtl::to_raw_pointer(p) == &dummy_int);
 
    const offset_ptr<int> null_p;
    BOOST_TEST(boost::interprocess::to_raw_pointer(null_p) == 0);
@@ -935,7 +935,7 @@ void test_custom_offset_type()
    typedef offset_ptr<int,  std::ptrdiff_t, boost::uint64_t, 8u> p64_t;
    typedef offset_ptr<void, std::ptrdiff_t, boost::uint64_t, 8u> pv64_t;
 
-   BOOST_INTERPROCESS_STATIC_ASSERT((ipcdetail::is_same<p64_t::offset_type, boost::uint64_t>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((dtl::is_same<p64_t::offset_type, boost::uint64_t>::value));
    BOOST_INTERPROCESS_STATIC_ASSERT(sizeof(p64_t) >= sizeof(boost::uint64_t));
    BOOST_INTERPROCESS_STATIC_ASSERT(boost::move_detail::alignment_of<p64_t>::value >= 8u);
 

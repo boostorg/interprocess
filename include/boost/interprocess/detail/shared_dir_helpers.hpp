@@ -32,7 +32,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template<class CharT>
 struct shared_dir_constants;
@@ -276,7 +276,7 @@ inline void add_leading_slash(const CharT *name, std::basic_string<CharT> &new_n
 
 }  //namespace boost{
 }  //namespace interprocess {
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 #include <boost/interprocess/detail/config_end.hpp>
 

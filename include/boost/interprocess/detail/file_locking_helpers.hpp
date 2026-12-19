@@ -48,7 +48,7 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 #if defined(BOOST_INTERPROCESS_WINDOWS)
 
@@ -270,7 +270,7 @@ inline bool compare_file_serial(int fd, const locking_file_serial_id &id)
 
 #endif
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

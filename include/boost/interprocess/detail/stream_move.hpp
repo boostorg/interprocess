@@ -26,7 +26,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 #if !defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
 
@@ -63,14 +63,14 @@ void ios_swap_state(std::basic_ios<CharT, CharTraits> &x, std::basic_ios<CharT, 
       return;
    null_streambuf<CharT, CharTraits> buf;
    std::basic_ios<CharT, CharTraits> tmp(&buf);
-   ipcdetail::ios_move_state(tmp, x);
-   ipcdetail::ios_move_state(x, y);
-   ipcdetail::ios_move_state(y, tmp);
+   dtl::ios_move_state(tmp, x);
+   dtl::ios_move_state(x, y);
+   dtl::ios_move_state(y, tmp);
 }
 
 #endif   //#if !defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

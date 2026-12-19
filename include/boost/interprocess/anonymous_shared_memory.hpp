@@ -45,7 +45,7 @@ namespace interprocess {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
-namespace ipcdetail{
+namespace dtl{
 
    class raw_mapped_region_creator
    {
@@ -106,7 +106,7 @@ anonymous_shared_memory(std::size_t size, void *address = 0)
    if(fd != -1)
       close(fd);
 
-   return ipcdetail::raw_mapped_region_creator::create_posix_mapped_region(address, size);
+   return dtl::raw_mapped_region_creator::create_posix_mapped_region(address, size);
 }
 #else
 {

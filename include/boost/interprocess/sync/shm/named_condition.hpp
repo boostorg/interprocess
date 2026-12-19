@@ -47,7 +47,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 class interprocess_tester;
@@ -169,13 +169,13 @@ class shm_named_condition
    //!standard library interface and uses relative timeouts.
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur)); }
 
    //!Same as `timed_wait`, but this function is modeled after the
    //!standard library interface and uses relative timeouts
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur), pred); }
 
    //!Erases a named condition from the system.
    //!Returns false on error. Never throws.
@@ -210,7 +210,7 @@ class shm_named_condition
       condvar_type   m_cond;
    };
 
-   typedef ipcdetail::condition_any_wrapper<internal_condition_members> internal_condition;
+   typedef dtl::condition_any_wrapper<internal_condition_members> internal_condition;
    #else    //defined (BOOST_INTERPROCESS_NAMED_MUTEX_USES_POSIX_SEMAPHORES)
    typedef interprocess_condition internal_condition;
    #endif   //defined (BOOST_INTERPROCESS_NAMED_MUTEX_USES_POSIX_SEMAPHORES)
@@ -218,14 +218,14 @@ class shm_named_condition
    internal_condition &internal_cond()
    {  return *static_cast<internal_condition*>(m_shmem.get_user_address()); }
 
-   friend class boost::interprocess::ipcdetail::interprocess_tester;
+   friend class boost::interprocess::dtl::interprocess_tester;
    void dont_close_on_destruction();
 
-   typedef ipcdetail::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
+   typedef dtl::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
    open_create_impl_t m_shmem;
 
-   template <class T, class Arg> friend class boost::interprocess::ipcdetail::named_creation_functor;
-   typedef boost::interprocess::ipcdetail::named_creation_functor<internal_condition> construct_func_t;
+   template <class T, class Arg> friend class boost::interprocess::dtl::named_creation_functor;
+   typedef boost::interprocess::dtl::named_creation_functor<internal_condition> construct_func_t;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };
 
@@ -338,7 +338,7 @@ inline bool shm_named_condition::remove(const wchar_t *name)
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

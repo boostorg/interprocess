@@ -70,9 +70,9 @@ int test_owner_dead_mutex_impl(EOwnerDeadLockType lock_type)
    M mtx;
 
    // Locker thread launches and exits without releasing the mutex
-   ipcdetail::OS_thread_t tm1;
-   ipcdetail::thread_launch(tm1, thread_adapter<M>(&lock_and_exit, 0, mtx));
-   ipcdetail::thread_join(tm1);
+   dtl::OS_thread_t tm1;
+   dtl::thread_launch(tm1, thread_adapter<M>(&lock_and_exit, 0, mtx));
+   dtl::thread_join(tm1);
    BOOST_INTERPROCESS_TRY {
       test_owner_dead_mutex_do_lock(mtx, lock_type);
    }

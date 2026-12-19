@@ -18,7 +18,7 @@ using namespace boost::interprocess;
 
 int main ()
 {
-   if(!test::do_test_condition<ipcdetail::spin_condition, ipcdetail::spin_mutex>())
+   if(!test::do_test_condition<dtl::spin_condition, dtl::spin_mutex>())
       return 1;
 
    return 0;

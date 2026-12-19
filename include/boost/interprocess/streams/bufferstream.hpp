@@ -80,7 +80,7 @@ class basic_bufferbuf
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
    BOOST_INTERPROCESS_STATIC_ASSERT_MSG
-      ((ipcdetail::is_same<char_type, typename CharTraits::char_type>::value)
+      ((dtl::is_same<char_type, typename CharTraits::char_type>::value)
       , "CharTraits::char_type must be the character type of the buffer");
 
    //Non-copyable: a copy would use the same buffer (like std::basic_spanbuf)
@@ -415,7 +415,7 @@ class basic_ibufferstream :
    #else
       :  bufferbuf_t(boost::move(static_cast<basic_ibufferstream&>(other).get_buf()))
       ,  basic_istream_t(this)
-   {  ipcdetail::ios_move_state(*this, static_cast<basic_ibufferstream&>(other));  }
+   {  dtl::ios_move_state(*this, static_cast<basic_ibufferstream&>(other));  }
    #endif
 
    //!Move assignment. Takes the buffer, the mode, the positions, the format
@@ -428,7 +428,7 @@ class basic_ibufferstream :
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       basic_istream_t::operator=(boost::move(static_cast<basic_istream_t&>(o)));
       #else
-      ipcdetail::ios_move_state(*this, o);
+      dtl::ios_move_state(*this, o);
       #endif
       this->get_buf() = boost::move(o.get_buf());
       return *this;
@@ -443,7 +443,7 @@ class basic_ibufferstream :
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       basic_istream_t::swap(other);
       #else
-      ipcdetail::ios_swap_state(*this, other);
+      dtl::ios_swap_state(*this, other);
       #endif
       this->get_buf().swap(other.get_buf());
    }
@@ -549,7 +549,7 @@ class basic_obufferstream :
    #else
       :  bufferbuf_t(boost::move(static_cast<basic_obufferstream&>(other).get_buf()))
       ,  basic_ostream_t(this)
-   {  ipcdetail::ios_move_state(*this, static_cast<basic_obufferstream&>(other));  }
+   {  dtl::ios_move_state(*this, static_cast<basic_obufferstream&>(other));  }
    #endif
 
    //!Move assignment. Takes the buffer, the mode, the positions, the format
@@ -562,7 +562,7 @@ class basic_obufferstream :
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       basic_ostream_t::operator=(boost::move(static_cast<basic_ostream_t&>(o)));
       #else
-      ipcdetail::ios_move_state(*this, o);
+      dtl::ios_move_state(*this, o);
       #endif
       this->get_buf() = boost::move(o.get_buf());
       return *this;
@@ -577,7 +577,7 @@ class basic_obufferstream :
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       basic_ostream_t::swap(other);
       #else
-      ipcdetail::ios_swap_state(*this, other);
+      dtl::ios_swap_state(*this, other);
       #endif
       this->get_buf().swap(other.get_buf());
    }
@@ -689,7 +689,7 @@ class basic_bufferstream :
    #else
       :  bufferbuf_t(boost::move(static_cast<basic_bufferstream&>(other).get_buf()))
       ,  basic_iostream_t(this)
-   {  ipcdetail::ios_move_state(*this, static_cast<basic_bufferstream&>(other));  }
+   {  dtl::ios_move_state(*this, static_cast<basic_bufferstream&>(other));  }
    #endif
 
    //!Move assignment. Takes the buffer, the mode, the positions, the format
@@ -702,7 +702,7 @@ class basic_bufferstream :
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       basic_iostream_t::operator=(boost::move(static_cast<basic_iostream_t&>(o)));
       #else
-      ipcdetail::ios_move_state(*this, o);
+      dtl::ios_move_state(*this, o);
       #endif
       this->get_buf() = boost::move(o.get_buf());
       return *this;
@@ -717,7 +717,7 @@ class basic_bufferstream :
       #if defined(BOOST_INTERPROCESS_HAS_MOVABLE_STREAMS)
       basic_iostream_t::swap(other);
       #else
-      ipcdetail::ios_swap_state(*this, other);
+      dtl::ios_swap_state(*this, other);
       #endif
       this->get_buf().swap(other.get_buf());
    }

@@ -46,7 +46,7 @@ void hold_lock(data<SM> *pdata, unsigned msecs)
       BOOST_INTERPROCESS_CHECK(pdata->m_release.wait());
    }
    else if(msecs){
-      boost::interprocess::ipcdetail::thread_sleep_ms(msecs);
+      boost::interprocess::dtl::thread_sleep_ms(msecs);
    }
 }
 
@@ -111,8 +111,8 @@ void test_plain_sharable_mutex()
       data<SM> s2(2);
 
       // Writer one launches and holds the lock until released.
-      boost::interprocess::ipcdetail::OS_thread_t tw1;
-      boost::interprocess::ipcdetail::thread_launch(tw1, thread_adapter<SM>(plain_exclusive, &e1, mtx));
+      boost::interprocess::dtl::OS_thread_t tw1;
+      boost::interprocess::dtl::thread_launch(tw1, thread_adapter<SM>(plain_exclusive, &e1, mtx));
 
       //Wait until e1 really owns the mutex, so that it is guaranteed to be
       //the first writer no matter how loaded the machine is
@@ -120,8 +120,8 @@ void test_plain_sharable_mutex()
 
       // Writer two launches and tries to grab the lock, which writer one
       //  is already holding.
-      boost::interprocess::ipcdetail::OS_thread_t tw2;
-      boost::interprocess::ipcdetail::thread_launch(tw2, thread_adapter<SM>(plain_exclusive, &e2, mtx));
+      boost::interprocess::dtl::OS_thread_t tw2;
+      boost::interprocess::dtl::thread_launch(tw2, thread_adapter<SM>(plain_exclusive, &e2, mtx));
 
       // Wait until writer two is about to lock, so that the readers below
       //  arrive with a writer already queued. This only shapes the scenario,
@@ -131,10 +131,10 @@ void test_plain_sharable_mutex()
 
       // Readers launch, after writer two, and while writer 1 still holds
       //   the lock
-      boost::interprocess::ipcdetail::OS_thread_t thr1;
-      boost::interprocess::ipcdetail::thread_launch(thr1, thread_adapter<SM>(plain_shared,&s1, mtx));
-      boost::interprocess::ipcdetail::OS_thread_t thr2;
-      boost::interprocess::ipcdetail::thread_launch(thr2, thread_adapter<SM>(plain_shared,&s2, mtx));
+      boost::interprocess::dtl::OS_thread_t thr1;
+      boost::interprocess::dtl::thread_launch(thr1, thread_adapter<SM>(plain_shared,&s1, mtx));
+      boost::interprocess::dtl::OS_thread_t thr2;
+      boost::interprocess::dtl::thread_launch(thr2, thread_adapter<SM>(plain_shared,&s2, mtx));
 
       //Only once every peer is about to lock can writer one release, so all
       //of them provably find the mutex owned
@@ -142,10 +142,10 @@ void test_plain_sharable_mutex()
       BOOST_INTERPROCESS_CHECK(s2.m_locking.wait());
       e1.m_release.signal();
 
-      boost::interprocess::ipcdetail::thread_join(thr2);
-      boost::interprocess::ipcdetail::thread_join(thr1);
-      boost::interprocess::ipcdetail::thread_join(tw2);
-      boost::interprocess::ipcdetail::thread_join(tw1);
+      boost::interprocess::dtl::thread_join(thr2);
+      boost::interprocess::dtl::thread_join(thr1);
+      boost::interprocess::dtl::thread_join(tw2);
+      boost::interprocess::dtl::thread_join(tw1);
 
       //We can only assure that the writer will be first
       BOOST_INTERPROCESS_CHECK(e1.m_value == 10);
@@ -165,10 +165,10 @@ void test_plain_sharable_mutex()
       data<SM> e2(2);
 
       //We launch 2 readers, that will keep the sharable lock until released
-      boost::interprocess::ipcdetail::OS_thread_t thr1;
-      boost::interprocess::ipcdetail::thread_launch(thr1, thread_adapter<SM>(plain_shared,&s1, mtx));
-      boost::interprocess::ipcdetail::OS_thread_t thr2;
-      boost::interprocess::ipcdetail::thread_launch(thr2, thread_adapter<SM>(plain_shared,&s2, mtx));
+      boost::interprocess::dtl::OS_thread_t thr1;
+      boost::interprocess::dtl::thread_launch(thr1, thread_adapter<SM>(plain_shared,&s1, mtx));
+      boost::interprocess::dtl::OS_thread_t thr2;
+      boost::interprocess::dtl::thread_launch(thr2, thread_adapter<SM>(plain_shared,&s2, mtx));
 
       //Wait until both readers really own the sharable lock, so that they are
       //guaranteed to read the value before any writer changes it
@@ -176,11 +176,11 @@ void test_plain_sharable_mutex()
       BOOST_INTERPROCESS_CHECK(s2.m_acquired.wait());
 
       // We launch two writers, that should block until the readers end
-      boost::interprocess::ipcdetail::OS_thread_t tw1;
-      boost::interprocess::ipcdetail::thread_launch(tw1, thread_adapter<SM>(plain_exclusive,&e1, mtx));
+      boost::interprocess::dtl::OS_thread_t tw1;
+      boost::interprocess::dtl::thread_launch(tw1, thread_adapter<SM>(plain_exclusive,&e1, mtx));
 
-      boost::interprocess::ipcdetail::OS_thread_t tw2;
-      boost::interprocess::ipcdetail::thread_launch(tw2, thread_adapter<SM>(plain_exclusive,&e2, mtx));
+      boost::interprocess::dtl::OS_thread_t tw2;
+      boost::interprocess::dtl::thread_launch(tw2, thread_adapter<SM>(plain_exclusive,&e2, mtx));
 
       //Only once both writers are about to lock can the readers release
       BOOST_INTERPROCESS_CHECK(e1.m_locking.wait());
@@ -188,10 +188,10 @@ void test_plain_sharable_mutex()
       s1.m_release.signal();
       s2.m_release.signal();
 
-      boost::interprocess::ipcdetail::thread_join(tw2);
-      boost::interprocess::ipcdetail::thread_join(tw1);
-      boost::interprocess::ipcdetail::thread_join(thr2);
-      boost::interprocess::ipcdetail::thread_join(thr1);
+      boost::interprocess::dtl::thread_join(tw2);
+      boost::interprocess::dtl::thread_join(tw1);
+      boost::interprocess::dtl::thread_join(thr2);
+      boost::interprocess::dtl::thread_join(thr1);
 
       //We can only assure that the shared will finish first...
       BOOST_INTERPROCESS_CHECK(s1.m_value == 0 || s2.m_value == 0);
@@ -216,26 +216,26 @@ void test_try_sharable_mutex()
    shared_val = 0;
 
    // Writer one launches, holds the lock until released.
-   boost::interprocess::ipcdetail::OS_thread_t tw1;
-   boost::interprocess::ipcdetail::thread_launch(tw1, thread_adapter<SM>(try_exclusive,&e1,mtx));
+   boost::interprocess::dtl::OS_thread_t tw1;
+   boost::interprocess::dtl::thread_launch(tw1, thread_adapter<SM>(try_exclusive,&e1,mtx));
 
    //Wait until e1 really owns the mutex
    BOOST_INTERPROCESS_CHECK(e1.m_acquired.wait());
 
    // Reader one launches, after writer #1 holds the lock
    //   and before it releases the lock.
-   boost::interprocess::ipcdetail::OS_thread_t thr1;
-   boost::interprocess::ipcdetail::thread_launch(thr1, thread_adapter<SM>(try_shared,&s1,mtx));
+   boost::interprocess::dtl::OS_thread_t thr1;
+   boost::interprocess::dtl::thread_launch(thr1, thread_adapter<SM>(try_shared,&s1,mtx));
 
    // Writer two launches in the same timeframe.
-   boost::interprocess::ipcdetail::OS_thread_t tw2;
-   boost::interprocess::ipcdetail::thread_launch(tw2, thread_adapter<SM>(try_exclusive,&e2,mtx));
+   boost::interprocess::dtl::OS_thread_t tw2;
+   boost::interprocess::dtl::thread_launch(tw2, thread_adapter<SM>(try_exclusive,&e2,mtx));
 
    //Only once both are done the lock can be released
-   boost::interprocess::ipcdetail::thread_join(tw2);
-   boost::interprocess::ipcdetail::thread_join(thr1);
+   boost::interprocess::dtl::thread_join(tw2);
+   boost::interprocess::dtl::thread_join(thr1);
    e1.m_release.signal();
-   boost::interprocess::ipcdetail::thread_join(tw1);
+   boost::interprocess::dtl::thread_join(tw1);
 
    BOOST_INTERPROCESS_CHECK(e1.m_value == 10);
    BOOST_INTERPROCESS_CHECK(s1.m_value == -1);        // Try would return w/o waiting
@@ -323,8 +323,8 @@ void test_timed_sharable_mutex()
       shared_val = 0;
 
       // Writer one will hold the lock until released.
-      boost::interprocess::ipcdetail::OS_thread_t tw1;
-      boost::interprocess::ipcdetail::thread_launch(tw1, thread_adapter<SM>(timed_exclusive,&e1,mtx));
+      boost::interprocess::dtl::OS_thread_t tw1;
+      boost::interprocess::dtl::thread_launch(tw1, thread_adapter<SM>(timed_exclusive,&e1,mtx));
 
       //Wait until e1 really owns the mutex, so that the others are guaranteed
       //to find it locked no matter how loaded the machine is
@@ -332,26 +332,26 @@ void test_timed_sharable_mutex()
 
       // Writer two tries for the lock while writer one holds it, waiting up to
       //  FailTimeoutMs. This write will fail.
-      boost::interprocess::ipcdetail::OS_thread_t tw2;
-      boost::interprocess::ipcdetail::thread_launch(tw2, thread_adapter<SM>(timed_exclusive,&e2,mtx));
+      boost::interprocess::dtl::OS_thread_t tw2;
+      boost::interprocess::dtl::thread_launch(tw2, thread_adapter<SM>(timed_exclusive,&e2,mtx));
 
       // Reader one also tries while writer one holds the lock, waiting up to
       //  FailTimeoutMs, and will fail to get it.
-      boost::interprocess::ipcdetail::OS_thread_t thr1;
-      boost::interprocess::ipcdetail::thread_launch(thr1, thread_adapter<SM>(timed_shared,&s1,mtx));
+      boost::interprocess::dtl::OS_thread_t thr1;
+      boost::interprocess::dtl::thread_launch(thr1, thread_adapter<SM>(timed_shared,&s1,mtx));
 
       // Both must have failed before the lock is released
-      boost::interprocess::ipcdetail::thread_join(tw2);
-      boost::interprocess::ipcdetail::thread_join(thr1);
+      boost::interprocess::dtl::thread_join(tw2);
+      boost::interprocess::dtl::thread_join(thr1);
 
       // Reader two is launched and the lock released right after, so it gets
       //   the lock and reads the value written by writer one
-      boost::interprocess::ipcdetail::OS_thread_t thr2;
-      boost::interprocess::ipcdetail::thread_launch(thr2, thread_adapter<SM>(timed_shared,&s2,mtx));
+      boost::interprocess::dtl::OS_thread_t thr2;
+      boost::interprocess::dtl::thread_launch(thr2, thread_adapter<SM>(timed_shared,&s2,mtx));
       e1.m_release.signal();
 
-      boost::interprocess::ipcdetail::thread_join(thr2);
-      boost::interprocess::ipcdetail::thread_join(tw1);
+      boost::interprocess::dtl::thread_join(thr2);
+      boost::interprocess::dtl::thread_join(tw1);
 
       BOOST_INTERPROCESS_CHECK(e1.m_value == 10);
       BOOST_INTERPROCESS_CHECK(e2.m_value == -1);

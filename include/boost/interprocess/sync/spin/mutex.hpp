@@ -30,7 +30,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class spin_mutex
 {
@@ -66,7 +66,7 @@ class spin_mutex
 
       void lock()
       {
-         ipcdetail::try_based_lock(m_sp);
+         dtl::try_based_lock(m_sp);
       }
 
       template<class TimePoint>
@@ -93,21 +93,21 @@ BOOST_INTERPROCESS_FORCEINLINE spin_mutex::~spin_mutex()
 inline void spin_mutex::lock(void)
 {
    common_lock_wrapper clw(*this);
-   ipcdetail::timeout_when_locking_aware_lock(clw);
+   dtl::timeout_when_locking_aware_lock(clw);
 }
 
 //A relaxed load, which only needs the cache line shared, where try_lock()
 //needs it exclusive. Used by the spin loops to avoid
 //hammering the line while the mutex is held, as answer is only a hint.
 BOOST_INTERPROCESS_FORCEINLINE bool spin_mutex::maybe_lockable(void)
-{  return ipcdetail::atomic_load(&m_s, ipcdetail::mo_relaxed) == 0u;  }
+{  return dtl::atomic_load(&m_s, dtl::mo_relaxed) == 0u;  }
 
 BOOST_INTERPROCESS_FORCEINLINE bool spin_mutex::try_lock(void)
 {
    //Taking the mutex must be an acquire, so that everything the previous owner
    //did before releasing it is visible here. Nothing has to be ordered when the
    //mutex is already taken and the swap fails
-   const boost::uint32_t prev_s = ipcdetail::atomic_exchange(const_cast<boost::uint32_t*>(&m_s), 1, ipcdetail::mo_acquire);
+   const boost::uint32_t prev_s = dtl::atomic_exchange(const_cast<boost::uint32_t*>(&m_s), 1, dtl::mo_acquire);
    //A zero previous value means this thread performed the swap and owns the
    //mutex. Re-reading m_s would add nothing: no other thread can change it
    //while it is owned here
@@ -116,7 +116,7 @@ BOOST_INTERPROCESS_FORCEINLINE bool spin_mutex::try_lock(void)
 
 template<class TimePoint>
 BOOST_INTERPROCESS_FORCEINLINE bool spin_mutex::timed_lock(const TimePoint &abs_time)
-{  return ipcdetail::try_based_timed_lock(*this, abs_time); }
+{  return dtl::try_based_timed_lock(*this, abs_time); }
 
 BOOST_INTERPROCESS_FORCEINLINE void spin_mutex::unlock(void)
 {
@@ -124,10 +124,10 @@ BOOST_INTERPROCESS_FORCEINLINE void spin_mutex::unlock(void)
    //owned, so nothing has to be compared: a store is enough. It must be a
    //release, so that everything done inside the critical section is visible to
    //the next thread that takes the mutex
-   ipcdetail::atomic_store(const_cast<boost::uint32_t*>(&m_s), 0, ipcdetail::mo_release);
+   dtl::atomic_store(const_cast<boost::uint32_t*>(&m_s), 0, dtl::mo_release);
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

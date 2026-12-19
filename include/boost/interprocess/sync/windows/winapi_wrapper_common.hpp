@@ -29,7 +29,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 inline bool do_winapi_wait(void *handle, unsigned long dwMilliseconds)
 {
@@ -56,7 +56,7 @@ inline bool winapi_wrapper_timed_wait_for_single_object(void *handle, const Time
    //Windows uses relative wait times so check for negative waits
    //and implement as 0 wait to allow try-semantics as POSIX mandates.
    unsigned long time_ms = 0u;
-   if (ipcdetail::is_pos_infinity(abs_time)){
+   if (dtl::is_pos_infinity(abs_time)){
       time_ms = winapi::infinite_time;
    }
    else {
@@ -79,7 +79,7 @@ inline bool winapi_wrapper_try_wait_for_single_object(void *handle)
    return do_winapi_wait(handle, 0u);
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

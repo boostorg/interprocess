@@ -37,7 +37,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class named_condition;
 
@@ -145,18 +145,18 @@ class shm_named_mutex
    {  return *static_cast<interprocess_mutex*>(m_shmem.get_user_address()); }
 
    private:
-   friend class ipcdetail::interprocess_tester;
+   friend class dtl::interprocess_tester;
    void dont_close_on_destruction();
-   typedef ipcdetail::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
+   typedef dtl::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
    open_create_impl_t m_shmem;
-   typedef ipcdetail::named_creation_functor<interprocess_mutex> construct_func_t;
+   typedef dtl::named_creation_functor<interprocess_mutex> construct_func_t;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
 inline void shm_named_mutex::dont_close_on_destruction()
-{  ipcdetail::interprocess_tester::dont_close_on_destruction(m_shmem);  }
+{  dtl::interprocess_tester::dont_close_on_destruction(m_shmem);  }
 
 inline shm_named_mutex::~shm_named_mutex()
 {}
@@ -168,7 +168,7 @@ inline shm_named_mutex::shm_named_mutex(create_only_t, const char *name, const p
                   open_create_impl_t::ManagedOpenOrCreateUserOffset
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoCreate)
+               ,construct_func_t(dtl::DoCreate)
                ,perm)
 {}
 
@@ -179,7 +179,7 @@ inline shm_named_mutex::shm_named_mutex(open_or_create_t, const char *name, cons
                   open_create_impl_t::ManagedOpenOrCreateUserOffset
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoOpenOrCreate)
+               ,construct_func_t(dtl::DoOpenOrCreate)
                ,perm)
 {}
 
@@ -188,7 +188,7 @@ inline shm_named_mutex::shm_named_mutex(open_only_t, const char *name)
                ,name
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoOpen))
+               ,construct_func_t(dtl::DoOpen))
 {}
 
 #if defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -200,7 +200,7 @@ inline shm_named_mutex::shm_named_mutex(create_only_t, const wchar_t *name, cons
                   open_create_impl_t::ManagedOpenOrCreateUserOffset
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoCreate)
+               ,construct_func_t(dtl::DoCreate)
                ,perm)
 {}
 
@@ -211,7 +211,7 @@ inline shm_named_mutex::shm_named_mutex(open_or_create_t, const wchar_t *name, c
                   open_create_impl_t::ManagedOpenOrCreateUserOffset
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoOpenOrCreate)
+               ,construct_func_t(dtl::DoOpenOrCreate)
                ,perm)
 {}
 
@@ -220,7 +220,7 @@ inline shm_named_mutex::shm_named_mutex(open_only_t, const wchar_t *name)
                ,name
                ,read_write
                ,0
-               ,construct_func_t(ipcdetail::DoOpen))
+               ,construct_func_t(dtl::DoOpen))
 {}
 
 #endif   //defined(BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES) || defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -250,7 +250,7 @@ inline bool shm_named_mutex::remove(const wchar_t *name)
 
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

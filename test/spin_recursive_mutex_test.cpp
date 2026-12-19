@@ -17,9 +17,9 @@ int main ()
 {
    using namespace boost::interprocess;
    //
-   test::test_all_lock<ipcdetail::spin_recursive_mutex>();
-   test::test_all_mutex<ipcdetail::spin_recursive_mutex>();
-   test::test_all_recursive_lock<ipcdetail::spin_recursive_mutex>();
+   test::test_all_lock<dtl::spin_recursive_mutex>();
+   test::test_all_mutex<dtl::spin_recursive_mutex>();
+   test::test_all_recursive_lock<dtl::spin_recursive_mutex>();
 
    return 0;
 }

@@ -19,7 +19,7 @@ using namespace boost::interprocess;
 
 int main ()
 {
-   if(!test::do_test_condition<ipcdetail::winapi_condition, ipcdetail::winapi_mutex>())
+   if(!test::do_test_condition<dtl::winapi_condition, dtl::winapi_mutex>())
       return 1;
    return 0;
 }

@@ -40,7 +40,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template <bool StoreDevice, class DeviceAbstraction>
 class managed_open_or_create_impl_device_holder
@@ -610,7 +610,7 @@ class managed_open_or_create_impl
    mapped_region     m_mapped_region;
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 }  //namespace interprocess {
 }  //namespace boost {

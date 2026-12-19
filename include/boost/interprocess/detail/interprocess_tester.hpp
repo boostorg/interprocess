@@ -21,7 +21,7 @@
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 class interprocess_tester
 {
@@ -31,7 +31,7 @@ class interprocess_tester
    {  t.dont_close_on_destruction(); }
 };
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

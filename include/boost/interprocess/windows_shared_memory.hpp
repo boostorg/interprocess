@@ -74,35 +74,35 @@ class windows_shared_memory
    //!with the access mode "mode".
    //!If the file previously exists, throws an error.
    windows_shared_memory(create_only_t, const char *name, mode_t mode, std::size_t size, const permissions& perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoCreate, name, mode, size, perm);  }
+   {  this->priv_open_or_create(dtl::DoCreate, name, mode, size, perm);  }
 
    //!Tries to create a shared memory object with name "name" and at least size "size", with the
    //!access mode "mode". If the file previously exists, it tries to open it with mode "mode".
    //!Otherwise throws an error.
    windows_shared_memory(open_or_create_t, const char *name, mode_t mode, std::size_t size, const permissions& perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoOpenOrCreate, name, mode, size, perm);  }
+   {  this->priv_open_or_create(dtl::DoOpenOrCreate, name, mode, size, perm);  }
 
    //!Tries to open a shared memory object with name "name", with the access mode "mode".
    //!If the file does not previously exist, it throws an error.
    windows_shared_memory(open_only_t, const char *name, mode_t mode)
-   {  this->priv_open_or_create(ipcdetail::DoOpen, name, mode, 0, permissions());  }
+   {  this->priv_open_or_create(dtl::DoOpen, name, mode, 0, permissions());  }
 
    //!Creates a new native shared memory with name "name" and at least size "size",
    //!with the access mode "mode".
    //!If the file previously exists, throws an error.
    windows_shared_memory(create_only_t, const wchar_t *name, mode_t mode, std::size_t size, const permissions& perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoCreate, name, mode, size, perm);  }
+   {  this->priv_open_or_create(dtl::DoCreate, name, mode, size, perm);  }
 
    //!Tries to create a shared memory object with name "name" and at least size "size", with the
    //!access mode "mode". If the file previously exists, it tries to open it with mode "mode".
    //!Otherwise throws an error.
    windows_shared_memory(open_or_create_t, const wchar_t *name, mode_t mode, std::size_t size, const permissions& perm = permissions())
-   {  this->priv_open_or_create(ipcdetail::DoOpenOrCreate, name, mode, size, perm);  }
+   {  this->priv_open_or_create(dtl::DoOpenOrCreate, name, mode, size, perm);  }
 
    //!Tries to open a shared memory object with name "name", with the access mode "mode".
    //!If the file does not previously exist, it throws an error.
    windows_shared_memory(open_only_t, const wchar_t *name, mode_t mode)
-   {  this->priv_open_or_create(ipcdetail::DoOpen, name, mode, 0, permissions());  }
+   {  this->priv_open_or_create(dtl::DoOpen, name, mode, 0, permissions());  }
 
    //!Moves the ownership of "moved"'s shared memory object to *this.
    //!After the call, "moved" does not represent any shared memory object.
@@ -150,7 +150,7 @@ class windows_shared_memory
    //!returns false and stores the cause in "err", so that expected outcomes like
    //!"the shared memory already exists" or "it does not exist" don't need an exception.
    template <class CharT>
-   bool try_open_or_create(ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm, error_info &err);
+   bool try_open_or_create(dtl::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm, error_info &err);
 
    private:
 
@@ -159,7 +159,7 @@ class windows_shared_memory
 
    //!Opens or creates a native shared memory, throwing on failure.
    template <class CharT>
-   bool priv_open_or_create(ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm = permissions());
+   bool priv_open_or_create(dtl::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm = permissions());
 
    void *         m_handle;
    mode_t         m_mode;
@@ -200,7 +200,7 @@ inline offset_t windows_shared_memory::get_size() const BOOST_NOEXCEPT
 
 template <class CharT>
 inline bool windows_shared_memory::priv_open_or_create
-   (ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm)
+   (dtl::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm)
 {
    error_info err;
    if(!this->try_open_or_create(type, filename, mode, size, perm, err)){
@@ -211,7 +211,7 @@ inline bool windows_shared_memory::priv_open_or_create
 
 template <class CharT>
 inline bool windows_shared_memory::try_open_or_create
-   (ipcdetail::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm, error_info &err)
+   (dtl::create_enum_t type, const CharT *filename, mode_t mode, std::size_t size, const permissions& perm, error_info &err)
 {
    if (filename){
       m_name = filename;
@@ -247,11 +247,11 @@ inline bool windows_shared_memory::try_open_or_create
    }
 
    switch(type){
-      case ipcdetail::DoOpen:
+      case dtl::DoOpen:
          m_handle = winapi::open_file_mapping(map_access, filename);
       break;
-      case ipcdetail::DoCreate:
-      case ipcdetail::DoOpenOrCreate:
+      case dtl::DoCreate:
+      case dtl::DoOpenOrCreate:
       {
          m_handle = winapi::create_file_mapping
             ( winapi::invalid_handle_value, protection, size, filename
@@ -263,7 +263,7 @@ inline bool windows_shared_memory::try_open_or_create
          return false;
    }
 
-   if(!m_handle || (type == ipcdetail::DoCreate && winapi::get_last_error() == winapi::error_already_exists)){
+   if(!m_handle || (type == dtl::DoCreate && winapi::get_last_error() == winapi::error_already_exists)){
       err = system_error_code();
       this->priv_close();
       return false;

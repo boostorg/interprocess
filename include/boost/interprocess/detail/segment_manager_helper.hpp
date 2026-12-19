@@ -52,7 +52,7 @@ class segment_manager_base;
 //!instance constructed in memory
 enum instance_type {   anonymous_type, named_type, unique_type, max_allocation_type };
 
-namespace ipcdetail{
+namespace dtl{
 
 template<class MemoryAlgorithm>
 class mem_algo_deallocator
@@ -688,12 +688,12 @@ inline T* null_or_already_exists(bool dothrow)
    return 0;
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //These pointers are the ones the user will use to
 //indicate previous allocation types
-static const ipcdetail::anonymous_instance_t   *const anonymous_instance = 0;
-static const ipcdetail::unique_instance_t      *const unique_instance = 0;
+static const dtl::anonymous_instance_t   *const anonymous_instance = 0;
+static const dtl::unique_instance_t      *const unique_instance = 0;
 
 namespace ipcdetail_really_deep_namespace {
 

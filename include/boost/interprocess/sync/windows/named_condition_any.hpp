@@ -38,7 +38,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 template<class CharT>
 struct named_cond_callbacks_str;
@@ -174,11 +174,11 @@ class winapi_named_condition_any
 
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur)); }
 
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur), pred); }
 
    static bool remove(const char *name)
    {  return windows_named_sync::remove(name);  }
@@ -405,11 +405,11 @@ class winapi_named_condition_any
    };
 
    windows_named_sync   m_named_sync;
-   ipcdetail::condition_8a_wrapper<condition_data> m_condition_data;
+   dtl::condition_8a_wrapper<condition_data> m_condition_data;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

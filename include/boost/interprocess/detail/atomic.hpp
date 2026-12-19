@@ -31,14 +31,14 @@
 //The atomic operations come from Boost.Container (see
 //boost/container/detail/atomic.hpp): one implementation for 32-bit, 64-bit
 //and pointer objects, with all the memory orders of C++11. The names are
-//declared in ipcdetail, so Interprocess uses them without qualification.
+//declared in dtl, so Interprocess uses them without qualification.
 //
 //A load never writes to memory, so atomic_load can read a region that is
 //mapped read-only.
 
 namespace boost{
 namespace interprocess{
-namespace ipcdetail{
+namespace dtl{
 
 using boost::container::dtl::atomic_load;
 using boost::container::dtl::atomic_store;
@@ -57,7 +57,7 @@ using boost::container::dtl::mo_release;
 using boost::container::dtl::mo_acq_rel;
 using boost::container::dtl::mo_seq_cst;
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess{
 }  //namespace boost{
 

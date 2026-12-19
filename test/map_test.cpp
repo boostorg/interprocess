@@ -72,7 +72,7 @@ typedef boost::container::multimap<test::movable_and_copyable_int
 
 int main ()
 {
-   using namespace boost::interprocess::ipcdetail;
+   using namespace boost::interprocess::dtl;
 
    if (0 != test::map_test<my_managed_shared_memory
                   ,MyShmMap

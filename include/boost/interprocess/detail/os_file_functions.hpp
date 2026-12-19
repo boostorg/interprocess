@@ -79,7 +79,7 @@ typedef enum { file_begin     = winapi::file_begin
 typedef unsigned long      map_options_t;
 static const map_options_t default_map_options = map_options_t(-1);
 
-namespace ipcdetail{
+namespace dtl{
 
 inline mapping_handle_t mapping_handle_from_file_handle(file_handle_t hnd)
 {
@@ -496,7 +496,7 @@ typedef enum { file_begin     = SEEK_SET
 typedef int map_options_t;
 static const map_options_t default_map_options = map_options_t(-1);
 
-namespace ipcdetail{
+namespace dtl{
 
 inline mapping_handle_t mapping_handle_from_file_handle(file_handle_t hnd)
 {
@@ -863,7 +863,7 @@ inline std::wstring get_temporary_wpath()
 
 #endif
 
-}  //namespace ipcdetail{
+}  //namespace dtl{
 }  //namespace interprocess {
 }  //namespace boost {
 

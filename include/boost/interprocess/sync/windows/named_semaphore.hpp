@@ -29,7 +29,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 
 
@@ -221,7 +221,7 @@ inline bool winapi_named_semaphore::remove(const wchar_t *name)
    return windows_named_sync::remove(name);
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

@@ -35,7 +35,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class spin_condition
 {
@@ -344,7 +344,7 @@ class spin_condition
    volatile boost::uint32_t    m_num_waiters;
 };
 
-}  //namespace ipcdetail
+}  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
 

@@ -36,10 +36,10 @@ namespace interprocess {
 //!linked list of free buffers.
 template<class MutexFamily, class VoidPointer>
 class simple_seq_fit
-   : public ipcdetail::simple_seq_fit_impl<MutexFamily, VoidPointer>
+   : public dtl::simple_seq_fit_impl<MutexFamily, VoidPointer>
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
-   typedef ipcdetail::simple_seq_fit_impl<MutexFamily, VoidPointer> base_t;
+   typedef dtl::simple_seq_fit_impl<MutexFamily, VoidPointer> base_t;
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    public:

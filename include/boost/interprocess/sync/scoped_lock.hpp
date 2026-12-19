@@ -146,7 +146,7 @@ class scoped_lock
    //!   share ownership with an upgradable_lock).
    template<class T>
    explicit scoped_lock(BOOST_RV_REF(upgradable_lock<T>) upgr
-      , typename ipcdetail::enable_if< ipcdetail::is_same<T, Mutex> >::type * = 0)
+      , typename dtl::enable_if< dtl::is_same<T, Mutex> >::type * = 0)
       : mp_mutex(0), m_locked(false)
    {
       upgradable_lock<mutex_type> &u_lock = upgr;
@@ -174,7 +174,7 @@ class scoped_lock
    //!   do so in a non-blocking manner.
    template<class T>
    scoped_lock(BOOST_RV_REF(upgradable_lock<T>) upgr, try_to_lock_type
-         , typename ipcdetail::enable_if< ipcdetail::is_same<T, Mutex> >::type * = 0)
+         , typename dtl::enable_if< dtl::is_same<T, Mutex> >::type * = 0)
       : mp_mutex(0), m_locked(false)
    {
       upgradable_lock<mutex_type> &u_lock = upgr;
@@ -205,7 +205,7 @@ class scoped_lock
    //!   do so before abs_time is reached.
    template<class T, class TimePoint>
    scoped_lock(BOOST_RV_REF(upgradable_lock<T>) upgr, const TimePoint &abs_time
-               , typename ipcdetail::enable_if< ipcdetail::is_same<T, Mutex> >::type * = 0)
+               , typename dtl::enable_if< dtl::is_same<T, Mutex> >::type * = 0)
       : mp_mutex(0), m_locked(false)
    {
       upgradable_lock<mutex_type> &u_lock = upgr;
@@ -236,7 +236,7 @@ class scoped_lock
    //!   do so in a non-blocking manner.
    template<class T>
    scoped_lock(BOOST_RV_REF(sharable_lock<T>) shar, try_to_lock_type
-      , typename ipcdetail::enable_if< ipcdetail::is_same<T, Mutex> >::type * = 0)
+      , typename dtl::enable_if< dtl::is_same<T, Mutex> >::type * = 0)
       : mp_mutex(0), m_locked(false)
    {
       sharable_lock<mutex_type> &s_lock = shar;

@@ -78,7 +78,7 @@ typedef boost::container::multiset<test::copyable_int,
 
 int main ()
 {
-   using namespace boost::interprocess::ipcdetail;
+   using namespace boost::interprocess::dtl;
 
    if(0 != test::set_test<my_managed_shared_memory
                         ,MyShmSet

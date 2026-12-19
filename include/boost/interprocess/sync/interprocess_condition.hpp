@@ -95,7 +95,7 @@ class interprocess_condition
    template <typename L>
    void wait(L& lock)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       m_condition.wait(internal_lock);
    }
 
@@ -104,7 +104,7 @@ class interprocess_condition
    template <typename L, typename Pr>
    void wait(L& lock, Pr pred)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       m_condition.wait(internal_lock, pred);
    }
 
@@ -116,7 +116,7 @@ class interprocess_condition
    template <typename L, class TimePoint>
    bool timed_wait(L& lock, const TimePoint &abs_time)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       return m_condition.timed_wait(internal_lock, abs_time);
    }
 
@@ -126,7 +126,7 @@ class interprocess_condition
    template <typename L, class TimePoint, typename Pr>
    bool timed_wait(L& lock, const TimePoint &abs_time, Pr pred)
    {
-      ipcdetail::internal_mutex_lock<L> internal_lock(lock);
+      dtl::internal_mutex_lock<L> internal_lock(lock);
       return m_condition.timed_wait(internal_lock, abs_time, pred);
    }
 
@@ -146,23 +146,23 @@ class interprocess_condition
    //!standard library interface and uses relative timeouts.
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur)); }
 
    //!Same as `timed_wait`, but this function is modeled after the
    //!standard library interface and uses relative timeouts
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, ipcdetail::duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime(dur), pred); }
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
    private:
    #if defined(BOOST_INTERPROCESS_CONDITION_USE_POSIX)
-      ipcdetail::posix_condition m_condition;
+      dtl::posix_condition m_condition;
    #elif defined(BOOST_INTERPROCESS_CONDITION_USE_WINAPI)
-      ipcdetail::winapi_condition m_condition;
+      dtl::winapi_condition m_condition;
    #else
-      ipcdetail::spin_condition m_condition;
+      dtl::spin_condition m_condition;
    #endif
 
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED

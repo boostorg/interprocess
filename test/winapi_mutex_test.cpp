@@ -18,8 +18,8 @@ int main ()
 {
    using namespace boost::interprocess;
 
-   test::test_all_lock<ipcdetail::winapi_mutex>();
-   test::test_all_mutex<ipcdetail::winapi_mutex>();
+   test::test_all_lock<dtl::winapi_mutex>();
+   test::test_all_mutex<dtl::winapi_mutex>();
    return 0;
 }
 #else //BOOST_INTERPROCESS_WINDOWS

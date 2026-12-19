@@ -25,11 +25,11 @@ typedef test::overaligned_copyable_int oint_t;
 //Alias an integer node allocator type
 typedef node_allocator
    <int, managed_shared_memory::segment_manager> shmem_node_allocator_t;
-typedef ipcdetail::node_allocator_v1
+typedef dtl::node_allocator_v1
    <int, managed_shared_memory::segment_manager> shmem_node_allocator_v1_t;
 typedef node_allocator
    < oint_t, managed_shared_memory::segment_manager> shmem_onode_allocator_t;
-typedef ipcdetail::node_allocator_v1
+typedef dtl::node_allocator_v1
    < oint_t, managed_shared_memory::segment_manager> shmem_onode_allocator_v1_t;
 
 namespace boost {
@@ -40,11 +40,11 @@ template class node_allocator<int, managed_shared_memory::segment_manager>;
 template class node_allocator<oint_t, managed_shared_memory::segment_manager>;
 template class node_allocator<void, managed_shared_memory::segment_manager>;
 
-namespace ipcdetail {
+namespace dtl {
 
-template class ipcdetail::node_allocator_v1<int, managed_shared_memory::segment_manager>;
-template class ipcdetail::node_allocator_v1<oint_t, managed_shared_memory::segment_manager>;
-template class ipcdetail::node_allocator_v1<void, managed_shared_memory::segment_manager>;
+template class dtl::node_allocator_v1<int, managed_shared_memory::segment_manager>;
+template class dtl::node_allocator_v1<oint_t, managed_shared_memory::segment_manager>;
+template class dtl::node_allocator_v1<void, managed_shared_memory::segment_manager>;
 
 }}}
 

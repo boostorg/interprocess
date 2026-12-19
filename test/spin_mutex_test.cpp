@@ -17,7 +17,7 @@ int main ()
 {
    using namespace boost::interprocess;
 
-   test::test_all_lock<ipcdetail::spin_mutex>();
-   test::test_all_mutex<ipcdetail::spin_mutex>();
+   test::test_all_lock<dtl::spin_mutex>();
+   test::test_all_mutex<dtl::spin_mutex>();
    return 0;
 }

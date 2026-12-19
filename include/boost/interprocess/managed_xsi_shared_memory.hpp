@@ -40,7 +40,7 @@ namespace boost {
 
 namespace interprocess {
 
-namespace ipcdetail {
+namespace dtl {
 
 template
       <
@@ -60,7 +60,7 @@ struct xsishmem_open_or_create
       = segment_manager_alignment > AllocationAlgorithm::Alignment
       ? segment_manager_alignment : AllocationAlgorithm::Alignment;
 
-   typedef  ipcdetail::managed_open_or_create_impl
+   typedef  dtl::managed_open_or_create_impl
       < xsi_shared_memory_file_wrapper
       , final_segment_manager_alignment
       , false
@@ -68,7 +68,7 @@ struct xsishmem_open_or_create
 };
 
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 //!A basic X/Open System Interface (XSI) shared memory named object creation class. Initializes the
 //!shared memory segment. Inherits all basic functionality from
@@ -80,11 +80,11 @@ template
          template<class IndexConfig> class IndexType
       >
 class basic_managed_xsi_shared_memory
-   : public ipcdetail::basic_managed_memory_impl
+   : public dtl::basic_managed_memory_impl
       <CharType, AllocationAlgorithm, IndexType
-      ,ipcdetail::xsishmem_open_or_create<CharType, AllocationAlgorithm, IndexType>
+      ,dtl::xsishmem_open_or_create<CharType, AllocationAlgorithm, IndexType>
          ::type::ManagedOpenOrCreateUserOffset>
-   , private ipcdetail::xsishmem_open_or_create
+   , private dtl::xsishmem_open_or_create
       <CharType, AllocationAlgorithm, IndexType>::type
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -92,13 +92,13 @@ class basic_managed_xsi_shared_memory
    typedef xsi_shared_memory_file_wrapper device_type;
 
    public:
-   typedef typename ipcdetail::xsishmem_open_or_create
+   typedef typename dtl::xsishmem_open_or_create
       <CharType, AllocationAlgorithm, IndexType>::type base2_t;
-   typedef ipcdetail::basic_managed_memory_impl
+   typedef dtl::basic_managed_memory_impl
       <CharType, AllocationAlgorithm, IndexType,
       base2_t::ManagedOpenOrCreateUserOffset>          base_t;
 
-   typedef ipcdetail::create_open_func<base_t>        create_open_func_t;
+   typedef dtl::create_open_func<base_t>        create_open_func_t;
 
    basic_managed_xsi_shared_memory *get_this_pointer()
    {  return this;   }
@@ -131,7 +131,7 @@ class basic_managed_xsi_shared_memory
                              std::size_t size, const void *addr = 0, const permissions& perm = permissions())
       : base_t()
       , base2_t(create_only, key, size, read_write, addr,
-                create_open_func_t(get_this_pointer(), ipcdetail::DoCreate), perm)
+                create_open_func_t(get_this_pointer(), dtl::DoCreate), perm)
    {}
 
    //!Creates shared memory and creates and places the segment manager if
@@ -144,7 +144,7 @@ class basic_managed_xsi_shared_memory
       : base_t()
       , base2_t(open_or_create, key, size, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpenOrCreate), perm)
+                dtl::DoOpenOrCreate), perm)
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -155,7 +155,7 @@ class basic_managed_xsi_shared_memory
       : base_t()
       , base2_t(open_only, key, read_only, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Connects to a created shared memory and its segment manager.
@@ -165,7 +165,7 @@ class basic_managed_xsi_shared_memory
       : base_t()
       , base2_t(open_only, key, read_write, addr,
                 create_open_func_t(get_this_pointer(),
-                ipcdetail::DoOpen))
+                dtl::DoOpen))
    {}
 
    //!Moves the ownership of "moved"'s managed memory to *this.

@@ -174,10 +174,10 @@ class test_event
 
    //!Announces that the awaited state has been reached
    void signal()
-   {  ipcdetail::atomic_store(&m_signaled, 1u, ipcdetail::mo_seq_cst);  }
+   {  dtl::atomic_store(&m_signaled, 1u, dtl::mo_seq_cst);  }
 
    bool signaled()
-   {  return 0u != ipcdetail::atomic_load(&m_signaled, ipcdetail::mo_seq_cst);  }
+   {  return 0u != dtl::atomic_load(&m_signaled, dtl::mo_seq_cst);  }
 
    //!Waits until the event is signaled. Returns false if the watchdog expires,
    //!so that a broken test fails instead of hanging forever. The watchdog is
@@ -188,7 +188,7 @@ class test_event
       const ustime deadline = ustime_delay_milliseconds(timeout_ms);
       spin_wait swait;
       while(!this->signaled()){
-         if(ustime(ipcdetail::universal_time_u64_us()) > deadline){
+         if(ustime(dtl::universal_time_u64_us()) > deadline){
             return false;
          }
          swait.yield();
@@ -213,10 +213,10 @@ class test_counter
 
    //!Announces that this thread reached the awaited state
    void increment()
-   {  ipcdetail::atomic_fetch_add(&m_count, 1u, ipcdetail::mo_seq_cst);  }
+   {  dtl::atomic_fetch_add(&m_count, 1u, dtl::mo_seq_cst);  }
 
    boost::uint32_t get()
-   {  return ipcdetail::atomic_load(&m_count, ipcdetail::mo_seq_cst);  }
+   {  return dtl::atomic_load(&m_count, dtl::mo_seq_cst);  }
 
    //!Waits until at least "count" threads arrived. Returns false if the
    //!watchdog expires, so that a broken test fails instead of hanging forever.
@@ -225,7 +225,7 @@ class test_counter
       const ustime deadline = ustime_delay_milliseconds(timeout_ms);
       spin_wait swait;
       while(this->get() < count){
-         if(ustime(ipcdetail::universal_time_u64_us()) > deadline){
+         if(ustime(dtl::universal_time_u64_us()) > deadline){
             return false;
          }
          swait.yield();
@@ -243,7 +243,7 @@ class test_counter
 //!Returns the current time in microseconds, to measure how long an operation
 //!really took
 inline boost::uint64_t elapsed_now_us()
-{  return ipcdetail::universal_time_u64_us();  }
+{  return dtl::universal_time_u64_us();  }
 
 //!Checks that a timed operation that was expected to fail really waited for
 //!its timeout instead of failing right away.

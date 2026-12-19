@@ -131,12 +131,12 @@ inline usduration usduration_from_milliseconds(boost::uint64_t millisec)
 //!milliseconds in the future from now.
 inline ustime ustime_delay_milliseconds(unsigned msecs)
 {
-   return ustime(ipcdetail::universal_time_u64_us()) + usduration(msecs*1000u);
+   return ustime(dtl::universal_time_u64_us()) + usduration(msecs*1000u);
 }
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
-namespace ipcdetail {
+namespace dtl {
 
 template<>
 class microsec_clock<ustime>
@@ -177,7 +177,7 @@ inline ustime duration_to_ustime(const Duration &d)
 }
 
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 
 #endif   //#if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 

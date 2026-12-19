@@ -48,12 +48,12 @@ template
          template<class IndexConfig> class IndexType
       >
 class basic_managed_heap_memory
-   : public ipcdetail::basic_managed_memory_impl <CharType, AllocationAlgorithm, IndexType>
+   : public dtl::basic_managed_memory_impl <CharType, AllocationAlgorithm, IndexType>
 {
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
    private:
 
-   typedef ipcdetail::basic_managed_memory_impl
+   typedef dtl::basic_managed_memory_impl
       <CharType, AllocationAlgorithm, IndexType>             base_t;
    BOOST_MOVABLE_BUT_NOT_COPYABLE(basic_managed_heap_memory)
    #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED

@@ -309,7 +309,7 @@ void test()
          (boost::interprocess::offset_ptr<X>(new X));
       BOOST_TEST(px? true: false);
       BOOST_TEST(!!px);
-      BOOST_TEST(&*px == boost::interprocess::ipcdetail::to_raw_pointer(px.get()));
+      BOOST_TEST(&*px == boost::interprocess::dtl::to_raw_pointer(px.get()));
       BOOST_TEST(px.operator ->() == px.get());
    }
 }

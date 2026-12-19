@@ -44,7 +44,7 @@
    #include <boost/interprocess/sync/spin/mutex.hpp>
    namespace boost {
    namespace interprocess {
-   namespace ipcdetail{
+   namespace dtl{
    namespace robust_emulation_helpers {
 
    template<class T>
@@ -76,13 +76,13 @@ class interprocess_mutex
 
    public:
    #if defined(BOOST_INTERPROCESS_MUTEX_USE_POSIX)
-      typedef ipcdetail::posix_mutex internal_mutex_type;
+      typedef dtl::posix_mutex internal_mutex_type;
    #elif defined(BOOST_INTERPROCESS_MUTEX_USE_WINAPI)
-      typedef ipcdetail::winapi_mutex internal_mutex_type;
+      typedef dtl::winapi_mutex internal_mutex_type;
    #else
-      typedef ipcdetail::spin_mutex internal_mutex_type;
+      typedef dtl::spin_mutex internal_mutex_type;
       private:
-      friend class ipcdetail::robust_emulation_helpers::mutex_traits<interprocess_mutex>;
+      friend class dtl::robust_emulation_helpers::mutex_traits<interprocess_mutex>;
       void take_ownership(){ m_mutex.take_ownership(); }
       public:
    #endif
@@ -146,7 +146,7 @@ class interprocess_mutex
    //!Same as `timed_lock`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(ipcdetail::duration_to_ustime(dur)); }
+   {  return this->timed_lock(dtl::duration_to_ustime(dur)); }
 
    //!Effects: The calling thread releases the exclusive ownership of the mutex.
    //!Throws: interprocess_exception on error.
@@ -176,7 +176,7 @@ inline interprocess_mutex::interprocess_mutex(){}
 inline interprocess_mutex::~interprocess_mutex(){}
 
 inline void interprocess_mutex::lock()
-{  ipcdetail::timeout_when_locking_aware_lock(m_mutex);  }
+{  dtl::timeout_when_locking_aware_lock(m_mutex);  }
 
 inline bool interprocess_mutex::try_lock()
 { return m_mutex.try_lock(); }

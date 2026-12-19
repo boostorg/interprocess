@@ -52,7 +52,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 class posix_recursive_mutex
 {
@@ -129,7 +129,7 @@ inline bool posix_recursive_mutex::timed_lock(const TimePoint &abs_time)
 {
    #if defined(BOOST_INTERPROCESS_POSIX_TIMEOUTS) && !defined(BOOST_INTERPROCESS_TSAN_ROBUST_TIMEDLOCK_WORKAROUND)
    //Posix does not support infinity absolute time so handle it here
-   if(ipcdetail::is_pos_infinity(abs_time)){
+   if(dtl::is_pos_infinity(abs_time)){
       this->lock();
       return true;
    }
@@ -154,7 +154,7 @@ inline bool posix_recursive_mutex::timed_lock(const TimePoint &abs_time)
 
    #else //BOOST_INTERPROCESS_POSIX_TIMEOUTS
 
-   return ipcdetail::try_based_timed_lock(*this, abs_time);
+   return dtl::try_based_timed_lock(*this, abs_time);
 
    #endif   //BOOST_INTERPROCESS_POSIX_TIMEOUTS
 }
@@ -165,7 +165,7 @@ inline void posix_recursive_mutex::unlock()
    BOOST_ASSERT(res == 0); (void)res;
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 

@@ -25,13 +25,13 @@ typedef test::overaligned_copyable_int oint_t;
 typedef cached_node_allocator
    <int, managed_shared_memory::segment_manager>
    cached_node_allocator_t;
-typedef ipcdetail::cached_node_allocator_v1
+typedef dtl::cached_node_allocator_v1
    <int, managed_shared_memory::segment_manager>
    cached_node_allocator_v1_t;
 
 typedef cached_node_allocator
    < oint_t, managed_shared_memory::segment_manager> shmem_onode_allocator_t;
-typedef ipcdetail::cached_node_allocator_v1
+typedef dtl::cached_node_allocator_v1
    < oint_t, managed_shared_memory::segment_manager> shmem_onode_allocator_v1_t;
 
 namespace boost {
@@ -42,11 +42,11 @@ template class cached_node_allocator<int, managed_shared_memory::segment_manager
 template class cached_node_allocator<oint_t, managed_shared_memory::segment_manager>;
 template class cached_node_allocator<void, managed_shared_memory::segment_manager>;
 
-namespace ipcdetail {
+namespace dtl {
 
-template class ipcdetail::cached_node_allocator_v1<int, managed_shared_memory::segment_manager>;
-template class ipcdetail::cached_node_allocator_v1<oint_t, managed_shared_memory::segment_manager>;
-template class ipcdetail::cached_node_allocator_v1<void, managed_shared_memory::segment_manager>;
+template class dtl::cached_node_allocator_v1<int, managed_shared_memory::segment_manager>;
+template class dtl::cached_node_allocator_v1<oint_t, managed_shared_memory::segment_manager>;
+template class dtl::cached_node_allocator_v1<void, managed_shared_memory::segment_manager>;
 
 }}}
 

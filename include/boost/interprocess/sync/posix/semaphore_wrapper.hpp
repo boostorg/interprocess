@@ -49,7 +49,7 @@
 
 namespace boost {
 namespace interprocess {
-namespace ipcdetail {
+namespace dtl {
 
 #ifdef BOOST_INTERPROCESS_POSIX_NAMED_SEMAPHORES
 
@@ -225,7 +225,7 @@ inline bool semaphore_timed_wait(sem_t *handle, const TimePoint &abs_time)
 {
    #ifdef BOOST_INTERPROCESS_POSIX_TIMEOUTS
    //Posix does not support infinity absolute time so handle it here
-   if(ipcdetail::is_pos_infinity(abs_time)){
+   if(dtl::is_pos_infinity(abs_time)){
       semaphore_wait(handle);
       return true;
    }
@@ -251,13 +251,13 @@ inline bool semaphore_timed_wait(sem_t *handle, const TimePoint &abs_time)
    #else //#ifdef BOOST_INTERPROCESS_POSIX_TIMEOUTS
 
    semaphore_wrapper_try_wrapper swtw(handle);
-   ipcdetail::lock_to_wait<semaphore_wrapper_try_wrapper> lw(swtw);
-   return ipcdetail::try_based_timed_lock(lw, abs_time);
+   dtl::lock_to_wait<semaphore_wrapper_try_wrapper> lw(swtw);
+   return dtl::try_based_timed_lock(lw, abs_time);
 
    #endif   //#ifdef BOOST_INTERPROCESS_POSIX_TIMEOUTS
 }
 
-}  //namespace ipcdetail {
+}  //namespace dtl {
 }  //namespace interprocess {
 }  //namespace boost {
 
