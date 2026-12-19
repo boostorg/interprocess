@@ -102,20 +102,22 @@ class intermodule_singleton_common
       (void *&ptr, volatile boost::uint32_t &this_module_singleton_initialized, singleton_constructor_t constructor, bool phoenix)
    {
       //If current module is not initialized enter to lock free logic
-      if(atomic_read32(&this_module_singleton_initialized) != Initialized){
+      if(atomic_load(&this_module_singleton_initialized, mo_seq_cst) != Initialized){
          //Now a single thread of the module will succeed in this CAS.
-         //trying to pass from Uninitialized to Initializing
-         ::boost::uint32_t previous_module_singleton_initialized = atomic_cas32
-            (&this_module_singleton_initialized, Initializing, Uninitialized);
+         //trying to pass from Uninitialized to Initializing. After the CAS,
+         //previous_module_singleton_initialized holds the previous state
+         ::boost::uint32_t previous_module_singleton_initialized = Uninitialized;
+         atomic_cas(&this_module_singleton_initialized, previous_module_singleton_initialized, Initializing, mo_seq_cst);
          //If the thread succeeded the CAS (winner) it will compete with other
          //winner threads from other modules to create the global map
          if(previous_module_singleton_initialized == Destroyed){
             //Trying to resurrect a dead Phoenix singleton. Just try to
             //mark it as uninitialized and start again
             if(phoenix){
-               atomic_cas32(&this_module_singleton_initialized, Uninitialized, Destroyed);
-               previous_module_singleton_initialized = atomic_cas32
-                  (&this_module_singleton_initialized, Initializing, Uninitialized);
+               ::boost::uint32_t expected = Destroyed;
+               atomic_cas(&this_module_singleton_initialized, expected, Uninitialized, mo_seq_cst);
+               previous_module_singleton_initialized = Uninitialized;
+               atomic_cas(&this_module_singleton_initialized, previous_module_singleton_initialized, Initializing, mo_seq_cst);
             }
             //Trying to resurrect a non-Phoenix dead singleton is an error
             else{
@@ -135,19 +137,19 @@ class intermodule_singleton_common
                //Increment the module reference count that reflects how many
                //singletons this module holds, so that we can safely destroy
                //module global map object when no singleton is left
-               atomic_add32(&this_module_singleton_count, 1u);
+               atomic_fetch_add(&this_module_singleton_count, 1u, mo_seq_cst);
                //Insert a barrier before assigning the pointer to
                //make sure this assignment comes after the initialization
-               atomic_write32(&this_module_singleton_initialized, Initializing);
+               atomic_store(&this_module_singleton_initialized, Initializing, mo_seq_cst);
                //Assign the singleton address to the module-local pointer
                ptr = tmp;
                //Memory barrier inserted, all previous operations should complete
                //before this one. Now marked as initialized
-               atomic_write32(&this_module_singleton_initialized, Initialized);
+               atomic_store(&this_module_singleton_initialized, Initialized, mo_seq_cst);
             }
             BOOST_INTERPROCESS_CATCH(...){
                //Mark singleton failed to initialize
-               atomic_write32(&this_module_singleton_initialized, Broken);
+               atomic_store(&this_module_singleton_initialized, Broken, mo_seq_cst);
                BOOST_INTERPROCESS_RETHROW
             } BOOST_INTERPROCESS_CATCH_END
          }
@@ -156,7 +158,7 @@ class intermodule_singleton_common
          else if(previous_module_singleton_initialized == Initializing){
             spin_wait swait;
             while(1){
-               previous_module_singleton_initialized = atomic_read32(&this_module_singleton_initialized);
+               previous_module_singleton_initialized = atomic_load(&this_module_singleton_initialized, mo_seq_cst);
                if(previous_module_singleton_initialized >= Initialized){
                   //Already initialized, or exception thrown by initializer thread
                   break;
@@ -200,14 +202,14 @@ class intermodule_singleton_common
 
          //Memory barrier to make sure pointer is nulled.
          //Mark this singleton as destroyed.
-         atomic_write32(&this_module_singleton_initialized, Destroyed);
+         atomic_store(&this_module_singleton_initialized, Destroyed, mo_seq_cst);
 
          //If this is the last singleton of this module
          //apply map destruction.
          //Note: singletons are destroyed when the module is unloaded
          //so no threads should be executing or holding references
          //to this module
-         if(1 == atomic_sub32(&this_module_singleton_count, 1u)){
+         if(1 == atomic_fetch_sub(&this_module_singleton_count, 1u, mo_seq_cst)){
             destroy_global_map_handle();
          }
       }
@@ -224,13 +226,16 @@ class intermodule_singleton_common
       //Obtain unique map name and size
       spin_wait swait;
       while(1){
-         //Try to pass map state to initializing
-         const ::boost::uint32_t tmp = atomic_cas32(&this_module_map_initialized, Initializing, Uninitialized);
+         //Try to pass map state to initializing. After the CAS, tmp holds the
+         //previous state
+         ::boost::uint32_t tmp = Uninitialized;
+         atomic_cas(&this_module_map_initialized, tmp, Initializing, mo_seq_cst);
          if(tmp == Initialized || tmp == Broken){
             break;
          }
          else if(tmp == Destroyed){
-            atomic_cas32(&this_module_map_initialized, Uninitialized, Destroyed);
+            ::boost::uint32_t expected = Destroyed;
+            atomic_cas(&this_module_map_initialized, expected, Uninitialized, mo_seq_cst);
             continue;
          }
          //If some other thread is doing the work wait
@@ -254,18 +259,18 @@ class intermodule_singleton_common
                //memory between creation and file locking), retry with a new instance.
                if(f.retry()){
                   pmap->~ThreadSafeGlobalMap();
-                  atomic_write32(&this_module_map_initialized, Destroyed);
+                  atomic_store(&this_module_map_initialized, Destroyed, mo_seq_cst);
                }
                else{
                   //Locking succeeded, so this global map module-instance is ready
-                  atomic_write32(&this_module_map_initialized, Initialized);
+                  atomic_store(&this_module_map_initialized, Initialized, mo_seq_cst);
                   break;
                }
             }
             BOOST_INTERPROCESS_CATCH(...){
                //Do not leave the map state as Initializing, as other threads
                //would spin forever. Allow a new attempt from another thread.
-               atomic_write32(&this_module_map_initialized, Uninitialized);
+               atomic_store(&this_module_map_initialized, Uninitialized, mo_seq_cst);
                BOOST_INTERPROCESS_RETHROW
             } BOOST_INTERPROCESS_CATCH_END
          }
@@ -274,7 +279,7 @@ class intermodule_singleton_common
 
    static void destroy_global_map_handle()
    {
-      if(!atomic_read32(&this_module_singleton_count)){
+      if(!atomic_load(&this_module_singleton_count, mo_seq_cst)){
          //This module is being unloaded, so destroy
          //the global map object of this module
          //and unlink the global map if it's the last
@@ -282,7 +287,7 @@ class intermodule_singleton_common
          const typename intermodule_singleton_helpers::thread_safe_global_map_dependant<ThreadSafeGlobalMap>::
             unlink_map_logic f(*pmap);
          pmap->~ThreadSafeGlobalMap();
-         atomic_write32(&this_module_map_initialized, Destroyed);
+         atomic_store(&this_module_map_initialized, Destroyed, mo_seq_cst);
          //Do some cleanup for other processes old gmem instances
          intermodule_singleton_helpers::thread_safe_global_map_dependant<ThreadSafeGlobalMap>::remove_old_gmem();
       }
@@ -430,7 +435,7 @@ class intermodule_singleton_impl
          //if(Phoenix){
             BOOST_INTERPROCESS_ATEXIT(&atexit_work);
          //}
-         atomic_add32(&rcount->singleton_ref_count, 1u);
+         atomic_fetch_add(&rcount->singleton_ref_count, 1u, mo_seq_cst);
          ret_ptr = rcount->ptr;
       }
       void *data() const
@@ -457,7 +462,7 @@ class intermodule_singleton_impl
          BOOST_ASSERT(rcount);
          BOOST_ASSERT(rcount->singleton_ref_count > 0);
          //Check if last reference
-         if(atomic_sub32(&rcount->singleton_ref_count, 1u) == 1){
+         if(atomic_fetch_sub(&rcount->singleton_ref_count, 1u, mo_seq_cst) == 1){
             //If last, destroy the object
             BOOST_ASSERT(rcount->ptr != 0);
             C * const pc = static_cast<C*>(rcount->ptr);

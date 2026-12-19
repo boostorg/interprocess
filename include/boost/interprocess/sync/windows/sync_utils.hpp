@@ -182,7 +182,7 @@ class sync_handles
       }
 
       bool used() const
-      {  return ipcdetail::atomic_read32(&m_uses) != 0u;  }
+      {  return ipcdetail::atomic_load(&m_uses, ipcdetail::mo_seq_cst) != 0u;  }
 
       sync_id                  m_id;
       void                    *m_hnd;
@@ -317,7 +317,7 @@ class sync_handles
    {
       lock_t lock(mtx_);
       handle_data &data = this->priv_obtain(lock, id, mapping_address, 0)->second;
-      ipcdetail::atomic_add32(&data.m_uses, 1u);
+      ipcdetail::atomic_fetch_add(&data.m_uses, 1u, ipcdetail::mo_seq_cst);
       uses = &data.m_uses;
       return data.m_hnd;
    }
@@ -325,8 +325,8 @@ class sync_handles
    //!Doesn't need the lock: the entry can't be removed while it's used
    static void end_use_semaphore(volatile boost::uint32_t *uses)
    {
-      BOOST_ASSERT(ipcdetail::atomic_read32(uses) != 0u);
-      ipcdetail::atomic_sub32(uses, 1u);
+      BOOST_ASSERT(ipcdetail::atomic_load(uses, ipcdetail::mo_seq_cst) != 0u);
+      ipcdetail::atomic_fetch_sub(uses, 1u, ipcdetail::mo_seq_cst);
    }
 
    void destroy_handle(const void *mapping_address)

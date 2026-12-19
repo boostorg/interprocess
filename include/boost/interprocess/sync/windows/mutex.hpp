@@ -141,12 +141,7 @@ class winapi_mutex
 
    //If it fails, "expected" is updated with the current state
    bool cas_state(boost::uint32_t &expected, boost::uint32_t desired)
-   {
-      const boost::uint32_t prev = ipcdetail::atomic_cas32(&m_state, desired, expected);
-      const bool swapped = prev == expected;
-      expected = prev;
-      return swapped;
-   }
+   {  return ipcdetail::atomic_cas(&m_state, expected, desired, ipcdetail::mo_seq_cst);  }
 
    bool spin_try_lock();
    bool take_or_register();
@@ -253,7 +248,7 @@ inline bool winapi_mutex::spin_try_lock()
 {
    spin_wait swait(BOOST_INTERPROCESS_WINAPI_MUTEX_SPIN_COUNT);
    while(swait.busy_yield()){
-      boost::uint32_t state = ipcdetail::atomic_read32_relaxed(&m_state);
+      boost::uint32_t state = ipcdetail::atomic_load(&m_state, ipcdetail::mo_relaxed);
       if(!(state & lock_bit) && this->cas_state(state, state | boost::uint32_t(lock_bit))){
          return true;
       }
@@ -265,7 +260,7 @@ inline bool winapi_mutex::spin_try_lock()
 //as a waiter and returns false
 inline bool winapi_mutex::take_or_register()
 {
-   boost::uint32_t state = ipcdetail::atomic_read32(&m_state);
+   boost::uint32_t state = ipcdetail::atomic_load(&m_state, ipcdetail::mo_seq_cst);
    for(;;){
       const bool take = !(state & lock_bit);
       if(this->cas_state(state, take ? (state | boost::uint32_t(lock_bit)) : (state + one_waiter))){
@@ -278,7 +273,7 @@ inline bool winapi_mutex::take_or_register()
 //selected this thread
 inline bool winapi_mutex::unregister()
 {
-   boost::uint32_t state = ipcdetail::atomic_read32(&m_state);
+   boost::uint32_t state = ipcdetail::atomic_load(&m_state, ipcdetail::mo_seq_cst);
    while(waiters(state) != 0u){
       if(this->cas_state(state, state - one_waiter)){
          return true;

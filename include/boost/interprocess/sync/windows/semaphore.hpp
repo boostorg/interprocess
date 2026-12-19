@@ -21,6 +21,7 @@
 
 #include <boost/interprocess/detail/config_begin.hpp>
 #include <boost/interprocess/detail/workaround.hpp>
+#include <boost/interprocess/detail/atomic.hpp>
 #include <boost/interprocess/detail/win32_api.hpp>
 #include <boost/interprocess/detail/windows_intermodule_singleton.hpp>
 #include <boost/interprocess/sync/windows/sync_utils.hpp>
@@ -28,6 +29,10 @@
 #include <boost/interprocess/exceptions.hpp>
 #include <boost/assert.hpp>
 #include <boost/cstdint.hpp>
+
+#if !defined(BOOST_CONTAINER_HAS_ATOMIC64)
+#  error "Boost.Interprocess: the native semaphore needs 64-bit atomic operations"
+#endif
 
 
 namespace boost {
@@ -205,11 +210,13 @@ class winapi_semaphore
    };
 
    const sync_id id_;
-   volatile __int64 m_state;
+   //The 64-bit atomic operations need an object aligned to 8. On 32-bit x86,
+   //MSVC can put a local object on a 4-byte boundary without this
+   BOOST_ALIGNMENT(8) volatile boost::uint64_t m_state;
 };
 
 inline winapi_semaphore::winapi_semaphore(unsigned int initialCount)
-   : id_(), m_state(static_cast<__int64>(make_state(0u, initialCount)))
+   : id_(), m_state(make_state(0u, initialCount))
 {
    sync_handles &handles =
       windows_intermodule_singleton<sync_handles>::get();
@@ -232,25 +239,13 @@ inline winapi_semaphore::~winapi_semaphore()
 inline boost::uint64_t winapi_semaphore::read_state()
 {
    //Every caller checks the value with a compare and swap, so the read needs
-   //no ordering: it only must not see a half-written value. An aligned 64 bit
-   //read is atomic in 64 bit platforms, but not in 32 bit platforms.
-   #if defined(_WIN64)
-   return static_cast<boost::uint64_t>(m_state);
-   #else
-   return static_cast<boost::uint64_t>(winapi::interlocked_compare_exchange64(&m_state, 0, 0));
-   #endif
+   //no ordering: it only must not see a half-written value
+   return ipcdetail::atomic_load(&m_state, ipcdetail::mo_relaxed);
 }
 
 //If it fails, "expected" is updated with the current state
 inline bool winapi_semaphore::cas_state(boost::uint64_t &expected, boost::uint64_t desired)
-{
-   const boost::uint64_t prev = static_cast<boost::uint64_t>
-      (winapi::interlocked_compare_exchange64
-         (&m_state, static_cast<__int64>(desired), static_cast<__int64>(expected)));
-   const bool swapped = prev == expected;
-   expected = prev;
-   return swapped;
-}
+{  return ipcdetail::atomic_cas(&m_state, expected, desired, ipcdetail::mo_seq_cst);  }
 
 //Takes one count and returns true or, if there is none, registers this thread
 //as a waiter and returns false

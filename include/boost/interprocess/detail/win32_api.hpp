@@ -43,11 +43,7 @@
 #     include <windows.h>
 #  endif
 #  include <cstdarg>
-#  include <boost/detail/interlocked.hpp>
-#  if defined(_MSC_VER)
-extern "C" __int64 __cdecl _InterlockedCompareExchange64(__int64 volatile *, __int64, __int64);
-#     pragma intrinsic(_InterlockedCompareExchange64)
-#  endif
+#  include <boost/interprocess/detail/atomic.hpp>
 #else
 # error "This file can only be included in Windows OS"
 #endif
@@ -929,30 +925,6 @@ inline bool read_file(void *hnd, void *buffer, unsigned long bytes_to_read, unsi
 inline bool get_file_information_by_handle(void *hnd, interprocess_by_handle_file_information *info)
 {  return 0 != boost::winapi::GetFileInformationByHandle(hnd, info);  }
 
-inline long interlocked_increment(long volatile *addr)
-{  return BOOST_INTERLOCKED_INCREMENT(const_cast<long*>(addr));  }
-
-inline long interlocked_decrement(long volatile *addr)
-{  return BOOST_INTERLOCKED_DECREMENT(const_cast<long*>(addr));  }
-
-inline long interlocked_compare_exchange(long volatile *addr, long val1, long val2)
-{  return BOOST_INTERLOCKED_COMPARE_EXCHANGE(const_cast<long*>(addr), val1, val2);  }
-
-inline __int64 interlocked_compare_exchange64(__int64 volatile *addr, __int64 val1, __int64 val2)
-{
-   #if defined(_MSC_VER)
-   return _InterlockedCompareExchange64(addr, val1, val2);
-   #else
-   return __sync_val_compare_and_swap(addr, val2, val1);
-   #endif
-}
-
-inline long interlocked_exchange_add(long volatile* addend, long value)
-{  return BOOST_INTERLOCKED_EXCHANGE_ADD(const_cast<long*>(addend), value);  }
-
-inline long interlocked_exchange(long volatile* addend, long value)
-{  return BOOST_INTERLOCKED_EXCHANGE(const_cast<long*>(addend), value);  }
-
 //Forward functions
 inline hmodule load_library(const char *name)
 {  return boost::winapi::LoadLibraryA(name); }
@@ -1026,9 +998,9 @@ struct function_address_holder
    static const char *const ModuleNames[NumModule];
    static farproc_t FunctionAddresses[NumFunction];
    static const unsigned int FunctionModules[NumFunction];
-   static volatile long FunctionStates[NumFunction];
+   static volatile boost::uint32_t FunctionStates[NumFunction];
    static hmodule ModuleAddresses[NumModule];
-   static volatile long ModuleStates[NumModule];
+   static volatile boost::uint32_t ModuleStates[NumModule];
 
    static hmodule get_module_from_id(unsigned int id)
    {
@@ -1041,10 +1013,13 @@ struct function_address_holder
    static hmodule get_module(const unsigned int id)
    {
       BOOST_ASSERT(id < (unsigned int)NumModule);
-      for(unsigned i = 0; ModuleStates[id] < 2; ++i){
-         if(interlocked_compare_exchange(&ModuleStates[id], 1, 0) == 0){
+      //State 0: not loaded, 1: loading, 2: loaded. The acquire read of state 2
+      //makes the address that the loader wrote before the release visible
+      for(unsigned i = 0; ipcdetail::atomic_load(&ModuleStates[id], ipcdetail::mo_acquire) < 2u; ++i){
+         boost::uint32_t not_loaded = 0u;
+         if(ipcdetail::atomic_cas(&ModuleStates[id], not_loaded, 1u, ipcdetail::mo_seq_cst)){
             ModuleAddresses[id] = get_module_from_id(id);
-            interlocked_increment(&ModuleStates[id]);
+            ipcdetail::atomic_store(&ModuleStates[id], 2u, ipcdetail::mo_release);
             break;
          }
          else if(i & 1){
@@ -1069,10 +1044,12 @@ struct function_address_holder
    static void* get(const unsigned int id)
    {
       BOOST_ASSERT(id < (unsigned int)NumFunction);
-      for(unsigned i = 0; FunctionStates[id] < 2; ++i){
-         if(interlocked_compare_exchange(&FunctionStates[id], 1, 0) == 0){
+      //Same states as get_module
+      for(unsigned i = 0; ipcdetail::atomic_load(&FunctionStates[id], ipcdetail::mo_acquire) < 2u; ++i){
+         boost::uint32_t not_loaded = 0u;
+         if(ipcdetail::atomic_cas(&FunctionStates[id], not_loaded, 1u, ipcdetail::mo_seq_cst)){
             FunctionAddresses[id] = get_address_from_dll(id);
-            interlocked_increment(&FunctionStates[id]);
+            ipcdetail::atomic_store(&FunctionStates[id], 2u, ipcdetail::mo_release);
             break;
          }
          else if(i & 1){
@@ -1123,13 +1100,13 @@ template<int Dummy>
 farproc_t function_address_holder<Dummy>::FunctionAddresses[function_address_holder<Dummy>::NumFunction];
 
 template<int Dummy>
-volatile long function_address_holder<Dummy>::FunctionStates[function_address_holder<Dummy>::NumFunction];
+volatile boost::uint32_t function_address_holder<Dummy>::FunctionStates[function_address_holder<Dummy>::NumFunction];
 
 template<int Dummy>
 hmodule function_address_holder<Dummy>::ModuleAddresses[function_address_holder<Dummy>::NumModule];
 
 template<int Dummy>
-volatile long function_address_holder<Dummy>::ModuleStates[function_address_holder<Dummy>::NumModule];
+volatile boost::uint32_t function_address_holder<Dummy>::ModuleStates[function_address_holder<Dummy>::NumModule];
 
 
 struct dll_func
@@ -1364,9 +1341,11 @@ inline bool unlink_file(const CharT *filename)
          filename_string_length += sizeof(pid)*2u;
 
          //Add the atomic count
+         //Use the value that this thread's decrement produces: a separate read
+         //of the counter can see the decrement of another thread too
          static volatile boost::uint32_t u32_count = 0;
-         interlocked_decrement(reinterpret_cast<volatile long*>(&u32_count));
-         buffer_to_wide_str(const_cast<const boost::uint32_t *>(&u32_count), sizeof(boost::uint32_t), &ren_name[filename_string_length]);
+         const boost::uint32_t count = ipcdetail::atomic_fetch_sub(&u32_count, 1u, ipcdetail::mo_seq_cst) - 1u;
+         buffer_to_wide_str(&count, sizeof(boost::uint32_t), &ren_name[filename_string_length]);
          filename_string_length += sizeof(boost::uint32_t)*2u;
 
          //Memory big enough to hold the rename information plus the name

@@ -174,10 +174,10 @@ class test_event
 
    //!Announces that the awaited state has been reached
    void signal()
-   {  ipcdetail::atomic_write32(&m_signaled, 1u);  }
+   {  ipcdetail::atomic_store(&m_signaled, 1u, ipcdetail::mo_seq_cst);  }
 
    bool signaled()
-   {  return 0u != ipcdetail::atomic_read32(&m_signaled);  }
+   {  return 0u != ipcdetail::atomic_load(&m_signaled, ipcdetail::mo_seq_cst);  }
 
    //!Waits until the event is signaled. Returns false if the watchdog expires,
    //!so that a broken test fails instead of hanging forever. The watchdog is
@@ -213,10 +213,10 @@ class test_counter
 
    //!Announces that this thread reached the awaited state
    void increment()
-   {  ipcdetail::atomic_add32(&m_count, 1u);  }
+   {  ipcdetail::atomic_fetch_add(&m_count, 1u, ipcdetail::mo_seq_cst);  }
 
    boost::uint32_t get()
-   {  return ipcdetail::atomic_read32(&m_count);  }
+   {  return ipcdetail::atomic_load(&m_count, ipcdetail::mo_seq_cst);  }
 
    //!Waits until at least "count" threads arrived. Returns false if the
    //!watchdog expires, so that a broken test fails instead of hanging forever.

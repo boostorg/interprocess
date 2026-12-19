@@ -229,7 +229,7 @@ template<class Mutex>
 inline bool robust_spin_mutex<Mutex>::try_lock()
 {
    //Same as lock() but without spinning
-   if(atomic_read32(&this->state) == broken_state){
+   if(atomic_load(&this->state, mo_seq_cst) == broken_state){
       throw interprocess_exception(lock_error, "Broken id");
    }
 
@@ -238,7 +238,7 @@ inline bool robust_spin_mutex<Mutex>::try_lock()
    }
 
    if (mtx.try_lock()){
-      atomic_write32(&this->owner, static_cast<boost::uint32_t>(get_current_process_id()));
+      atomic_store(&this->owner, static_cast<boost::uint32_t>(get_current_process_id()), mo_seq_cst);
       return true;
    }
    else{
@@ -272,7 +272,7 @@ inline bool robust_spin_mutex<Mutex>::robust_check()
    if(!this->check_if_owner_dead_and_take_ownership_atomically()){
       return false;
    }
-   atomic_write32(&this->state, fixing_state);
+   atomic_store(&this->state, fixing_state, mo_seq_cst);
    return true;
 }
 
@@ -280,7 +280,7 @@ template<class Mutex>
 inline bool robust_spin_mutex<Mutex>::check_if_owner_dead_and_take_ownership_atomically()
 {
    const boost::uint32_t cur_owner = static_cast<boost::uint32_t>(get_current_process_id());
-   boost::uint32_t old_owner = atomic_read32(&this->owner), old_owner2;
+   boost::uint32_t old_owner = atomic_load(&this->owner, mo_seq_cst);
    //The cas loop guarantees that only one thread from this or another process
    //will succeed taking ownership
    do{
@@ -288,10 +288,9 @@ inline bool robust_spin_mutex<Mutex>::check_if_owner_dead_and_take_ownership_ato
       if(!this->is_owner_dead(old_owner)){
          return false;
       }
-      //If it's dead, try to mark this process as the owner in the owner field
-      old_owner2 = old_owner;
-      old_owner = atomic_cas32(&this->owner, cur_owner, old_owner);
-   }while(old_owner2 != old_owner);
+      //If it's dead, try to mark this process as the owner in the owner field.
+      //If the CAS fails, old_owner gets the current owner
+   }while(!atomic_cas(&this->owner, old_owner, cur_owner, mo_seq_cst));
    //If success, we fix mutex internals to assure our ownership
    mutex_traits_t::take_ownership(mtx);
    return true;
@@ -340,19 +339,19 @@ inline void robust_spin_mutex<Mutex>::consistent()
 {
    //This function supposes the previous state was "fixing"
    //and the current process holds the mutex
-   if(atomic_read32(&this->state) != fixing_state ||
-      atomic_read32(&this->owner) != (boost::uint32_t)get_current_process_id()){
+   if(atomic_load(&this->state, mo_seq_cst) != fixing_state ||
+      atomic_load(&this->owner, mo_seq_cst) != (boost::uint32_t)get_current_process_id()){
       throw interprocess_exception(lock_error, "Broken id");
    }
    //If that's the case, just update mutex state
-   atomic_write32(&this->state, correct_state);
+   atomic_store(&this->state, correct_state, mo_seq_cst);
 }
 
 template<class Mutex>
 inline bool robust_spin_mutex<Mutex>::previous_owner_dead() const
 {
    //Notifies if a owner recovery has been performed in the last lock()
-   return atomic_read32(&this->state) == fixing_state;
+   return atomic_load(&this->state, mo_seq_cst) == fixing_state;
 }
 
 template<class Mutex>
@@ -361,11 +360,11 @@ inline void robust_spin_mutex<Mutex>::unlock()
    //If in "fixing" state, unlock and mark the mutex as unrecoverable
    //so next locks will fail and all threads will be notified that the
    //data protected by the mutex was not recoverable.
-   if(atomic_read32(&this->state) == fixing_state){
-      atomic_write32(&this->state, broken_state);
+   if(atomic_load(&this->state, mo_seq_cst) == fixing_state){
+      atomic_store(&this->state, broken_state, mo_seq_cst);
    }
    //Write an invalid owner to minimize pid reuse possibility
-   atomic_write32(&this->owner, static_cast<boost::uint32_t>(get_invalid_process_id()));
+   atomic_store(&this->owner, static_cast<boost::uint32_t>(get_invalid_process_id()), mo_seq_cst);
    mtx.unlock();
 }
 

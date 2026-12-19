@@ -59,19 +59,20 @@ public:
     //away meanwhile. A relaxed increment is enough
     void add_ref_copy()
     {
-        ipcdetail::atomic_add32_relaxed( &use_count_, 1u);
+        ipcdetail::atomic_fetch_add( &use_count_, 1u, ipcdetail::mo_relaxed);
     }
 
     bool add_ref_lock() // true on success
     {
+        boost::uint32_t tmp = ipcdetail::atomic_load( &use_count_ , ipcdetail::mo_relaxed);
         for( ;; )
         {
-            const boost::uint32_t tmp = static_cast< boost::uint32_t const volatile& >( use_count_ );
             if( tmp == 0 ) return false;
             //On success this thread starts using the object, so it must acquire
             //what the thread that created it released. Nothing is published
             //here, and a failed swap only leads to another round of the loop
-            if( ipcdetail::atomic_cas32_acquire( &use_count_, tmp + 1, tmp ) == tmp )
+            //with the value that it read
+            if( ipcdetail::atomic_cas_weak( &use_count_, tmp, tmp + 1, ipcdetail::mo_acquire, ipcdetail::mo_relaxed ) )
                return true;
         }
     }
@@ -80,17 +81,17 @@ public:
    //the object sees the work of all the threads that dropped theirs before,
    //and an acquire for the thread that finds the last one, so that it sees
    //that work before destroying. That is exactly the read-modify-write order
-   //of atomic_sub32: a plain release would leave the destroying thread without
+   //of a seq_cst atomic_fetch_sub: a plain release would leave the destroying thread without
    //the acquire and race with the others
    bool ref_release() // nothrow
-   { return 1 == ipcdetail::atomic_sub32( &use_count_, 1u);  }
+   { return 1 == ipcdetail::atomic_fetch_sub( &use_count_, 1u, ipcdetail::mo_seq_cst);  }
 
    void weak_add_ref() // nothrow
-   { ipcdetail::atomic_add32_relaxed( &weak_count_, 1u); }
+   { ipcdetail::atomic_fetch_add( &weak_count_, 1u, ipcdetail::mo_relaxed); }
 
    //Same reasoning as ref_release
    bool weak_release() // nothrow
-   { return 1 == ipcdetail::atomic_sub32( &weak_count_, 1u); }
+   { return 1 == ipcdetail::atomic_fetch_sub( &weak_count_, 1u, ipcdetail::mo_seq_cst); }
 
    long use_count() const // nothrow
    { return (long)static_cast<boost::uint32_t const volatile &>( use_count_ ); }

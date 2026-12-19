@@ -127,7 +127,7 @@ void concurrent_throwing_get(void *, volatile boost::uint32_t &returned_count)
    BOOST_INTERPROCESS_TRY{
       ThrowingSingleton::get();
       //get() must never return when the singleton could not be constructed
-      ipcdetail::atomic_add32(&returned_count, 1u);
+      ipcdetail::atomic_fetch_add(&returned_count, 1u, ipcdetail::mo_seq_cst);
    }
    BOOST_INTERPROCESS_CATCH(...){
    } BOOST_INTERPROCESS_CATCH_END
@@ -153,7 +153,7 @@ int concurrent_throwing_singleton_test()
       ipcdetail::thread_join(threads[i]);
    }
 
-   return ipcdetail::atomic_read32(&returned_count) ? 1 : 0;
+   return ipcdetail::atomic_load(&returned_count, ipcdetail::mo_seq_cst) ? 1 : 0;
 }
 
 //A class simulating a logger

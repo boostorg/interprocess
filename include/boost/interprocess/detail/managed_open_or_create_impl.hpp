@@ -402,7 +402,9 @@ class managed_open_or_create_impl
          mapped_region region(dev, read_write, 0, 0, addr);
          boost::uint32_t *patomic_word = 0;  //avoid gcc warning
          patomic_word = static_cast<boost::uint32_t*>(region.get_address());
-         const boost::uint32_t previous = atomic_cas32(patomic_word, InitializingSegment, UninitializedSegment);
+         //After the CAS, "previous" holds the previous state
+         boost::uint32_t previous = UninitializedSegment;
+         atomic_cas(patomic_word, previous, InitializingSegment, mo_seq_cst);
 
          if(previous == UninitializedSegment){
             BOOST_INTERPROCESS_TRY{
@@ -412,13 +414,13 @@ class managed_open_or_create_impl
                final_region.swap(region);
             }
             BOOST_INTERPROCESS_CATCH(...){
-               atomic_write32(patomic_word, CorruptedSegment);
+               atomic_store(patomic_word, CorruptedSegment, mo_seq_cst);
                BOOST_INTERPROCESS_RETHROW
             } BOOST_INTERPROCESS_CATCH_END
-            atomic_write32(patomic_word, InitializedSegment);
+            atomic_store(patomic_word, InitializedSegment, mo_seq_cst);
          }
          else{
-            atomic_write32(patomic_word, CorruptedSegment);
+            atomic_store(patomic_word, CorruptedSegment, mo_seq_cst);
             throw interprocess_exception(error_info(corrupted_error));
          }
       }
@@ -476,12 +478,12 @@ class managed_open_or_create_impl
       mapped_region  region(dev, ronly ? read_only : (cow ? copy_on_write : read_write), 0, 0, addr);
 
       const boost::uint32_t * const patomic_word = static_cast<const boost::uint32_t*>(region.get_address());
-      boost::uint32_t value = atomic_read32(patomic_word);
+      boost::uint32_t value = atomic_load(patomic_word, mo_seq_cst);
 
       if (value != InitializedSegment){
          const ustime ustime_start = microsec_clock<ustime>::universal_time();
          spin_wait swait;
-         while ((value = atomic_read32(patomic_word)) != InitializedSegment){
+         while ((value = atomic_load(patomic_word, mo_seq_cst)) != InitializedSegment){
             if(value == CorruptedSegment){
                throw interprocess_exception(error_info(corrupted_error));
             }
@@ -572,7 +574,9 @@ class managed_open_or_create_impl
 
       boost::uint32_t *patomic_word = 0;  //avoid gcc warning
       patomic_word = static_cast<boost::uint32_t*>(region.get_address());
-      const boost::uint32_t previous = atomic_cas32(patomic_word, InitializingSegment, UninitializedSegment);
+      //After the CAS, "previous" holds the previous state
+      boost::uint32_t previous = UninitializedSegment;
+      atomic_cas(patomic_word, previous, InitializingSegment, mo_seq_cst);
 
       if(previous == UninitializedSegment){
          BOOST_INTERPROCESS_TRY{
@@ -582,13 +586,13 @@ class managed_open_or_create_impl
             m_mapped_region.swap(region);
          }
          BOOST_INTERPROCESS_CATCH(...){
-            atomic_write32(patomic_word, CorruptedSegment);
+            atomic_store(patomic_word, CorruptedSegment, mo_seq_cst);
             BOOST_INTERPROCESS_RETHROW
          } BOOST_INTERPROCESS_CATCH_END
-         atomic_write32(patomic_word, InitializedSegment);
+         atomic_store(patomic_word, InitializedSegment, mo_seq_cst);
       }
       else{
-         atomic_write32(patomic_word, CorruptedSegment);
+         atomic_store(patomic_word, CorruptedSegment, mo_seq_cst);
          throw interprocess_exception(error_info(corrupted_error));
       }
    }

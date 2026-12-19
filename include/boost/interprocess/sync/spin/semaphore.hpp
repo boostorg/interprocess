@@ -58,7 +58,7 @@ inline spin_semaphore::spin_semaphore(unsigned int initialCount)
 {
    //A release is enough to publish the initial count to whoever finds this
    //semaphore afterwards, nothing has to be ordered after it
-   ipcdetail::atomic_write32_release(&this->m_count, boost::uint32_t(initialCount));
+   ipcdetail::atomic_store(&this->m_count, boost::uint32_t(initialCount), ipcdetail::mo_release);
 }
 
 inline void spin_semaphore::post()
@@ -66,7 +66,7 @@ inline void spin_semaphore::post()
    //Posting hands work over to whoever waits, so everything done before must
    //be visible to the thread that takes the count. Nothing has to be ordered
    //after it, so a release is enough
-   ipcdetail::atomic_add32_release(&m_count, 1u);
+   ipcdetail::atomic_fetch_add(&m_count, 1u, ipcdetail::mo_release);
 }
 
 inline void spin_semaphore::wait()
@@ -80,17 +80,15 @@ inline bool spin_semaphore::try_wait()
    //Take one count unless there is none left. The initial read only looks for
    //a candidate value, the swap is what takes the count, so the weakest
    //available order is enough for it
-   boost::uint32_t count = ipcdetail::atomic_read32_acquire(&m_count);
+   boost::uint32_t count = ipcdetail::atomic_load(&m_count, ipcdetail::mo_acquire);
    while(count != 0u){
       //Taking a count is an acquire: it consumes what the thread that posted
       //released. A failed swap takes nothing and only leads to another round,
-      //so nothing has to be ordered in that case
-      const boost::uint32_t prev =
-         ipcdetail::atomic_cas32_acquire(&m_count, count - 1u, count);
-      if(prev == count){
+      //so nothing has to be ordered in that case. A failed swap writes the
+      //current value to "count"
+      if(ipcdetail::atomic_cas_weak(&m_count, count, count - 1u, ipcdetail::mo_acquire, ipcdetail::mo_relaxed)){
          return true;
       }
-      count = prev;
    }
    return false;
 }
@@ -104,7 +102,7 @@ inline bool spin_semaphore::timed_wait(const TimePoint &abs_time)
 
 //inline int spin_semaphore::get_count() const
 //{
-   //return (int)ipcdetail::atomic_read32(&m_count);
+   //return (int)ipcdetail::atomic_load(&m_count, ipcdetail::mo_seq_cst);
 //}
 
 }  //namespace ipcdetail {

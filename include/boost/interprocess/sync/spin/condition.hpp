@@ -150,7 +150,7 @@ class spin_condition
          //The increment marks this thread as "waiting on spin_condition".
          //Relaxed: the increment is published to notifiers by the release of
          //the external mutex, that the notifier has to acquire
-         atomic_add32_relaxed(const_cast<boost::uint32_t*>(&m_num_waiters), 1u);
+         atomic_fetch_add(const_cast<boost::uint32_t*>(&m_num_waiters), 1u, mo_relaxed);
 
          //We unlock the external mutex atomically with the increment
          mut.unlock();
@@ -167,7 +167,7 @@ class spin_condition
          //An acquire read is enough this read is only
          //a hint, the compare and swap below is what consumes the command
          spin_wait swait;
-         while(atomic_read32_acquire(&m_command) == SLEEP){
+         while(atomic_load(&m_command, mo_acquire) == SLEEP){
             swait.yield();
 
             //Check for timeout
@@ -199,7 +199,7 @@ class spin_condition
             //Decrement wait count. Relaxed is enough: this thread owns the
             //enter mutex (the try_lock above succeeded) and the release of
             //that mutex publishes the decrement to the next owner
-            atomic_sub32_relaxed(const_cast<boost::uint32_t*>(&m_num_waiters), 1u);
+            atomic_fetch_sub(const_cast<boost::uint32_t*>(&m_num_waiters), 1u, mo_relaxed);
             unlock_enter_mut = true;
             break;
          }
@@ -211,11 +211,10 @@ class spin_condition
             //could be ordered before the notifier's lock, losing the mutex).
             //It consumes on BOTH outcomes: succeeding (NOTIFY_ONE taken) and
             //failing reading NOTIFY_ALL, so the acquire-release variant is
-            //used, the only one that also orders the failed compare with
-            //acquire semantics (atomic_cas32_acquire only guarantees it when
-            //the swap succeeds)
-            const boost::uint32_t result = atomic_cas32_acq_rel
-                           (const_cast<boost::uint32_t*>(&m_command), SLEEP, NOTIFY_ONE);
+            //used, with acquire order also for the failed compare. After the
+            //CAS, "result" holds the previous command
+            boost::uint32_t result = NOTIFY_ONE;
+            atomic_cas(const_cast<boost::uint32_t*>(&m_command), result, SLEEP, mo_acq_rel, mo_acquire);
             if(result == SLEEP){
                //Other thread has been notified and since it was a NOTIFY one
                //command, this thread must sleep again
@@ -229,7 +228,7 @@ class spin_condition
                //the enter mutex and the release of that mutex publishes the
                //decrement to the next owner
                unlock_enter_mut = true;
-               atomic_sub32_relaxed(const_cast<boost::uint32_t*>(&m_num_waiters), 1u);
+               atomic_fetch_sub(const_cast<boost::uint32_t*>(&m_num_waiters), 1u, mo_relaxed);
                break;
             }
             else{
@@ -240,7 +239,7 @@ class spin_condition
                //will read 1 here even if the decrements are concurrent, and
                //the release of the enter mutex by that last thread publishes
                //all of them to the next owner
-               unlock_enter_mut = 1 == atomic_sub32_relaxed(const_cast<boost::uint32_t*>(&m_num_waiters), 1u);
+               unlock_enter_mut = 1 == atomic_fetch_sub(const_cast<boost::uint32_t*>(&m_num_waiters), 1u, mo_relaxed);
                //Check if this is the last thread of notify_all waiters
                //Only the last thread will release the mutex
                if(unlock_enter_mut){
@@ -249,7 +248,7 @@ class spin_condition
                   //command, so it is necessarily still NOTIFY_ALL here. The
                   //store is published by the release of the enter mutex below,
                   //so the weakest available store is enough
-                  atomic_write32_release(const_cast<boost::uint32_t*>(&m_command), SLEEP);
+                  atomic_store(const_cast<boost::uint32_t*>(&m_command), SLEEP, mo_release);
                }
                break;
             }
@@ -301,7 +300,7 @@ class spin_condition
       //Return if there are no waiters. An acquire read is enough: the count
       //is only modified owning the enter mutex, so the acquire performed
       //when locking it above already made the latest value visible
-      if(!atomic_read32_acquire(&m_num_waiters)) {
+      if(!atomic_load(&m_num_waiters, mo_acquire)) {
          m_enter_mut.unlock();
          return;
       }
@@ -315,7 +314,7 @@ class spin_condition
       //flight (any consumed command is restored to SLEEP before the mutex
       //ownership is released), and the consuming compare and swap of the
       //waiters only writes when it reads NOTIFY_ONE, never over SLEEP
-      atomic_write32_release(const_cast<boost::uint32_t*>(&m_command), command);
+      atomic_store(const_cast<boost::uint32_t*>(&m_command), command, mo_release);
       //The enter mutex will rest locked until the last waiting thread unlocks it
    }
 
