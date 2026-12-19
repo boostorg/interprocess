@@ -157,13 +157,29 @@ unsigned int num_core_holder<Dummy>::num_cores = ipcdetail::get_num_cores();
 
 }  //namespace ipcdetail {
 
+//! Waits in steps: each call to yield() is one step. The first steps (the busy
+//! steps) only spin on the CPU: no operation first, then a CPU pause. After the
+//! busy steps, yield() yields the thread and, after a time, sleeps. In a
+//! system with one core there are no busy steps, as the thread that this
+//! thread waits for can't run while it spins.
+//!
+//! To spin for a short time before blocking on an operating system object,
+//! call busy_yield() instead of yield(): it does only the busy steps.
 class spin_wait
 {
    public:
 
+   //! The number of busy steps of a default constructed spin_wait
    static const unsigned int nop_pause_limit = 32u;
+
    spin_wait()
-      : m_count_start(), m_ul_yield_only_counts(), m_k()
+      : m_count_start(), m_ul_yield_only_counts(), m_k(), m_busy_limit(nop_pause_limit)
+   {}
+
+   //! Constructs a spin_wait with busy_limit busy steps. The first quarter
+   //! of them do no operation, the rest do a CPU pause.
+   explicit spin_wait(unsigned int busy_limit)
+      : m_count_start(), m_ul_yield_only_counts(), m_k(), m_busy_limit(busy_limit)
    {}
 
    #ifdef BOOST_INTERPROCESS_SPIN_WAIT_DEBUG
@@ -179,6 +195,31 @@ class spin_wait
    unsigned int count() const
    {  return m_k;  }
 
+   //! Returns the number of busy steps
+   unsigned int busy_limit() const
+   {  return m_busy_limit;  }
+
+   //! Does one busy step, the same as yield() does in that step, and returns
+   //! true. If the busy steps are exhausted, or the system has one core,
+   //! returns false and does nothing: then the caller must block, or call
+   //! yield() to yield or sleep.
+   bool busy_yield()
+   {
+      //Lazy initialization of limits
+      if( !m_k){
+         this->init_limits();
+      }
+      if( m_k >= m_busy_limit ){
+         return false;
+      }
+      //Pause tries. The first ones are nop tries
+      if( m_k >= (m_busy_limit >> 2) ){
+         BOOST_INTERPROCESS_SMT_PAUSE
+      }
+      ++m_k;
+      return true;
+   }
+
    void yield()
    {
       //Lazy initialization of limits
@@ -186,17 +227,17 @@ class spin_wait
          this->init_limits();
       }
       //Nop tries
-      if( m_k < (nop_pause_limit >> 2) ){
+      if( m_k < (m_busy_limit >> 2) ){
 
       }
       //Pause tries
-      else if( m_k < nop_pause_limit ){
+      else if( m_k < m_busy_limit ){
          BOOST_INTERPROCESS_SMT_PAUSE
       }
       //Yield/Sleep strategy
       else{
          //Lazy initialization of tick information
-         if(m_k == nop_pause_limit){
+         if(m_k == m_busy_limit){
             this->init_tick_info();
          }
          else if( this->yield_or_sleep() ){
@@ -219,7 +260,7 @@ class spin_wait
    void init_limits()
    {
       const unsigned int num_cores = ipcdetail::num_core_holder<0>::get();
-      m_k = num_cores > 1u ? 0u : nop_pause_limit;
+      m_k = num_cores > 1u ? 0u : m_busy_limit;
    }
 
    void init_tick_info()
@@ -256,6 +297,7 @@ class spin_wait
    ipcdetail::OS_highres_count_t m_count_start;
    unsigned long m_ul_yield_only_counts;
    unsigned int  m_k;
+   unsigned int  m_busy_limit;
 };
 
 } // namespace interprocess
