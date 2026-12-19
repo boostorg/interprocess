@@ -29,7 +29,6 @@
 #include <boost/interprocess/exceptions.hpp>
 #include <boost/interprocess/sync/scoped_lock.hpp>
 #include <boost/interprocess/sync/windows/winapi_semaphore_wrapper.hpp>
-#include <boost/interprocess/sync/windows/winapi_mutex_wrapper.hpp>
 
 //Shield against external warnings
 #include <boost/interprocess/detail/config_external_begin.hpp>
@@ -164,8 +163,6 @@ class sync_id
 //!are in a node based map: an entry doesn't move while it's used.
 class sync_handles
 {
-   enum type { MUTEX, SEMAPHORE };
-
    struct handle_data
    {
       explicit handle_data(const sync_id &id)
@@ -232,18 +229,6 @@ class sync_handles
       return sem_wrapper.release();
    }
 
-   void* open_or_create_mutex(const sync_id &id)
-   {
-      NameBuf name;
-      fill_name(name, id);
-      permissions unrestricted_security;
-      unrestricted_security.set_unrestricted();
-      winapi_mutex_wrapper mtx_wrapper;
-      mtx_wrapper.open_or_create(name, unrestricted_security);
-      throw_if_error(mtx_wrapper.handle());
-      return mtx_wrapper.release();
-   }
-
    static void close(void *hnd)
    {
       const int ret = winapi::close_handle(hnd);
@@ -273,7 +258,7 @@ class sync_handles
 
    //mtx_ must be locked
    addr_map_type::iterator priv_obtain
-      (lock_t &lock, type t, const sync_id &id, const void *mapping_address, bool *popen_created)
+      (lock_t &lock, const sync_id &id, const void *mapping_address, bool *popen_created)
    {
       //Another process can destroy an object and construct a new one at the
       //same address. Don't close the handle of the old object while it's used
@@ -298,7 +283,7 @@ class sync_handles
             data = handle_data(id);
          }
          BOOST_INTERPROCESS_TRY{
-            data.m_hnd = t == MUTEX ? open_or_create_mutex(id) : open_or_create_semaphore(id);
+            data.m_hnd = open_or_create_semaphore(id);
          }
          BOOST_INTERPROCESS_CATCH(...){
             //Don't leave entries without a handle
@@ -319,17 +304,11 @@ class sync_handles
       BOOST_ASSERT(map_.empty()); //Sanity check that we don't leak handles
    }
 
-   void *obtain_mutex(const sync_id &id, const void *mapping_address, bool *popen_created = 0)
-   {
-      lock_t lock(mtx_);
-      return this->priv_obtain(lock, MUTEX, id, mapping_address, popen_created)->second.m_hnd;
-   }
-
    //!The semaphore is always created with a zero count
    void *obtain_semaphore(const sync_id &id, const void *mapping_address, bool *popen_created = 0)
    {
       lock_t lock(mtx_);
-      return this->priv_obtain(lock, SEMAPHORE, id, mapping_address, popen_created)->second.m_hnd;
+      return this->priv_obtain(lock, id, mapping_address, popen_created)->second.m_hnd;
    }
 
    //!Same as obtain_semaphore, but the handle is not closed until
@@ -337,7 +316,7 @@ class sync_handles
    void *use_semaphore(const sync_id &id, const void *mapping_address, volatile boost::uint32_t *&uses)
    {
       lock_t lock(mtx_);
-      handle_data &data = this->priv_obtain(lock, SEMAPHORE, id, mapping_address, 0)->second;
+      handle_data &data = this->priv_obtain(lock, id, mapping_address, 0)->second;
       ipcdetail::atomic_add32(&data.m_uses, 1u);
       uses = &data.m_uses;
       return data.m_hnd;
