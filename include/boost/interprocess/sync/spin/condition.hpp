@@ -170,8 +170,9 @@ class spin_condition
          while(atomic_load(&m_command, mo_acquire) == SLEEP){
             swait.yield();
 
-            //Check for timeout
-            if(TimeoutEnabled){
+            //Check for timeout. The busy steps take less than a microsecond
+            //each: the clock is read only after them
+            if(TimeoutEnabled && swait.count() >= swait.busy_limit()){
                typedef typename microsec_clock<TimePoint>::time_point time_point;
                const time_point now = get_now<TimePoint>(bool_<TimeoutEnabled>());
 

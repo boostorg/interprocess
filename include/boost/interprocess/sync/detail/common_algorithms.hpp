@@ -107,9 +107,12 @@ bool try_based_timed_lock(MutexType &m, const TimePoint &abs_time)
    else if(m.try_lock()){
       return true;
    }
+   else if(!(microsec_clock<TimePoint>::universal_time() < abs_time)){
+      return false;
+   }
    else{
       spin_wait swait;
-      while(microsec_clock<TimePoint>::universal_time() < abs_time){
+      do{
          //Probe before the real attempt, so a mutex that can answer cheaply is
          //not hammered with read-modify-writes while it is held. One yield per
          //iteration either way, so the back-off progression is unchanged
@@ -118,6 +121,10 @@ bool try_based_timed_lock(MutexType &m, const TimePoint &abs_time)
          }
          swait.yield();
       }
+      //The busy steps take less than a microsecond each: the clock is read
+      //only after them
+      while(swait.count() < swait.busy_limit() ||
+            microsec_clock<TimePoint>::universal_time() < abs_time);
       return false;
    }
 }
