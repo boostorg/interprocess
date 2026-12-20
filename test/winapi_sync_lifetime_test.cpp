@@ -80,7 +80,11 @@ T *get(const mapped_region &region, std::size_t pos = 0)
 static const std::size_t MemSize = 4096;
 
 sem_t_ *ready_sem(const mapped_region &region)
-{  return reinterpret_cast<sem_t_*>(static_cast<char*>(region.get_address()) + MemSize - sizeof(sem_t_));  }
+{
+   //The mapping is page aligned and sizeof(sem_t_) is a multiple of its alignment
+   void *const p = static_cast<char*>(region.get_address()) + MemSize - sizeof(sem_t_);
+   return static_cast<sem_t_*>(p);
+}
 
 unsigned take_all(sem_t_ &sem)
 {

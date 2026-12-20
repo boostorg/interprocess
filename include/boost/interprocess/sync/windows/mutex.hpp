@@ -358,9 +358,12 @@ inline void winapi_mutex::priv_unlock(boost::uint32_t state)
    const semaphore_use use(uses);
 
    bool wake;
+   boost::uint32_t desired;
+   const boost::uint32_t not_lock = ~boost::uint32_t(lock_bit);
    do{
       wake = waiters(state) != 0u;
-   } while(!this->cas_state(state, (state & ~boost::uint32_t(lock_bit)) - (wake ? one_waiter : 0u)));
+      desired = (state & not_lock) - (wake ? boost::uint32_t(one_waiter) : 0u);
+   } while(!this->cas_state(state, desired));
 
    //The mutex must not be accessed from here
    if(wake){
