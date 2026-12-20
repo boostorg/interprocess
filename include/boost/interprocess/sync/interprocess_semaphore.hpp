@@ -26,7 +26,6 @@
 
 #include <boost/interprocess/creation_tags.hpp>
 #include <boost/interprocess/exceptions.hpp>
-#include <boost/interprocess/sync/detail/locks.hpp>
 #include <boost/interprocess/sync/detail/common_algorithms.hpp>
 
 #if   !defined(BOOST_INTERPROCESS_FORCE_GENERIC_EMULATION) && \
@@ -121,8 +120,7 @@ inline interprocess_semaphore::~interprocess_semaphore(){}
 
 inline void interprocess_semaphore::wait()
 {
-   dtl::lock_to_wait<internal_sem_t> ltw(m_sem);
-   timeout_when_locking_aware_lock(ltw);
+   dtl::timeout_when_waiting_aware_wait(m_sem);
 }
 
 inline bool interprocess_semaphore::try_wait()

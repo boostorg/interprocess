@@ -165,6 +165,25 @@ void timeout_when_locking_aware_lock(MutexType &m)
    #endif
 }
 
+//!Waits on a semaphore. With BOOST_INTERPROCESS_ENABLE_TIMEOUT_WHEN_LOCKING,
+//!throws timeout_when_waiting_error if the wait takes more than
+//!BOOST_INTERPROCESS_TIMEOUT_WHEN_LOCKING_DURATION_MS milliseconds.
+template<class SemaphoreType>
+void timeout_when_waiting_aware_wait(SemaphoreType &s)
+{
+   #ifdef BOOST_INTERPROCESS_ENABLE_TIMEOUT_WHEN_LOCKING
+      if (!s.timed_wait(microsec_clock<ustime>::universal_time()
+           + usduration_from_milliseconds(BOOST_INTERPROCESS_TIMEOUT_WHEN_LOCKING_DURATION_MS)))
+      {
+         throw interprocess_exception(timeout_when_waiting_error
+                                     , "Interprocess semaphore timeout when waiting. Possible deadlock: "
+                                       "owner died without posting?");
+      }
+   #else
+      s.wait();
+   #endif
+}
+
 }  //namespace dtl
 }  //namespace interprocess
 }  //namespace boost
