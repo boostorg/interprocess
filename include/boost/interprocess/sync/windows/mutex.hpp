@@ -174,7 +174,7 @@ class winapi_mutex
    //Ends the use of the handle that use_semaphore returned
    struct semaphore_use
    {
-      explicit semaphore_use(volatile boost::uint32_t *uses)
+      explicit semaphore_use(boost::uint32_t *uses)
          : m_uses(uses)
       {}
 
@@ -184,7 +184,7 @@ class winapi_mutex
       private:
       semaphore_use(const semaphore_use &);
       semaphore_use &operator=(const semaphore_use &);
-      volatile boost::uint32_t * const m_uses;
+      boost::uint32_t * const m_uses;
    };
 
    //Unregisters the waiter if the wait throws
@@ -353,7 +353,7 @@ inline void winapi_mutex::priv_unlock(boost::uint32_t state)
    //until the release. This can throw.
    sync_handles &handles =
       windows_intermodule_singleton<sync_handles>::get();
-   volatile boost::uint32_t *uses;
+   boost::uint32_t *uses;
    winapi_semaphore_functions sem(handles.use_semaphore(this->id_, this, uses));
    const semaphore_use use(uses);
 

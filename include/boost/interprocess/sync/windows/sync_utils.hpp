@@ -181,12 +181,14 @@ class sync_handles
          return *this;
       }
 
+      //Acquire: if the count is zero, all the uses of the handle that ended
+      //happened before, so the handle can be closed
       bool used() const
-      {  return dtl::atomic_load(&m_uses, dtl::mo_seq_cst) != 0u;  }
+      {  return dtl::atomic_load(&m_uses, dtl::mo_acquire) != 0u;  }
 
-      sync_id                  m_id;
-      void                    *m_hnd;
-      volatile boost::uint32_t m_uses;
+      sync_id           m_id;
+      void             *m_hnd;
+      boost::uint32_t   m_uses;  //Read and written atomically
    };
 
    //key: address of the sync type. Ordered map to allow closing handles when unmapping
@@ -313,20 +315,22 @@ class sync_handles
 
    //!Same as obtain_semaphore, but the handle is not closed until
    //!end_use_semaphore(uses) is called. The handle can be used without the lock.
-   void *use_semaphore(const sync_id &id, const void *mapping_address, volatile boost::uint32_t *&uses)
+   void *use_semaphore(const sync_id &id, const void *mapping_address, boost::uint32_t *&uses)
    {
       lock_t lock(mtx_);
       handle_data &data = this->priv_obtain(lock, id, mapping_address, 0)->second;
-      dtl::atomic_fetch_add(&data.m_uses, 1u, dtl::mo_seq_cst);
+      //Relaxed: the lock orders the increment with the threads that check the count
+      dtl::atomic_fetch_add(&data.m_uses, 1u, dtl::mo_relaxed);
       uses = &data.m_uses;
       return data.m_hnd;
    }
 
    //!Doesn't need the lock: the entry can't be removed while it's used
-   static void end_use_semaphore(volatile boost::uint32_t *uses)
+   static void end_use_semaphore(boost::uint32_t *uses)
    {
-      BOOST_ASSERT(dtl::atomic_load(uses, dtl::mo_seq_cst) != 0u);
-      dtl::atomic_fetch_sub(uses, 1u, dtl::mo_seq_cst);
+      BOOST_ASSERT(dtl::atomic_load(uses, dtl::mo_relaxed) != 0u);
+      //Release: the use of the handle happens before the thread that closes it reads zero
+      dtl::atomic_fetch_sub(uses, 1u, dtl::mo_release);
    }
 
    void destroy_handle(const void *mapping_address)
