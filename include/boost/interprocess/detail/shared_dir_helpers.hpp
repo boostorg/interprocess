@@ -30,6 +30,18 @@
    #include <boost/interprocess/detail/windows_intermodule_singleton.hpp>
 #endif
 
+//On Windows the shared directory is computed (two registry reads) and created
+//(the directories of old boot sessions are also deleted) one time for each
+//process. Define BOOST_INTERPROCESS_SHARED_DIR_NO_CACHE to do this work in each
+//creation or opening of a shared memory object or a named synchronization object.
+#if defined(BOOST_INTERPROCESS_WINDOWS) && defined(BOOST_INTERPROCESS_HAS_KERNEL_BOOTTIME) &&\
+    !defined(BOOST_INTERPROCESS_SHARED_DIR_PATH) && !defined(BOOST_INTERPROCESS_SHARED_DIR_FUNC) &&\
+    !defined(BOOST_INTERPROCESS_SHARED_DIR_NO_CACHE)
+   #define BOOST_INTERPROCESS_SHARED_DIR_CACHED
+   #include <boost/interprocess/detail/atomic.hpp>
+   #include <boost/cstdint.hpp>
+#endif
+
 namespace boost {
 namespace interprocess {
 namespace dtl {
@@ -145,6 +157,71 @@ inline void get_shared_dir_root(std::basic_string<CharT> &dir_path)
    dir_path += shared_dir_constants<CharT>::dir_interprocess();
 }
 
+#if defined(BOOST_INTERPROCESS_SHARED_DIR_CACHED)
+
+//!The shared directory of this process, shared by all its modules
+template<class CharT>
+struct windows_shared_dir_cache
+{
+   windows_shared_dir_cache()
+      : m_created(0u)
+   {
+      get_shared_dir_root(m_root);
+
+      //The boot stamp is read here and not from the windows_bootstamp
+      //singleton, so that a singleton is not constructed inside another
+      std::basic_string<CharT> stamp;
+      if(!winapi::get_last_bootup_time(stamp)){
+         const error_info err = system_error_code();
+         throw interprocess_exception(err);
+      }
+      m_dir = m_root;
+      m_dir += shared_dir_constants<CharT>::dir_separator();
+      m_dir += stamp;
+   }
+
+   //Use std::string. All modules/dlls are from this process
+   //so internal raw pointers to heap are always valid
+   std::basic_string<CharT> m_root;
+   std::basic_string<CharT> m_dir;
+   //Not zero when the directories are created: read and written atomically
+   boost::uint32_t m_created;
+};
+
+template<class CharT>
+inline windows_shared_dir_cache<CharT> &get_shared_dir_cache()
+{  return windows_intermodule_singleton<windows_shared_dir_cache<CharT> >::get();  }
+
+#endif   //#if defined(BOOST_INTERPROCESS_SHARED_DIR_CACHED)
+
+#if defined(BOOST_INTERPROCESS_HAS_KERNEL_BOOTTIME)
+
+//!Creates the root directory and the directory of this boot session
+//!(shared_dir), then deletes the directories of the old boot sessions
+template<class CharT>
+inline void create_boot_shared_dir_and_clean_old
+   (const std::basic_string<CharT> &root_shared_dir, const std::basic_string<CharT> &shared_dir)
+{
+   //If fails, check that it's because already exists
+   if(!open_or_create_shared_directory(root_shared_dir.c_str())){
+      const error_info info(system_error_code());
+      throw interprocess_exception(info);
+   }
+
+   //If fails, check that it's because already exists
+   if(!open_or_create_shared_directory(shared_dir.c_str())){
+      const error_info info(system_error_code());
+      throw interprocess_exception(info);
+   }
+
+   //Now erase all old directories created in the previous boot sessions
+   std::basic_string<CharT> subdir = shared_dir;
+   subdir.erase(0, root_shared_dir.size()+1);
+   delete_subdirectories(root_shared_dir, subdir.c_str());
+}
+
+#endif   //#if defined(BOOST_INTERPROCESS_HAS_KERNEL_BOOTTIME)
+
 #if defined(BOOST_INTERPROCESS_SHARED_DIR_FUNC) && defined(BOOST_INTERPROCESS_SHARED_DIR_PATH)
 #error "Error: Both BOOST_INTERPROCESS_SHARED_DIR_FUNC and BOOST_INTERPROCESS_SHARED_DIR_PATH defined!"
 #endif
@@ -182,11 +259,22 @@ inline void get_shared_dir(std::wstring &shared_dir)
 template<class CharT>
 inline void get_shared_dir(std::basic_string<CharT> &shared_dir)
 {
+   #if defined(BOOST_INTERPROCESS_SHARED_DIR_CACHED)
+      //The directories are created one time for each process. Two threads can
+      //create them at the same time: the operations can be done more than once.
+      windows_shared_dir_cache<CharT> &cache = get_shared_dir_cache<CharT>();
+      if(!atomic_load(&cache.m_created, mo_acquire)){
+         create_boot_shared_dir_and_clean_old(cache.m_root, cache.m_dir);
+         atomic_store(&cache.m_created, boost::uint32_t(1u), mo_release);
+      }
+      shared_dir = cache.m_dir;
+   #else
       get_shared_dir_root(shared_dir);
       #if defined(BOOST_INTERPROCESS_HAS_KERNEL_BOOTTIME)
          shared_dir += shared_dir_constants<CharT>::dir_separator();
          get_bootstamp(shared_dir, true);
       #endif
+   #endif
 }
 #endif
 
@@ -201,32 +289,24 @@ inline void shared_filepath(const CharT *filename, std::basic_string<CharT> &fil
 template<class CharT>
 inline void create_shared_dir_and_clean_old(std::basic_string<CharT> &shared_dir)
 {
-   #if defined(BOOST_INTERPROCESS_SHARED_DIR_PATH) || defined(BOOST_INTERPROCESS_SHARED_DIR_FUNC)
+   #if defined(BOOST_INTERPROCESS_SHARED_DIR_PATH) || defined(BOOST_INTERPROCESS_SHARED_DIR_FUNC) ||\
+       defined(BOOST_INTERPROCESS_SHARED_DIR_CACHED)
+      //With the cache, get_shared_dir also creates the directories
       get_shared_dir(shared_dir);
    #else
       //First get the temp directory
       std::basic_string<CharT> root_shared_dir;
       get_shared_dir_root(root_shared_dir);
 
-      //If fails, check that it's because already exists
-      if(!open_or_create_shared_directory(root_shared_dir.c_str())){
-         const error_info info(system_error_code());
-         throw interprocess_exception(info);
-      }
-
       #if defined(BOOST_INTERPROCESS_HAS_KERNEL_BOOTTIME)
          get_shared_dir(shared_dir);
-
+         create_boot_shared_dir_and_clean_old(root_shared_dir, shared_dir);
+      #else
          //If fails, check that it's because already exists
-         if(!open_or_create_shared_directory(shared_dir.c_str())){
+         if(!open_or_create_shared_directory(root_shared_dir.c_str())){
             const error_info info(system_error_code());
             throw interprocess_exception(info);
          }
-         //Now erase all old directories created in the previous boot sessions
-         std::basic_string<CharT> subdir = shared_dir;
-         subdir.erase(0, root_shared_dir.size()+1);
-         delete_subdirectories(root_shared_dir, subdir.c_str());
-      #else
          shared_dir = root_shared_dir;
       #endif
    #endif

@@ -6731,6 +6731,14 @@ define `BOOST_INTERPROCESS_SHARED_DIR_FUNC` and implement the following function
        }
    }
 
+Since Boost 1.94, the default shared directory is computed (with two registry reads) and created (the
+directories of old boot sessions are also deleted) one time for each process. If another program deletes
+the directory while the process runs, the creation of a shared memory object or of a named synchronization
+object fails until the process starts again. A change of the registry values has no effect until the process
+starts again. Define
+`BOOST_INTERPROCESS_SHARED_DIR_NO_CACHE` to get the behavior of old versions: the directory is computed and
+created in each creation or opening of a shared memory object or of a named synchronization object.
+
 [endsect]
 
 [section:boost_use_windows_h BOOST_USE_WINDOWS_H support]
@@ -7055,6 +7063,11 @@ thank them:
 
 * Removed the unused header `sync/spin/interprocess_barrier.hpp`. It did not compile, because
   no header declares the `barrier` class that it implements.
+
+* Windows: the shared directory is computed and created one time for each process. This makes the
+  creation of a shared memory object or of a named synchronization object about 40% faster. Define
+  `BOOST_INTERPROCESS_SHARED_DIR_NO_CACHE` to get the old behavior
+  (see [link interprocess.acknowledgements_notes.notes_windows.notes_windows_shm_folder Shared memory emulation folder]).
 
 * Fixed bugs:
    * [@https://github.com/boostorg/interprocess/pull/286   GitHub #286 (['"Zero the OVERLAPPED passed to LockFileEx in windows_named_sync"])].
