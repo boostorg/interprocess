@@ -75,6 +75,19 @@ class shared_count
       pointer_traits<void_ptr>::template
          rebind_pointer<const VoidAllocator>::type                   const_allocator_pointer;
 
+   typedef dtl::integral_constant<unsigned,
+      boost::interprocess::version<counted_impl_allocator>::value>   alloc_version;
+   typedef dtl::integral_constant<unsigned, 1>                 allocator_v1;
+   typedef dtl::integral_constant<unsigned, 2>                 allocator_v2;
+
+   //The allocation function must match the deallocation function
+   //used by scoped_ptr_dealloc_functor (deallocate_one for version 2)
+   static counted_impl_ptr priv_allocate_one(counted_impl_allocator &a, allocator_v1)
+   {  return a.allocate(1);   }
+
+   static counted_impl_ptr priv_allocate_one(counted_impl_allocator &a, allocator_v2)
+   {  return a.allocate_one();   }
+
    pointer           m_px;
    counted_impl_ptr  m_pi;
 
@@ -102,7 +115,7 @@ class shared_count
       BOOST_INTERPROCESS_TRY{
          if(p){
             counted_impl_allocator alloc(a);
-            m_pi = alloc.allocate(1);
+            m_pi = priv_allocate_one(alloc, alloc_version());
             //Anti-exception deallocator
             scoped_ptr<counted_impl,
                      scoped_ptr_dealloc_functor<counted_impl_allocator> >

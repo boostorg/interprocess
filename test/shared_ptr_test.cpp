@@ -16,6 +16,7 @@
 #include <boost/interprocess/smart_ptr/enable_shared_from_this.hpp>
 #include <boost/interprocess/managed_shared_memory.hpp>
 #include <boost/interprocess/allocators/allocator.hpp>
+#include <boost/interprocess/allocators/node_allocator.hpp>
 #include <boost/container/string.hpp>
 #include <boost/container/vector.hpp>
 #include <boost/interprocess/smart_ptr/deleter.hpp>
@@ -630,6 +631,37 @@ void test_alias()
    shared_memory_object::remove(process_name.c_str());
 }
 
+void test_version_2_allocator()
+{
+   typedef managed_shared_memory::segment_manager  segment_mngr_t;
+   typedef node_allocator<void, segment_mngr_t> v_allocator_t;
+   typedef deleter<int, segment_mngr_t>    int_deleter_t;
+   typedef shared_ptr<int, v_allocator_t, int_deleter_t> int_shared_ptr;
+
+   std::string process_name;
+   test::get_process_id_name(process_name);
+
+   shared_memory_object::remove(process_name.c_str());
+   {
+      managed_shared_memory shmem(create_only, process_name.c_str(), 65536);
+      v_allocator_t alloc(shmem.get_segment_manager());
+      int_deleter_t del(shmem.get_segment_manager());
+
+      //The control block is allocated from the node pool, so after the first
+      //pool block is allocated, the free memory of the segment must not change
+      {
+         int_shared_ptr p(shmem.construct<int>(anonymous_instance)(0), alloc, del);
+      }
+      const managed_shared_memory::size_type free_mem = shmem.get_free_memory();
+      for(int i = 0; i != 100; ++i){
+         int_shared_ptr p(shmem.construct<int>(anonymous_instance)(i), alloc, del);
+         BOOST_TEST( *p == i );
+      }
+      BOOST_TEST( shmem.get_free_memory() == free_mem );
+   }
+   shared_memory_object::remove(process_name.c_str());
+}
+
 
 struct std_deleter
 {
@@ -689,6 +721,7 @@ int main()
       return 1;
 
    test_alias();
+   test_version_2_allocator();
    test_const_shared_from_this();
    test_stream_output();
    return boost::report_errors();
