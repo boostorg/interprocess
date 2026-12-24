@@ -974,8 +974,8 @@ void * rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
          }
          if(ret){
             prefer_in_recvd_out_size = this->size(ret);
+            return reuse_ptr = 0, ret;
          }
-         return ret;
       }
       else {
          size_block_ctrl_compare comp;
