@@ -967,7 +967,15 @@ void * rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
 
    if(command & boost::interprocess::allocate_new){
       if (alignof_object > Alignment) {
-         return algo_impl_t::allocate_aligned(this, limit_size, alignof_object);
+         //Try the preferred size first, then the minimum size
+         void *ret = algo_impl_t::allocate_aligned(this, preferred_size, alignof_object);
+         if(!ret && limit_size < preferred_size){
+            ret = algo_impl_t::allocate_aligned(this, limit_size, alignof_object);
+         }
+         if(ret){
+            prefer_in_recvd_out_size = this->size(ret);
+         }
+         return ret;
       }
       else {
          size_block_ctrl_compare comp;

@@ -530,7 +530,9 @@ class memory_algorithm_common
                :  memory_algo->priv_get_total_units(elem_sizes[low_idx]*sizeof_element);
             min_allocation = min_allocation*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
 
-            size_type received_size = total_bytes;
+            //Only the first element of a block is guaranteed to be over-aligned, so
+            //request a block for just one element (min_allocation) in each iteration
+            size_type received_size = alignment > Alignment ? min_allocation : total_bytes;
             void *ignore_reuse = 0;
             void * const ret = memory_algo->priv_allocate
                (boost::interprocess::allocate_new, min_allocation, received_size, ignore_reuse, 1, alignment);
