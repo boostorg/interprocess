@@ -579,7 +579,7 @@ BOOST_INTERPROCESS_MALLOC_LIKE inline void* simple_seq_fit_impl<MutexFamily, Voi
 template<class MutexFamily, class VoidPointer>
 inline void* simple_seq_fit_impl<MutexFamily, VoidPointer>::
    allocation_command (boost::interprocess::allocation_type command,   size_type limit_size,
-                       size_type &prefer_in_recvd_out_size, void *&reuse_ptr, size_type sizeof_object, size_type /*alignof_object*/)
+                       size_type &prefer_in_recvd_out_size, void *&reuse_ptr, size_type sizeof_object, size_type alignof_object)
 {
    size_type const preferred_size = prefer_in_recvd_out_size;
    const size_type max_count = m_header.m_size/sizeof_object;
@@ -593,7 +593,7 @@ inline void* simple_seq_fit_impl<MutexFamily, VoidPointer>::
       //-----------------------
       boost::interprocess::scoped_lock<interprocess_mutex> guard(m_header);
       //-----------------------
-      ret = priv_allocate(command, l_size, r_size, reuse_ptr);
+      ret = priv_allocate(command, l_size, r_size, reuse_ptr, sizeof_object, alignof_object);
    }
    prefer_in_recvd_out_size = r_size/sizeof_object;
    return ret;
@@ -678,7 +678,16 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
    if(command & boost::interprocess::allocate_new){
 
       if (alignof_object > Alignment) {
-         return algo_impl_t::allocate_aligned(this, limit_size, alignof_object);
+         //Try the preferred size first, then the minimum size
+         void *ret = algo_impl_t::allocate_aligned(this, preferred_size, alignof_object);
+         if(!ret && limit_size < preferred_size){
+            ret = algo_impl_t::allocate_aligned(this, limit_size, alignof_object);
+         }
+         if(ret){
+            prefer_in_recvd_out_size = this->size(ret);
+            return reuse_ptr = 0, ret;
+         }
+         return reuse_ptr = 0, static_cast<void*>(0);
       }
       else {
          prefer_in_recvd_out_size = 0;

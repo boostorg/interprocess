@@ -471,6 +471,60 @@ bool test_overaligned_large_allocation(SegMngr &sm)
    return sm.all_memory_deallocated() && sm.check_sanity();
 }
 
+//This test calls allocation_command with an alignment bigger than
+//the alignment of the algorithm and checks the received size,
+//the alignment and the reuse pointer
+template<class SegMngr>
+bool test_overaligned_allocation_command(SegMngr &sm)
+{
+   typedef typename SegMngr::size_type size_type;
+   const std::size_t alignment = SegMngr::MemAlignment * 4u;
+   const std::size_t sizeof_object = 8u;
+
+   //New allocation: the received size must be the size of the block
+   {
+      size_type received_size = 100u;
+      void *reuse = 0;
+      void *ret = sm.allocation_command
+         ( boost::interprocess::allocate_new | boost::interprocess::nothrow_allocation, 1u
+         , received_size, reuse, sizeof_object, alignment);
+      if(!ret || !is_aligned(ret, alignment))
+         return false;
+      if(received_size < 1u || sm.size(ret) < received_size*sizeof_object)
+         return false;
+      std::memset(ret, 0xFF, received_size*sizeof_object);
+      sm.deallocate(ret);
+      if(!sm.all_memory_deallocated() || !sm.check_sanity())
+         return false;
+   }
+
+   //A failed forward expansion followed by a new allocation must set the
+   //reuse pointer to null, as the returned buffer is not an expansion
+   {
+      void *first  = sm.allocate(16u);
+      void *second = sm.allocate(16u);
+      size_type received_size = 100u;
+      void *reuse = first;
+      void *ret = sm.allocation_command
+         ( boost::interprocess::allocate_new | boost::interprocess::expand_fwd | boost::interprocess::nothrow_allocation
+         , 50u, received_size, reuse, sizeof_object, alignment);
+      if(!ret || !is_aligned(ret, alignment))
+         return false;
+      if(ret != first && reuse != 0)
+         return false;
+      if(received_size < 50u || sm.size(ret) < received_size*sizeof_object)
+         return false;
+      std::memset(ret, 0xFF, received_size*sizeof_object);
+      if(ret != first)
+         sm.deallocate(ret);
+      sm.deallocate(first);
+      sm.deallocate(second);
+      if(!sm.all_memory_deallocated() || !sm.check_sanity())
+         return false;
+   }
+   return true;
+}
+
 template<class SegMngr>
 bool test_large_allocation(SegMngr &sm)
 {
@@ -1122,6 +1176,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_overaligned_large_allocation(sm)){
       std::cout << "test_overaligned_large_allocation failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_overaligned_allocation_command. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_overaligned_allocation_command(sm)){
+      std::cout << "test_overaligned_allocation_command failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }
