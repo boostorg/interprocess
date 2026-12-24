@@ -603,6 +603,29 @@ void test_alias()
          int_shared_ptr p_nothrow(make_managed_shared_ptr
             (shmem.construct<int>(anonymous_instance)(), shmem, std::nothrow));
       }
+
+      //The aliasing constructor must share ownership: destroying
+      //the alias must not destroy the object owned by the original
+      {
+         int_shared_ptr p(make_managed_shared_ptr
+            (shmem.construct<int>(anonymous_instance)(1), shmem));
+         int m = 0;
+         {
+            const_int_shared_ptr p2( p, &m );
+            BOOST_TEST( p.use_count() == 2 );
+            BOOST_TEST( p2.use_count() == 2 );
+         }
+         BOOST_TEST( p.use_count() == 1 );
+         BOOST_TEST( *p == 1 );
+
+         {
+            int_shared_ptr p3;
+            p3.reset( p, &m );
+            BOOST_TEST( p.use_count() == 2 );
+         }
+         BOOST_TEST( p.use_count() == 1 );
+         BOOST_TEST( *p == 1 );
+      }
    }
    shared_memory_object::remove(process_name.c_str());
 }
