@@ -507,21 +507,23 @@ class memory_algorithm_common
       }
       else{
          for(size_type i = 0; i < n_elements; ++i){
-            if(multiplication_overflows(elem_sizes[i], sizeof_element)){
+            size_type elem_bytes;
+            if(!try_mul(elem_sizes[i], sizeof_element, elem_bytes)){
                total_request_units = 0;
                break;
             }
-            elem_units = memory_algo->priv_get_total_units(elem_sizes[i]*sizeof_element);
+            elem_units = memory_algo->priv_get_total_units(elem_bytes);
             elem_units = ptr_size_units > elem_units ? ptr_size_units : elem_units;
-            if(sum_overflows(total_request_units, elem_units)){
+            if(!try_sum(total_request_units, elem_units, total_request_units)){
                total_request_units = 0;
                break;
             }
-            total_request_units += elem_units;
          }
       }
 
-      if(total_request_units && !multiplication_overflows(total_request_units, Alignment)){
+      //The product is only checked here, as total_request_units changes in the loop
+      size_type ignored;
+      if(total_request_units && try_mul(total_request_units, size_type(Alignment), ignored)){
          size_type low_idx = 0;
          while(low_idx < n_elements){
             const size_type total_bytes = total_request_units*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;

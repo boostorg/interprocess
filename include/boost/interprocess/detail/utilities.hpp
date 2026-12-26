@@ -136,15 +136,20 @@ struct sqrt_size_type_max
    static const SizeType value = (SizeType(1) << (sizeof(SizeType)*(CHAR_BIT/2)))-1;
 };
 
+//!Multiplies a and b. If the result can be represented, stores it in "result"
+//!and returns true. Otherwise returns false and "result" is not modified.
 template<class SizeType>
-inline bool multiplication_overflows(SizeType a, SizeType b)
+inline bool try_mul(SizeType a, SizeType b, SizeType &result)
 {
    const SizeType sqrt_size_max = sqrt_size_type_max<SizeType>::value;
-   return   //Fast runtime check
-         (  (a | b) > sqrt_size_max &&
-            //Slow division check
-            b && a > SizeType(-1)/b
-         );
+   if(   //Fast runtime check
+         (a | b) > sqrt_size_max &&
+         //Slow division check
+         b && a > SizeType(-1)/b){
+      return false;
+   }
+   result = SizeType(a*b);
+   return true;
 }
 
 template<std::size_t SztSizeOfType, class SizeType>
@@ -153,7 +158,8 @@ BOOST_INTERPROCESS_FORCEINLINE bool size_overflows(SizeType count)
    //Compile time-check
    BOOST_INTERPROCESS_STATIC_ASSERT(SztSizeOfType <= SizeType(-1));
    //Runtime check
-   return multiplication_overflows(SizeType(SztSizeOfType), count);
+   SizeType ignored;
+   return !try_mul(SizeType(SztSizeOfType), count, ignored);
 }
 
 template<class RawPointer, class OffsetType>
@@ -182,9 +188,17 @@ class pointer_offset_caster<T*, OffsetType>
 };
 
 
+//!Adds a and b. If the result can be represented, stores it in "result"
+//!and returns true. Otherwise returns false and "result" is not modified.
 template<class SizeType>
-inline bool sum_overflows(SizeType a, SizeType b)
-{  return SizeType(-1) - a < b;  }
+inline bool try_sum(SizeType a, SizeType b, SizeType &result)
+{
+   if(SizeType(-1) - a < b){
+      return false;
+   }
+   result = SizeType(a + b);
+   return true;
+}
 
 //Anti-exception node eraser
 template<class Cont>
