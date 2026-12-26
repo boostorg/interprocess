@@ -27,6 +27,7 @@
 #include <vector>
 #include <exception>
 #include <limits>
+#include <climits>
 
 #include "get_process_id_name.hpp"
 #include "named_creation_template.hpp"
@@ -275,6 +276,56 @@ bool test_buffer_overflow()
    return true;
 }
 
+//Creates a queue with the given sizes and returns true if
+//the creation throws interprocess_exception with size_error
+static bool creation_throws_size_error
+   (boost::interprocess::message_queue::size_type max_num_msg, boost::interprocess::message_queue::size_type max_msg_size)
+{
+   using namespace boost::interprocess;
+   message_queue::remove(test::get_process_id_name());
+   bool size_error_thrown = false;
+   BOOST_INTERPROCESS_TRY{
+      message_queue mq(create_only, test::get_process_id_name(), max_num_msg, max_msg_size);
+   }
+   BOOST_INTERPROCESS_CATCH(interprocess_exception &ex){
+      size_error_thrown = ex.get_error_code() == size_error;
+   } BOOST_INTERPROCESS_CATCH_END
+   message_queue::remove(test::get_process_id_name());
+   return size_error_thrown;
+}
+
+bool test_invalid_sizes()
+{
+   typedef boost::interprocess::message_queue::size_type size_type;
+   const size_type size_max = size_type(-1);
+
+   //The size of the index overflows
+   if(!creation_throws_size_error(size_max/sizeof(void*) + 1u, 0u))
+      return false;
+   //The size of a message overflows
+   if(!creation_throws_size_error(1u, size_max - 2u))
+      return false;
+   //The size of all the messages overflows
+   if(!creation_throws_size_error(size_type(1u) << (sizeof(size_type)*CHAR_BIT/2u), size_type(1u) << (sizeof(size_type)*CHAR_BIT/2u)))
+      return false;
+   return true;
+}
+
+//The sizes are ignored if the queue already exists
+bool test_open_or_create_ignores_sizes()
+{
+   using namespace boost::interprocess;
+   message_queue::remove(test::get_process_id_name());
+   bool ok = false;
+   {
+      message_queue mq(create_only, test::get_process_id_name(), 3u, 10u);
+      message_queue mq2(open_or_create, test::get_process_id_name(), 0u, 0u);
+      ok = mq2.get_max_msg() == 3u && mq2.get_max_msg_size() == 10u;
+   }
+   message_queue::remove(test::get_process_id_name());
+   return ok;
+}
+
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -418,6 +469,16 @@ int main ()
       }
 
       if(!test_buffer_overflow()){
+         return 1;
+      }
+
+      if(!test_invalid_sizes()){
+         std::cout << "test_invalid_sizes failed" << std::endl;
+         return 1;
+      }
+
+      if(!test_open_or_create_ignores_sizes()){
+         std::cout << "test_open_or_create_ignores_sizes failed" << std::endl;
          return 1;
       }
 

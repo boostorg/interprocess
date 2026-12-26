@@ -249,7 +249,7 @@ class message_queue_t
                 unsigned int priority,   const TimePoint &abs_time);
 
    //!Returns the needed memory size for the shared message queue.
-   //!Never throws
+   //!Throws interprocess_exception(size_error) if the size can't be represented.
    static size_type get_mem_size(size_type max_msg_size, size_type max_num_msg);
    typedef dtl::managed_open_or_create_impl<shared_memory_object, 0, true, false> open_create_impl_t;
    open_create_impl_t m_shmem;
@@ -541,18 +541,42 @@ class mq_hdr_t
 
    //!Returns the number of bytes needed to construct a message queue with
    //!"max_num_size" maximum number of messages and "max_msg_size" maximum
-   //!message size. Never throws.
+   //!message size. Returns 0 if the size can't be represented. Never throws.
    static size_type get_mem_size
       (size_type max_msg_size, size_type max_num_msg)
    {
       const size_type
        msg_hdr_align  = ::boost::container::dtl::alignment_of<msg_header>::value,
        index_align    = ::boost::container::dtl::alignment_of<msg_hdr_ptr_t>::value,
-         r_hdr_size     = dtl::ct_rounded_size<sizeof(mq_hdr_t), index_align>::value,
-         r_index_size   = dtl::get_rounded_size<size_type>(max_num_msg*sizeof(msg_hdr_ptr_t), msg_hdr_align),
-         r_max_msg_size = dtl::get_rounded_size<size_type>(max_msg_size, msg_hdr_align) + sizeof(msg_header);
-      return r_hdr_size + r_index_size + (max_num_msg*r_max_msg_size) +
-         open_create_impl_t::ManagedOpenOrCreateUserOffset;
+         r_hdr_size     = dtl::ct_rounded_size<sizeof(mq_hdr_t), index_align>::value;
+      const size_type size_max = size_type(-1);
+
+      //Index size
+      size_type index_size;
+      if(!boost::interprocess::try_mul(max_num_msg, size_type(sizeof(msg_hdr_ptr_t)), index_size))
+         return 0u;
+      if(index_size > size_max - msg_hdr_align)
+         return 0u;
+      const size_type r_index_size = dtl::get_rounded_size<size_type>(index_size, msg_hdr_align);
+
+      //Message size, including the header
+      if(max_msg_size > size_max - msg_hdr_align - sizeof(msg_header))
+         return 0u;
+      const size_type r_max_msg_size = dtl::get_rounded_size<size_type>(max_msg_size, msg_hdr_align) + sizeof(msg_header);
+      size_type msgs_size;
+      if(!boost::interprocess::try_mul(max_num_msg, r_max_msg_size, msgs_size))
+         return 0u;
+
+      //Total size
+      size_type total = r_hdr_size + size_type(open_create_impl_t::ManagedOpenOrCreateUserOffset);
+      if(!boost::interprocess::try_sum(total, r_index_size, total))
+         return 0u;
+      if(!boost::interprocess::try_sum(total, msgs_size, total))
+         return 0u;
+      //The size is passed to functions that take std::size_t
+      if(total > size_type(std::size_t(-1)))
+         return 0u;
+      return total;
    }
 
    //!Initializes the memory structures to preallocate messages and constructs the
@@ -642,7 +666,11 @@ class msg_queue_initialization_func_t
 
    std::size_t get_min_size() const
    {
-      return mq_hdr_t<VoidPointer>::get_mem_size(m_maxmsgsize, m_maxmsg)
+      const size_type mem_size = mq_hdr_t<VoidPointer>::get_mem_size(m_maxmsgsize, m_maxmsg);
+      //An invalid size is rejected by message_queue_t::get_mem_size before
+      if(!mem_size)
+         return std::size_t(-1);
+      return mem_size
       - message_queue_t<VoidPointer>::open_create_impl_t::ManagedOpenOrCreateUserOffset;
    }
 
@@ -659,7 +687,13 @@ inline message_queue_t<VoidPointer>::~message_queue_t()
 template<class VoidPointer>
 inline typename message_queue_t<VoidPointer>::size_type message_queue_t<VoidPointer>::get_mem_size
    (size_type max_msg_size, size_type max_num_msg)
-{  return dtl::mq_hdr_t<VoidPointer>::get_mem_size(max_msg_size, max_num_msg);   }
+{
+   const size_type mem_size = dtl::mq_hdr_t<VoidPointer>::get_mem_size(max_msg_size, max_num_msg);
+   if(!mem_size){
+      throw interprocess_exception(size_error);
+   }
+   return mem_size;
+}
 
 template<class VoidPointer>
 inline message_queue_t<VoidPointer>::message_queue_t(create_only_t,
