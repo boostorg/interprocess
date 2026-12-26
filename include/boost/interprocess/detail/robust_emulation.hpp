@@ -305,6 +305,12 @@ inline bool robust_spin_mutex<Mutex>::is_owner_dead(boost::uint32_t own) const
       return false;
    }
 
+   //This process is alive. Also, file locks can be per process (POSIX), so
+   //the lock file of this process can be locked again by another thread
+   if(own == static_cast<boost::uint32_t>(get_current_process_id())){
+      return false;
+   }
+
    //Obtain the lock filename of the owner field
    std::string file;
    this->owner_to_filename(own, file);

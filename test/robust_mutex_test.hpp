@@ -17,6 +17,7 @@
 #include <boost/interprocess/sync/scoped_lock.hpp>
 #include <boost/interprocess/managed_shared_memory.hpp>
 #include <boost/interprocess/sync/spin/wait.hpp>
+#include <boost/interprocess/detail/os_thread_functions.hpp>
 #include "get_process_id_name.hpp"
 #include "mutex_test_template.hpp"
 #include <iostream>
@@ -24,6 +25,50 @@
 namespace boost{
 namespace interprocess{
 namespace test{
+
+template<class RobustMutex>
+struct robust_try_lock_thread
+{
+   RobustMutex *mtx;
+   bool *locked;
+
+   void operator()()
+   {
+      *locked = mtx->try_lock();
+      if(*locked)
+         mtx->unlock();
+   }
+};
+
+//A thread of the owner process must not take the mutex from another
+//thread of the same process: the owner process is not dead
+template<class RobustMutex>
+bool robust_mutex_same_process_test()
+{
+   RobustMutex mtx;
+   mtx.lock();
+
+   //The thread object is copied: the result is stored outside it
+   bool locked = true;
+   robust_try_lock_thread<RobustMutex> t;
+   t.mtx = &mtx;
+   t.locked = &locked;
+   dtl::OS_thread_t thread;
+   if(0 != dtl::thread_launch(thread, t))
+      return false;
+   dtl::thread_join(thread);
+
+   const bool ok = !locked && !mtx.previous_owner_dead();
+   mtx.unlock();
+   if(!ok)
+      return false;
+
+   //The mutex can be locked again
+   if(!mtx.try_lock())
+      return false;
+   mtx.unlock();
+   return true;
+}
 
 template<class RobustMutex>
 int robust_mutex_test(int argc, char *argv[])
@@ -35,6 +80,12 @@ int robust_mutex_test(int argc, char *argv[])
        //  test_all_lock<RobustMutex>();
 //         test_all_mutex<true, RobustMutex>();
       }
+      std::cout << "PARENT: robust mutex same process test" << std::endl;
+      if(!robust_mutex_same_process_test<RobustMutex>()){
+         std::cout << "PARENT: robust_mutex_same_process_test FAILED!" << std::endl;
+         return 1;
+      }
+
       std::cout << "PARENT: robust mutex recovery test" << std::endl;
 
       //Remove shared memory on construction and destruction
