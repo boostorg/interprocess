@@ -108,8 +108,11 @@ class basic_managed_external_buffer
    //!Tells the segment manager that the user buffer has extra_bytes more
    //!bytes at its end, so that there is room for more objects.
    //!The user must make sure that this memory is available.
-   void grow(size_type extra_bytes)
-   {  base_t::grow(extra_bytes);   }
+   //!Returns false if there is an error, if extra_bytes is too small to add new
+   //!memory or if the new size can't be represented. In that case the managed
+   //!buffer does not change. Never throws.
+   bool grow(size_type extra_bytes)
+   {  return base_t::grow(extra_bytes);   }
 
    //!Swaps the ownership of the managed buffers managed by *this and other.
    //!Never throws.

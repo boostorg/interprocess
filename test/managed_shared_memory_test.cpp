@@ -175,8 +175,22 @@ int test_managed_shared_memory()
          old_free_memory = shmem.get_free_memory();
       }
 
+      //A growth that is too small or overflows the size must fail and change nothing
+      if(managed_shared_memory::grow(ShmemName, 1u))
+         return -1;
+      if(managed_shared_memory::grow(ShmemName, managed_shared_memory::size_type(-1)))
+         return -1;
+      if(managed_shared_memory::grow(ShmemName, managed_shared_memory::size_type(-1) - ShmemSize + 1u))
+         return -1;
+      {
+         managed_shared_memory shmem(open_only, ShmemName);
+         if(shmem.get_size() != ShmemSize || !shmem.check_sanity())
+            return -1;
+      }
+
       //Now grow the shmem
-      managed_shared_memory::grow(ShmemName, ShmemSize);
+      if(!managed_shared_memory::grow(ShmemName, ShmemSize))
+         return -1;
 
       //Map preexisting shmem again in memory
       managed_shared_memory shmem(open_only, ShmemName);

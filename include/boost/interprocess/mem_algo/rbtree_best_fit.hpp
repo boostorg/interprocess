@@ -242,6 +242,7 @@ class rbtree_best_fit
 
    //!Increases managed memory in
    //!extra_size bytes more
+   //!If extra_size is too small to create a new block, the managed size does not change.
    void grow(size_type extra_size);
 
    //!Decreases managed memory as much as possible
@@ -488,13 +489,15 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::grow(size_type ext
    const size_type old_border_offset = (size_type)(reinterpret_cast<char*>(old_end_block) -
                                     reinterpret_cast<char*>(this)) + EndCtrlBlockBytes;
 
-   //Update managed buffer's size
-   m_header.m_size += extra_size;
-
-   //We need at least BlockCtrlBytes blocks to create a new block
-   if((m_header.m_size - old_border_offset) < BlockCtrlBytes){
+   //We need at least BlockCtrlBytes blocks to create a new block.
+   //If the new space is smaller, it is not added to the managed size,
+   //as the end block is computed from the managed size.
+   if((m_header.m_size + extra_size - old_border_offset) < BlockCtrlBytes){
       return;
    }
+
+   //Update managed buffer's size
+   m_header.m_size += extra_size;
 
    //Now create a new block between the old end and the new end
    const size_type align_offset = (m_header.m_size - old_border_offset)/Alignment;
@@ -559,6 +562,11 @@ void rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::shrink_to_fit()
       BOOST_ASSERT(priv_is_allocated_block(unique_block));
       algo_impl_t::assert_alignment(unique_block);
       last_block = priv_next_block(unique_block);
+      //If the allocation took the whole free block, no shrinking is possible
+      if(last_block == old_end_block){
+         this->priv_deallocate(unique_buffer);
+         return;
+      }
       BOOST_ASSERT(!priv_is_allocated_block(last_block));
       algo_impl_t::assert_alignment(last_block);
    }

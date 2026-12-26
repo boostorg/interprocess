@@ -656,6 +656,74 @@ bool test_clear_free_memory(SegMngr &sm)
 }
 
 
+//This test grows the segment with a size that is too small
+//to create a new block and checks the segment is still valid
+template<class SegMngr>
+bool test_small_grow(SegMngr &sm)
+{
+   const typename SegMngr::size_type original_size = sm.get_size();
+
+   //Make space for the small grow inside the original segment
+   sm.shrink_to_fit();
+   if(!sm.check_sanity() || !sm.all_memory_deallocated())
+      return false;
+   const typename SegMngr::size_type shrunk_size = sm.get_size();
+   if(original_size - shrunk_size < 2*SegMngr::MemAlignment)
+      return false;
+
+   //Grow with less bytes than a block
+   //and check that the result is true only if the size has changed
+   const bool grown = sm.grow(SegMngr::MemAlignment);
+   if(grown != (sm.get_size() != shrunk_size))
+      return false;
+   if(!sm.check_sanity() || !sm.all_memory_deallocated())
+      return false;
+   if(sm.get_size() > shrunk_size + SegMngr::MemAlignment)
+      return false;
+
+   //Allocate and deallocate all the memory
+   {
+      std::vector<void*> buffers;
+      for(;;){
+         void *ptr = sm.allocate(16u, std::nothrow);
+         if(!ptr)
+            break;
+         std::memset(ptr, 0, sm.size(ptr));
+         buffers.push_back(ptr);
+      }
+      for(std::size_t i = 0; i != buffers.size(); ++i){
+         sm.deallocate(buffers[i]);
+      }
+      if(!sm.check_sanity() || !sm.all_memory_deallocated())
+         return false;
+   }
+
+   //Shrink and grow again to the original size. A segment
+   //with the minimum size must support shrink_to_fit
+   sm.shrink_to_fit();
+   if(!sm.check_sanity() || !sm.all_memory_deallocated())
+      return false;
+   sm.shrink_to_fit();
+   if(!sm.check_sanity() || !sm.all_memory_deallocated())
+      return false;
+   if(sm.get_size() > shrunk_size + SegMngr::MemAlignment)
+      return false;
+   //A growth that overflows the size must fail and change nothing
+   {
+      typedef typename SegMngr::size_type size_type;
+      const size_type old_size = sm.get_size();
+      if(sm.grow(size_type(-1)) || sm.grow(size_type(size_type(-1) - old_size + 1u)))
+         return false;
+      if(sm.get_size() != old_size || !sm.check_sanity())
+         return false;
+   }
+   if(!sm.grow(original_size - sm.get_size()))
+      return false;
+   if(!sm.check_sanity() || !sm.all_memory_deallocated())
+      return false;
+   return sm.get_size() == original_size;
+}
+
 //This test uses tests grow and shrink_to_fit functions
 template<class SegMngr>
 bool test_grow_shrink_to_fit(SegMngr &sm)
@@ -1221,6 +1289,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_grow_shrink_to_fit(sm)){
       std::cout << "test_grow_shrink_to_fit failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_small_grow. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_small_grow(sm)){
+      std::cout << "test_small_grow failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }

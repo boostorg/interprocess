@@ -276,6 +276,9 @@ class basic_managed_mapped_file
    //!
    //!Since the memory will be remapped after the underlying file
    //!is grown, it can't work with segments using raw pointers.
+   //!Returns true if the growth has been successful. Returns false if there is
+   //!an error, if extra_bytes is too small to add new memory or if the new size
+   //!can't be represented. In that case the segment does not change. Never throws.
    static bool grow(const char *filename, size_type extra_bytes)
    {
       return base_t::template grow
@@ -286,6 +289,7 @@ class basic_managed_mapped_file
    //!
    //!This function is not synchronized so no other thread or process should
    //!be reading or writing the file
+   //!Returns false if there is an error. Never throws.
    static bool shrink_to_fit(const char *filename)
    {
       return base_t::template shrink_to_fit
@@ -302,6 +306,9 @@ class basic_managed_mapped_file
    //! 
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
+   //!Returns true if the growth has been successful. Returns false if there is
+   //!an error, if extra_bytes is too small to add new memory or if the new size
+   //!can't be represented. In that case the segment does not change. Never throws.
    static bool grow(const wchar_t *filename, size_type extra_bytes)
    {
       return base_t::template grow
@@ -315,6 +322,7 @@ class basic_managed_mapped_file
    //! 
    //!Note: This function is only available on operating systems with
    //!      native wchar_t APIs (e.g. Windows).
+   //!Returns false if there is an error. Never throws.
    static bool shrink_to_fit(const wchar_t *filename)
    {
       return base_t::template shrink_to_fit

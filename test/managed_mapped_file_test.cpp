@@ -54,6 +54,12 @@ std::wstring filename_traits<wchar_t>::filename = get_wfilename();
 #endif   //#ifdef BOOST_INTERPROCESS_WCHAR_NAMED_RESOURCES
 
 template<class CharT>
+bool file_mapping_size(const CharT *filename, offset_t &size)
+{
+   return dtl::file_wrapper(open_only, filename, read_only).get_size(size);
+}
+
+template<class CharT>
 int test_managed_mapped_file()
 {
    const int FileSize          = 65536*10;
@@ -184,8 +190,27 @@ int test_managed_mapped_file()
          old_free_memory = mfile.get_free_memory();
       }
 
+      //A growth that is too small or overflows the size must fail and change nothing
+      {
+         offset_t old_size = 0, new_size = 0;
+         if(!file_mapping_size(FileName, old_size))
+            return -1;
+         if(managed_mapped_file::grow(FileName, 1u))
+            return -1;
+         if(managed_mapped_file::grow(FileName, managed_mapped_file::size_type(-1)))
+            return -1;
+         if(managed_mapped_file::grow(FileName, managed_mapped_file::size_type(-1) - FileSize + 1u))
+            return -1;
+         if(!file_mapping_size(FileName, new_size) || new_size != old_size)
+            return -1;
+         managed_mapped_file mfile(open_only, FileName);
+         if(mfile.get_size() != FileSize || !mfile.check_sanity())
+            return -1;
+      }
+
       //Now grow the file
-      managed_mapped_file::grow(FileName, FileSize);
+      if(!managed_mapped_file::grow(FileName, FileSize))
+         return -1;
 
       //Map preexisting file again in memory
       managed_mapped_file mfile(open_only, FileName);

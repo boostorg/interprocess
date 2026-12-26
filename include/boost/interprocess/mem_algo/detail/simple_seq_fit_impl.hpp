@@ -193,6 +193,7 @@ class simple_seq_fit_impl
    size_type get_free_memory()  const;
 
    //!Increases managed memory in extra_size bytes more
+   //!If extra_size is too small to create a new block, the managed size does not change.
    void grow(size_type extra_size);
 
    //!Decreases managed memory as much as possible
@@ -345,13 +346,15 @@ inline void simple_seq_fit_impl<MutexFamily, VoidPointer>::grow(size_type extra_
    //Old highest address block's end offset
    const size_type old_end = this->priv_block_end_offset();
 
-   //Update managed buffer's size
-   m_header.m_size += extra_size;
-
-   //We need at least MinBlockSize blocks to create a new block
-   if((m_header.m_size - old_end) < BlockCtrlBytes){
+   //We need at least MinBlockSize blocks to create a new block.
+   //If the new space is smaller, it is not added to the managed size,
+   //as the end of the last block is computed from the managed size.
+   if((m_header.m_size + extra_size - old_end) < BlockCtrlBytes){
       return;
    }
+
+   //Update managed buffer's size
+   m_header.m_size += extra_size;
 
    //We'll create a new free block with extra_size bytes
 
@@ -401,6 +404,11 @@ void simple_seq_fit_impl<MutexFamily, VoidPointer>::shrink_to_fit()
       if(!unique_block)
          return;
       last = dtl::to_raw_pointer(m_header.m_root.m_next);
+      //If the allocation took the whole free block, no shrinking is possible
+      if(last == root){
+         priv_deallocate(unique_block);
+         return;
+      }
       BOOST_ASSERT(last_free_end_address == (reinterpret_cast<char*>(last) + last->m_size*Alignment));
    }
    const size_type last_units = last->m_size;

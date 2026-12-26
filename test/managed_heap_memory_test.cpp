@@ -98,8 +98,18 @@ int test_managed_heap_memory()
 
       managed_heap_memory::size_type old_free_memory = mheap.get_free_memory();
 
+      //A growth that is too small or overflows the size must fail and change nothing
+      {
+         const void *const old_address = mheap.get_address();
+         if(mheap.grow(1u) || mheap.grow(managed_heap_memory::size_type(-1)) ||
+            mheap.grow(managed_heap_memory::size_type(-1) - MemSize + 1u) || mheap.get_size() != MemSize ||
+            mheap.get_address() != old_address || !mheap.check_sanity())
+            return -1;
+      }
+
       //Now grow the file
-      mheap.grow(MemSize);
+      if(!mheap.grow(MemSize))
+         return -1;
 
       //Check vector is still there
       mheap_vect = mheap.find<MyVect>("MyVector").first;

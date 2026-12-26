@@ -162,11 +162,25 @@ class segment_manager_base
 
    //!Increases managed memory in extra_size bytes more. This only works
    //!with single-segment management.
-   void grow(size_type extra_size)
+   //!Returns false if there is an error, if extra_size is too small to add new
+   //!memory or if the new size can't be represented. In that case the managed
+   //!memory does not change. Never throws.
+   bool grow(size_type extra_size)
    {
       //Growing managed segments that use raw pointers is UB, so disallow it.
       BOOST_INTERPROCESS_STATIC_ASSERT(!(dtl::is_same<void*, void_pointer>::value));
-      MemoryAlgorithm::grow(extra_size);
+      BOOST_INTERPROCESS_TRY{
+         const size_type old_size = MemoryAlgorithm::get_size();
+         size_type new_size;
+         if(!try_sum(old_size, extra_size, new_size))
+            return false;
+         MemoryAlgorithm::grow(extra_size);
+         //The memory algorithm does not change the size if extra_size is too small
+         return !extra_size || MemoryAlgorithm::get_size() != old_size;
+      }
+      BOOST_INTERPROCESS_CATCH(...){
+         return false;
+      } BOOST_INTERPROCESS_CATCH_END
    }
 
    //!Decreases managed memory to the minimum. This only works

@@ -105,7 +105,9 @@ class basic_managed_heap_memory
    //!must be offset pointers. Otherwise, the result is undefined.
    //!Returns true if the growth has been successful, so you will
    //!have some extra bytes to allocate new objects. If returns
-   //!false, the heap allocation has failed.
+   //!false, the heap allocation has failed, extra_bytes is too small to
+   //!add new memory or the new size can't be represented. In that case the
+   //!managed memory does not change. Never throws.
    bool grow(size_type extra_bytes)
    {
       //If memory is reallocated, data will
@@ -113,7 +115,13 @@ class basic_managed_heap_memory
       BOOST_INTERPROCESS_TRY{
          const std::size_t  old_sz  = this->base_t::get_size();
          void * const old_ptr = this->base_t::get_address();
-         const std::size_t new_sz = old_sz + extra_bytes;
+         if(!old_ptr)
+            return false;
+         //A buffer can't be bigger than half of the address space
+         size_type new_size;
+         if(!try_sum(size_type(old_sz), extra_bytes, new_size) || new_size > size_type(std::size_t(-1)/2u))
+            return false;
+         const std::size_t new_sz = std::size_t(new_size);
          //This can throw
          void * const new_ptr =
             boost::container::dtl::operator_new_raw_allocate
@@ -123,7 +131,14 @@ class basic_managed_heap_memory
          std::memcpy(new_ptr, old_ptr, old_sz);
          base_t::close_impl();
          base_t::open_impl(new_ptr, old_sz);
-         base_t::grow(extra_bytes);
+         if(!base_t::grow(extra_bytes)){
+            //The segment can't grow, continue with the old buffer
+            base_t::close_impl();
+            base_t::open_impl(old_ptr, old_sz);
+            boost::container::dtl::operator_delete_raw_deallocate
+                  (new_ptr, new_sz, base_t::segment_manager::MemAlignment);
+            return false;
+         }
          boost::container::dtl::operator_delete_raw_deallocate
                (old_ptr, old_sz, base_t::segment_manager::MemAlignment);
       }

@@ -3868,6 +3868,9 @@ Here we have an example showing how to grow and shrink to fit
 
 [classref boost::interprocess::managed_mapped_file managed_mapped_file] also
 offers a similar function to grow or shrink_to_fit the managed file.
+The grow function returns `false` if there is an error, if the requested increase is too small
+to add new memory (it must have space for at least one memory block header) or if the new size
+can't be represented. In that case the segment does not change. These functions do not throw.
 Please, remember that [*no process should be modifying the file/shared memory while
 the growing/shrinking process is performed]. Otherwise, the managed segment will be
 corrupted.
@@ -6459,6 +6462,8 @@ that boost::interprocess::rbtree_best_fit class offers:
    bytes. So [*size()] function should return the updated size,
    and the new managed memory range will be (if the address where the algorithm is
    constructed is XXX): [*(XXX + sizeof(my_algorithm) + extra_hdr_bytes, XXX + old_size + extra_size)].
+   If [*extra_size] is too small to add new memory, the algorithm should not change its size, so that
+   the managed segment classes can report the failure.
    This function should offer the same synchronization as `allocate()`.
 
 That's it. Now we can create new managed shared memory that uses our new algorithm:
@@ -7063,6 +7068,12 @@ thank them:
 
 * Removed the unused header `sync/spin/interprocess_barrier.hpp`. It did not compile, because
   no header declares the `barrier` class that it implements.
+
+* `grow()` of the managed memory classes returns `false`, and does not change the segment, if the requested
+  increase is too small to add new memory or if the new size can't be represented.
+  `basic_managed_external_buffer::grow()` and `segment_manager::grow()` return `bool` instead of `void`.
+  `grow()` and `shrink_to_fit()` of the managed memory classes report all errors with the returned value
+  and never throw.
 
 * Windows: the shared directory is computed and created one time for each process. This makes the
   creation of a shared memory object or of a named synchronization object about 40% faster. Define

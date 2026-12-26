@@ -113,23 +113,43 @@ class basic_managed_memory_impl
    static bool grow(const CharT *filename, size_type extra_bytes)
    {
       typedef typename ManagedMemory::device_type device_type;
-      //Increase file size
+      offset_t old_size = 0;
+      bool restore_size = false;
       BOOST_INTERPROCESS_TRY{
-         offset_t old_size;
          {
             device_type f(open_or_create, filename, read_write);
             if(!f.get_size(old_size))
                return false;
-            f.truncate(old_size + static_cast<offset_t>(extra_bytes));
+            //Check that size_type and offset_t can represent the new size
+            size_type new_size;
+            if(!try_sum(static_cast<size_type>(old_size), extra_bytes, new_size))
+               return false;
+            const offset_t new_offset = static_cast<offset_t>(new_size);
+            if(new_offset < old_size || static_cast<size_type>(new_offset) != new_size)
+               return false;
+            //Increase file size
+            restore_size = true;
+            f.truncate(new_offset);
          }
          ManagedMemory managed_memory(open_only, filename);
-         //Grow always works
-         managed_memory.self_t::grow(extra_bytes);
+         restore_size = !managed_memory.self_t::grow(extra_bytes);
+         if(!restore_size)
+            return true;
       }
       BOOST_INTERPROCESS_CATCH(...){
-         return false;
       } BOOST_INTERPROCESS_CATCH_END
-      return true;
+
+      //The segment could not be mapped with the new size or
+      //extra_bytes is too small to add new memory: restore the old size
+      if(restore_size){
+         BOOST_INTERPROCESS_TRY{
+            device_type f(open_only, filename, read_write);
+            f.truncate(old_size);
+         }
+         BOOST_INTERPROCESS_CATCH(...){
+         } BOOST_INTERPROCESS_CATCH_END
+      }
+      return false;
    }
 
    template<class ManagedMemory, class CharT>
@@ -147,11 +167,15 @@ class basic_managed_memory_impl
          return false;
       } BOOST_INTERPROCESS_CATCH_END
 
-      //Decrease file size
-      {
+      //Decrease file size. If this fails, the segment is
+      //still valid: the end of the file is not used
+      BOOST_INTERPROCESS_TRY{
          device_type f(open_or_create, filename, read_write);
          f.truncate(static_cast<offset_t>(new_size));
       }
+      BOOST_INTERPROCESS_CATCH(...){
+         return false;
+      } BOOST_INTERPROCESS_CATCH_END
       return true;
    }
 
@@ -211,9 +235,10 @@ class basic_managed_memory_impl
          return true;
    }
 
-   //!
-   void grow(size_type extra_bytes)
-   {  mp_header->grow(extra_bytes); }
+   //!Returns false if there is no segment, there is an error, extra_bytes is too
+   //!small to add new memory or the new size can't be represented. Never throws.
+   bool grow(size_type extra_bytes)
+   {  return mp_header && mp_header->grow(extra_bytes); }
 
    void shrink_to_fit()
    {  mp_header->shrink_to_fit(); }
