@@ -299,9 +299,10 @@ inline bool robust_spin_mutex<Mutex>::check_if_owner_dead_and_take_ownership_ato
 template<class Mutex>
 inline bool robust_spin_mutex<Mutex>::is_owner_dead(boost::uint32_t own) const
 {
-   //If owner is an invalid id, then it's clear it's dead
+   //An invalid id does not mean that the owner is dead: the owner field is
+   //invalid for a short time after mtx.try_lock() and before mtx.unlock()
    if(own == static_cast<boost::uint32_t>(get_invalid_process_id())){
-      return true;
+      return false;
    }
 
    //Obtain the lock filename of the owner field
