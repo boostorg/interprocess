@@ -908,6 +908,9 @@ class segment_manager
       typedef typename index_t::index_data_t         index_data_t;
 
       index_data_t * const si = block_header_t::template to_first_header<index_data_t>(block_header);
+      //-------------------------------
+      scoped_lock<rmutex> guard(m_header);
+      //-------------------------------
       return this->priv_generic_named_destroy_impl<T, CharT>(*si, index);
    }
 
@@ -930,11 +933,11 @@ class segment_manager
       typedef typename index_t::iterator              index_it;
       typedef typename index_t::compare_key_type      compare_key_t;
 
+      const compare_key_t key(name, std::char_traits<CharT>::length(name));
       //-------------------------------
       scoped_lock<rmutex> guard(m_header);
       //-------------------------------
       //Find name in index
-      const compare_key_t key(name, std::char_traits<CharT>::length(name));
       const index_it it = index.find(key);
 
       //If not found, return false
@@ -946,6 +949,8 @@ class segment_manager
       return this->priv_generic_named_destroy_impl<T, CharT>(it, index);
    }
 
+   //The segment must be locked by the caller. The destructors and the deallocation are also
+   //executed with the lock, so that the destruction is a single atomic step, like the construction.
    template <class T, class CharT>
    bool priv_generic_named_destroy_impl
       (typename IndexType<dtl::index_config<CharT, MemoryAlgorithm> >::iterator it,

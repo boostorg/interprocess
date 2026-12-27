@@ -22,6 +22,7 @@
 #include <boost/interprocess/sync/mutex_family.hpp>
 #include <boost/interprocess/exceptions.hpp>
 #include <boost/interprocess/detail/utilities.hpp>
+#include <boost/interprocess/detail/os_thread_functions.hpp>
 #include "get_process_id_name.hpp"
 #include <cstddef>
 #include <new>
@@ -726,7 +727,7 @@ bool test_atomic_func(SegmentManager* seg_mgr, mapped_region& )
    atomic_func_test<SegmentManager> func(*seg_mgr);
    seg_mgr->atomic_func(func);
    if (int_object != func.object)
-      return 1;
+      return false;
    seg_mgr->destroy_ptr(int_object);
    seg_mgr->shrink_to_fit_indexes();
    if (!seg_mgr->all_memory_deallocated())

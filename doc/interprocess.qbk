@@ -3722,8 +3722,8 @@ of a managed memory segment or objects constructed in the managed segment.
 [section:managed_memory_segment_atomic_func Executing an object function atomically]
 
 Sometimes the programmer must execute some code, and needs to execute it with the
-guarantee that no other process or thread will create or destroy any named, unique
-or anonymous object while executing the functor. A user might want to create several
+guarantee that no other process or thread will create or destroy any named or unique
+object while executing the functor. A user might want to create several
 named objects and initialize them, but those objects should be available for the rest of processes
 at once.
 
@@ -3736,14 +3736,14 @@ managed classes:
    create_several_objects_func func(/**/);
 
    //While executing the function, no other process will be
-   //able to create or destroy objects
+   //able to create or destroy named/unique objects
    managed_memory.atomic_func(func);
 
 
 Note that `atomic_func` does not prevent other processes from allocating raw memory
 or executing member functions for already constructed objects (e.g.: another process
 might be pushing elements into a vector placed in the segment). The atomic function
-only blocks named, unique and anonymous creation, search and destruction
+only blocks named and unique creation, search and destruction
 (concurrent calls to `construct<>`, `find<>`, `find_or_construct<>`, `destroy<>`...)
 from other processes.
 
