@@ -665,14 +665,16 @@ class segment_manager
    //!encapsulated in an object function.
    template<class Proxy>
    typename Proxy::object_type * generic_construct
-      (const Proxy& pr, const CharType *name, size_type num, bool try2find, bool dothrow)
+      (const Proxy& pr, const CharType *name, std::size_t n, bool try2find, bool dothrow)
    {
       typedef typename Proxy::object_type object_type;
 
-      //Security overflow check: the size must fit in the block header
-      if(num > block_header_t::max_value_bytes()/sizeof(object_type)){
+      //Security overflow check: the size must fit in the block header.
+      //"n" is checked before the conversion, because size_type can be smaller than std::size_t
+      if(n > block_header_t::max_value_bytes()/sizeof(object_type)){
          return dtl::null_or_bad_alloc<object_type>(dothrow);
       }
+      const size_type num = static_cast<size_type>(n);
       if(name == 0){
          return this->priv_anonymous_construct(pr, num, dothrow);
       }

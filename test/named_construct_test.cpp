@@ -207,6 +207,38 @@ int construct_limits_test()
    return 0;
 }
 
+//The number of objects does not fit in the size_type of a segment with a 32 bit difference_type
+int construct_small_size_type_test()
+{
+   typedef offset_ptr<void, boost::int32_t, std::size_t, 0u> void_pointer;
+   typedef basic_managed_shared_memory
+      <char, rbtree_best_fit<mutex_family, void_pointer>, iset_index> managed_shared_memory_32;
+   typedef managed_shared_memory_32::size_type size_type;
+
+   remove_shared_memory_on_destroy remover(test::get_process_id_name());
+   shared_memory_object::remove(test::get_process_id_name());
+   {
+      managed_shared_memory_32 segment(create_only, test::get_process_id_name(), 65536);
+
+      int *const p = segment.construct<int>(anonymous_instance)[3](1);
+      if(managed_shared_memory_32::get_instance_length(p) != 3u)
+         return 1;
+      segment.destroy_ptr(p);
+
+      //The conversion to size_type would return 1, if std::size_t is bigger
+      const std::size_t too_big = std::size_t(size_type(-1)) + 2u;
+      if(too_big > size_type(-1)){
+         if(segment.construct<int>(anonymous_instance, std::nothrow)[too_big](1))
+            return 1;
+         if(segment.construct<int>("ints", std::nothrow)[too_big](1))
+            return 1;
+      }
+      if(!segment.all_memory_deallocated())
+         return 1;
+   }
+   return 0;
+}
+
 int main ()
 {
    if(0 != construct_test<named_name_generator>())
@@ -216,6 +248,8 @@ int main ()
    if(0 != construct_test<anonymous_name_generator>())
       return 1;
    if(0 != construct_limits_test())
+      return 1;
+   if(0 != construct_small_size_type_test())
       return 1;
    return 0;
 }
