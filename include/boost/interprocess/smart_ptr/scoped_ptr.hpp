@@ -82,7 +82,10 @@ class scoped_ptr
    //!Deletes the object pointed to by the stored pointer and then
    //!stores a copy of p. Never throws
    void reset(const pointer &p = 0) // never throws
-   {  BOOST_ASSERT(p == 0 || p != m_ptr); this_type(p).swap(*this);  }
+   {
+      BOOST_ASSERT(p == 0 || p != m_ptr);
+      this_type(p, static_cast<Deleter&>(*this)).swap(*this);
+   }
 
    //!Deletes the object pointed to by the stored pointer and then
    //!stores a copy of p and a copy of d.
