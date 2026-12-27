@@ -182,6 +182,31 @@ int construct_test()
    return 0;
 }
 
+//Arrays with a size that does not fit in the block header
+int construct_limits_test()
+{
+   typedef managed_shared_memory::size_type size_type;
+
+   remove_shared_memory_on_destroy remover(test::get_process_id_name());
+   shared_memory_object::remove(test::get_process_id_name());
+   {
+      managed_shared_memory segment(create_only, test::get_process_id_name(), 65536);
+
+      const size_type too_big = (size_type(-1) >> 2u) + 1u;
+      if(segment.construct<char>(anonymous_instance, std::nothrow)[too_big]())
+         return 1;
+      if(segment.construct<char>("chars", std::nothrow)[too_big]())
+         return 1;
+      if(segment.construct<char>(unique_instance, std::nothrow)[too_big]())
+         return 1;
+      if(segment.construct<int>(anonymous_instance, std::nothrow)[too_big/sizeof(int)]())
+         return 1;
+      if(!segment.all_memory_deallocated())
+         return 1;
+   }
+   return 0;
+}
+
 int main ()
 {
    if(0 != construct_test<named_name_generator>())
@@ -189,6 +214,8 @@ int main ()
    if(0 != construct_test<unique_name_generator>())
       return 1;
    if(0 != construct_test<anonymous_name_generator>())
+      return 1;
+   if(0 != construct_limits_test())
       return 1;
    return 0;
 }

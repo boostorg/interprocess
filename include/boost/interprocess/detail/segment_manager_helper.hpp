@@ -101,7 +101,12 @@ struct block_header
       ,  m_value_alignment((unsigned char)val_alignment)
       ,  m_alloc_type_sizeof_char( (unsigned char)((al_type << 5u) | ((unsigned char)szof_char & 0x1F)) )
    {};
-   
+
+   //!Maximum value of "val_bytes" that can be stored. Half of the
+   //!maximum, so that adding the header sizes can't overflow.
+   static size_type max_value_bytes()
+   {  return size_type(-1) >> 1u;  }
+
    template<std::size_t>
    size_type total_anonymous_size() const
    {
@@ -273,6 +278,10 @@ struct block_header
       : m_alloc_type(al_type & 3u)
       , m_value_bytes(val_bytes & (~size_type(0) >> 2u))
    {};
+
+   //!Maximum value of "val_bytes" that can be stored
+   static size_type max_value_bytes()
+   {  return ~size_type(0) >> 2u;  }
 
    template<std::size_t TypeAlignment>
    size_type total_anonymous_size() const

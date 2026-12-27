@@ -669,8 +669,8 @@ class segment_manager
    {
       typedef typename Proxy::object_type object_type;
 
-      //Security overflow check
-      if(num > ((size_type)-1)/sizeof(object_type)){
+      //Security overflow check: the size must fit in the block header
+      if(num > block_header_t::max_value_bytes()/sizeof(object_type)){
          return dtl::null_or_bad_alloc<object_type>(dothrow);
       }
       if(name == 0){
