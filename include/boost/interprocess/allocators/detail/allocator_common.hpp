@@ -253,7 +253,8 @@ class cache_impl
    {
       //If don't have any cached node, we have to get a new list of free nodes from the pool
       if(m_cached_nodes.empty()){
-         mp_node_pool->allocate_nodes(m_max_cached_nodes/2, m_cached_nodes);
+         const size_type n = m_max_cached_nodes/2;
+         mp_node_pool->allocate_nodes(n ? n : size_type(1u), m_cached_nodes);
       }
       return dtl::to_raw_pointer(m_cached_nodes.pop_front());
    }
