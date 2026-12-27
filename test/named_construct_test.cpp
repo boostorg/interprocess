@@ -10,6 +10,7 @@
 #include <boost/interprocess/managed_shared_memory.hpp>
 // intrusive/detail
 #include <boost/intrusive/detail/minimal_pair_header.hpp>
+#include <string>
 // test
 #include "../test/get_process_id_name.hpp"
 
@@ -239,6 +240,37 @@ int construct_small_size_type_test()
    return 0;
 }
 
+//Names that do not fit in the block header
+int construct_long_name_test()
+{
+   remove_shared_memory_on_destroy remover(test::get_process_id_name());
+   shared_memory_object::remove(test::get_process_id_name());
+   {
+      managed_shared_memory segment(create_only, test::get_process_id_name(), 65536*4);
+
+      //The longest name
+      const std::string max_name(std::size_t(65535u), 'n');
+      int *p = segment.construct<int>(max_name.c_str(), std::nothrow)(1);
+      if(!p || segment.find<int>(max_name.c_str()).first != p)
+         return 1;
+      segment.destroy_ptr(p);
+
+      //A longer name, its length would be truncated to 3
+      const std::string long_name(std::size_t(65536u + 3u), 'n');
+      if(segment.construct<int>(long_name.c_str(), std::nothrow)(1))
+         return 1;
+      if(segment.find<int>(long_name.c_str()).first)
+         return 1;
+      p = segment.construct<int>("nnn", std::nothrow)(1);
+      if(!p)
+         return 1;
+      segment.destroy_ptr(p);
+      if(!segment.all_memory_deallocated())
+         return 1;
+   }
+   return 0;
+}
+
 int main ()
 {
    if(0 != construct_test<named_name_generator>())
@@ -250,6 +282,8 @@ int main ()
    if(0 != construct_limits_test())
       return 1;
    if(0 != construct_small_size_type_test())
+      return 1;
+   if(0 != construct_long_name_test())
       return 1;
    return 0;
 }

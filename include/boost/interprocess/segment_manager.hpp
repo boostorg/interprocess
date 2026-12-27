@@ -1015,6 +1015,11 @@ class segment_manager
       const std::size_t namelen  = std::char_traits<CharT>::length(name);
       BOOST_CONSTEXPR_OR_CONST std::size_t t_alignment = boost::move_detail::alignment_of<object_type>::value;
 
+      //The name length must fit in the block header
+      if(namelen > block_header_t::max_name_length()){
+         return dtl::null_or_bad_alloc<object_type>(dothrow);
+      }
+
       const block_header_t block_info ( size_type(sizeof(object_type)*num)
                                 , size_type(t_alignment)
                                 , type

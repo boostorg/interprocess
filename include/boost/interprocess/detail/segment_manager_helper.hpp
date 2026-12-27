@@ -107,6 +107,10 @@ struct block_header
    static size_type max_value_bytes()
    {  return size_type(-1) >> 1u;  }
 
+   //!Maximum name length that can be stored
+   static std::size_t max_name_length()
+   {  return (unsigned short)(-1);  }
+
    template<std::size_t>
    size_type total_anonymous_size() const
    {
@@ -282,6 +286,10 @@ struct block_header
    //!Maximum value of "val_bytes" that can be stored
    static size_type max_value_bytes()
    {  return ~size_type(0) >> 2u;  }
+
+   //!Maximum name length that can be stored
+   static std::size_t max_name_length()
+   {  return name_len_t(-1);  }
 
    template<std::size_t TypeAlignment>
    size_type total_anonymous_size() const
