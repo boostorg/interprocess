@@ -10,6 +10,7 @@
 
 #include "mutex_test_template.hpp"
 #include "sharable_mutex_test_template.hpp"
+#include "upgradable_mutex_test_template.hpp"
 #include <boost/interprocess/sync/interprocess_upgradable_mutex.hpp>
 #include <boost/interprocess/sync/scoped_lock.hpp>
 #include <boost/interprocess/sync/sharable_lock.hpp>
@@ -23,6 +24,7 @@ int main ()
    test::test_all_lock<interprocess_upgradable_mutex>();
    test::test_all_mutex<interprocess_upgradable_mutex>();
    test::test_all_sharable_mutex<interprocess_upgradable_mutex>();
+   test::test_all_upgradable_mutex<interprocess_upgradable_mutex>();
 
    //Test lock transition
    {

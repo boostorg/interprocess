@@ -10,6 +10,7 @@
 
 #include "mutex_test_template.hpp"
 #include "sharable_mutex_test_template.hpp"
+#include "upgradable_mutex_test_template.hpp"
 #include "named_creation_template.hpp"
 #include <boost/interprocess/sync/named_upgradable_mutex.hpp>
 #include <string>
@@ -29,6 +30,7 @@ int main ()
       test::test_all_lock< test::named_sync_wrapper<named_upgradable_mutex> >();
       test::test_all_mutex<test::named_sync_wrapper<named_upgradable_mutex> >();
       test::test_all_sharable_mutex<test::named_sync_wrapper<named_upgradable_mutex> >();
+      test::test_all_upgradable_mutex<test::named_sync_wrapper<named_upgradable_mutex> >();
    }
    BOOST_INTERPROCESS_CATCH(std::exception &ex){
       std::cout << ex.what() << std::endl;
