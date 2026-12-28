@@ -232,6 +232,11 @@ void test_flush()
    BOOST_TEST(region.flush(0, 100, false));
    BOOST_TEST(region.flush(page_size, 100, false));
    BOOST_TEST(region.flush(page_size, 0, true));
+   //Ranges that do not start at a page boundary
+   BOOST_TEST(region.flush(100, 50, false));
+   BOOST_TEST(region.flush(page_size + 10, 20, true));
+   BOOST_TEST(region2.flush(100, 50, false));
+   BOOST_TEST(region2.flush(page_size + 10, 0, false));
 
    //Ranges out of the region
    BOOST_TEST(!region.flush(region.get_size(), 0, false));

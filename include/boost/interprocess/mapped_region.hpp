@@ -313,8 +313,12 @@ inline bool mapped_region::priv_flush_param_check
    if(numbytes == 0){
       numbytes = m_size - mapping_offset;
    }
-   addr = (char*)this->priv_map_address() + mapping_offset;
-   numbytes += m_page_offset;
+   //The start address must be page aligned: round it down and add the difference to the size
+   const std::size_t page_size = mapped_region::get_page_size();
+   const std::size_t map_offset = m_page_offset + mapping_offset;
+   const std::size_t aligned_map_offset = (map_offset/page_size)*page_size;
+   addr = (char*)this->priv_map_address() + aligned_map_offset;
+   numbytes += map_offset - aligned_map_offset;
    return true;
 }
 
