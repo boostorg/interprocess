@@ -195,6 +195,31 @@ int main ()
 
       }
       {
+         //Flush and shrink regions whose size or offset are not page aligned
+         const std::size_t page_size = mapped_region::get_page_size();
+         shared_memory_object mapping(open_only, process_id.c_str(), read_write);
+         for(std::size_t offset = 0; offset != 200; offset += 100){
+            mapped_region region(mapping, read_write, offset, page_size + page_size/4);
+
+            //Shrink from the back: the new end is in the same page as the old end
+            const std::size_t original_region_size = region.get_size();
+            if(!region.shrink_by(100, true) || region.get_size() != original_region_size - 100){
+               return 1;
+            }
+            //Shrink from the back: the new end is in the previous page
+            if(!region.shrink_by(page_size/2, true) || region.get_size() != original_region_size - 100 - page_size/2){
+               return 1;
+            }
+            //The remaining memory must be accessible
+            unsigned char *pattern = static_cast<unsigned char*>(region.get_address());
+            for(std::size_t i = 0; i != region.get_size(); ++i){
+               if(pattern[i] != static_cast<unsigned char>(i + offset)){
+                  return 1;
+               }
+            }
+         }
+      }
+      {
          //Check for busy address space
          shared_memory_object mapping(open_only, process_id.c_str(), read_only);
          mapped_region region (mapping, read_only);

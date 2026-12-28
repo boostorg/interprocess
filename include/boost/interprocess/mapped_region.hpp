@@ -332,9 +332,12 @@ inline bool mapped_region::priv_shrink_param_check
    else{
       const std::size_t page_size = mapped_region::get_page_size();
       if(from_back){
-         const std::size_t new_pages = (m_size + m_page_offset - bytes - 1)/page_size + 1;
-         shrink_page_start = static_cast<char*>(this->priv_map_address()) + new_pages*page_size;
-         shrink_page_bytes = m_page_offset + m_size - new_pages*page_size;
+         const std::size_t old_map_end  = m_size + m_page_offset;
+         const std::size_t new_pages    = (old_map_end - bytes - 1)/page_size + 1;
+         const std::size_t new_page_end = new_pages*page_size;
+         shrink_page_start = static_cast<char*>(this->priv_map_address()) + new_page_end;
+         //Nothing can be released if the new end is in the last page
+         shrink_page_bytes = old_map_end > new_page_end ? old_map_end - new_page_end : 0u;
          m_size -= bytes;
       }
       else{
