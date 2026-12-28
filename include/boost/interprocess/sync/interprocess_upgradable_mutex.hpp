@@ -337,8 +337,9 @@ class interprocess_upgradable_mutex
 
    struct upgradable_to_exclusive_rollback
    {
-      upgradable_to_exclusive_rollback(control_word_t         &ctrl)
-         :  mp_ctrl(&ctrl)
+      upgradable_to_exclusive_rollback(control_word_t         &ctrl
+                                      ,interprocess_condition &first_gate)
+         :  mp_ctrl(&ctrl), m_first_gate(first_gate)
       {}
 
       void release()
@@ -352,9 +353,12 @@ class interprocess_upgradable_mutex
             ++mp_ctrl->num_upr_shar;
             //Execute the second half of exclusive locking
             mp_ctrl->exclusive_in = 0;
+            //Wake up the sharable lockers that were blocked by exclusive_in
+            m_first_gate.notify_all();
          }
       }
       control_word_t          *mp_ctrl;
+      interprocess_condition  &m_first_gate;
    };
 
    template<int Dummy>
@@ -673,7 +677,7 @@ inline void interprocess_upgradable_mutex::unlock_upgradable_and_lock()
    this->m_ctrl.exclusive_in = 1;
 
    //Prepare rollback
-   upgradable_to_exclusive_rollback rollback(m_ctrl);
+   upgradable_to_exclusive_rollback rollback(m_ctrl, m_first_gate);
 
    while (this->m_ctrl.num_upr_shar){
       this->m_second_gate.wait(lck);
@@ -712,7 +716,7 @@ bool interprocess_upgradable_mutex::timed_unlock_upgradable_and_lock(const TimeP
    this->m_ctrl.exclusive_in = 1;
 
    //Prepare rollback
-   upgradable_to_exclusive_rollback rollback(m_ctrl);
+   upgradable_to_exclusive_rollback rollback(m_ctrl, m_first_gate);
 
    while (this->m_ctrl.num_upr_shar){
       if(!this->m_second_gate.timed_wait(lck, abs_time)){
