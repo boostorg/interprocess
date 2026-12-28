@@ -201,7 +201,9 @@ inline bool posix_condition::do_timed_wait
    const int res = pthread_cond_timedwait(&m_condition, pmutex, &ts);
    BOOST_ASSERT(res == 0 || res == ETIMEDOUT);
 
-   return res != ETIMEDOUT;
+   //Any error is treated as a timeout so that a predicate
+   //loop does not spin with the mutex locked
+   return res == 0;
 }
 
 }  //namespace dtl
