@@ -286,6 +286,26 @@ int test_managed_mapped_file()
    }
 
    file_mapping::remove(FileName);
+
+   //grow and shrink_to_fit must fail and must not create a missing segment
+   {
+      if(managed_mapped_file::grow(FileName, 4096))
+         return -1;
+      if(managed_mapped_file::shrink_to_fit(FileName))
+         return -1;
+      bool created = true;
+      BOOST_INTERPROCESS_TRY{
+         file_mapping mapping(FileName, read_only);
+      }
+      BOOST_INTERPROCESS_CATCH(interprocess_exception &){
+         created = false;
+      } BOOST_INTERPROCESS_CATCH_END
+      if(created){
+         file_mapping::remove(FileName);
+         return -1;
+      }
+   }
+
    return 0;
 }
 

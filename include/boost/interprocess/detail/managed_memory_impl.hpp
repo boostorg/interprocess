@@ -117,7 +117,7 @@ class basic_managed_memory_impl
       bool restore_size = false;
       BOOST_INTERPROCESS_TRY{
          {
-            device_type f(open_or_create, filename, read_write);
+            device_type f(open_only, filename, read_write);
             if(!f.get_size(old_size))
                return false;
             //Check that size_type and offset_t can represent the new size
@@ -170,7 +170,7 @@ class basic_managed_memory_impl
       //Decrease file size. If this fails, the segment is
       //still valid: the end of the file is not used
       BOOST_INTERPROCESS_TRY{
-         device_type f(open_or_create, filename, read_write);
+         device_type f(open_only, filename, read_write);
          f.truncate(static_cast<offset_t>(new_size));
       }
       BOOST_INTERPROCESS_CATCH(...){

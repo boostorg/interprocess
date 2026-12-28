@@ -268,6 +268,26 @@ int test_managed_shared_memory()
    }
 
    shared_memory_object::remove(ShmemName);
+
+   //grow and shrink_to_fit must fail and must not create a missing segment
+   {
+      if(managed_shared_memory::grow(ShmemName, 4096))
+         return -1;
+      if(managed_shared_memory::shrink_to_fit(ShmemName))
+         return -1;
+      bool created = true;
+      BOOST_INTERPROCESS_TRY{
+         shared_memory_object mapping(open_only, ShmemName, read_only);
+      }
+      BOOST_INTERPROCESS_CATCH(interprocess_exception &){
+         created = false;
+      } BOOST_INTERPROCESS_CATCH_END
+      if(created){
+         shared_memory_object::remove(ShmemName);
+         return -1;
+      }
+   }
+
    return 0;
 }
 
