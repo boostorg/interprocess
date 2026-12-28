@@ -22,12 +22,36 @@
 #include <boost/interprocess/detail/mpl.hpp>
 #include <boost/interprocess/detail/type_traits.hpp>
 #include <boost/interprocess/timed_utils.hpp>
+#include <boost/interprocess/detail/timed_utils.hpp>
+#include <boost/cstdint.hpp>
+#include <limits>
+#include <time.h>
 
 namespace boost {
 
 namespace interprocess {
 
 namespace dtl {
+
+//Builds a timespec from seconds and nanoseconds since the epoch. nsec can be
+//bigger than one second. The seconds are saturated to the maximum time_t value.
+inline timespec timespec_from_sec_nsec(boost::uint64_t sec, boost::uint64_t nsec)
+{
+   const boost::uint64_t ns_per_sec = 1000000000u;
+   const boost::uint64_t max_sec = static_cast<boost::uint64_t>((std::numeric_limits<time_t>::max)());
+   const boost::uint64_t extra_sec = nsec/ns_per_sec;
+   nsec %= ns_per_sec;
+   timespec ts;
+   if(sec > max_sec || extra_sec > (max_sec - sec)){
+      ts.tv_sec  = (std::numeric_limits<time_t>::max)();
+      ts.tv_nsec = static_cast<long>(ns_per_sec - 1u);
+   }
+   else{
+      ts.tv_sec  = static_cast<time_t>(sec + extra_sec);
+      ts.tv_nsec = static_cast<long>(nsec);
+   }
+   return ts;
+}
 
 template<class TimePoint>
 inline timespec timepoint_to_timespec ( const TimePoint &tm
@@ -49,37 +73,38 @@ inline timespec timepoint_to_timespec ( const TimePoint &tm
 
 inline timespec timepoint_to_timespec (const ustime &tm)
 {
-   timespec ts;
    const boost::uint64_t micros = tm.get_microsecs();
-   ts.tv_sec  = static_cast<time_t>(micros /1000000u);
-   ts.tv_nsec = static_cast<long>((micros%1000000u)*1000u);
-   return ts;
+   return timespec_from_sec_nsec(micros/1000000u, (micros%1000000u)*1000u);
+}
+
+//Returns the nanoseconds since the epoch of a chrono time point as a double
+template<class TimePoint>
+inline double chrono_timepoint_to_ns(const TimePoint &tm)
+{
+   typedef typename TimePoint::duration duration_t;
+   const double factor = double(duration_t::period::num)*1000000000.0/double(duration_t::period::den);
+   return double(tm.time_since_epoch().count())*factor;
 }
 
 template<class TimePoint>
 inline timespec timepoint_to_timespec ( const TimePoint &tm
                                       , typename enable_if_time_point<TimePoint>::type * = 0)
 {
-   typedef typename TimePoint::duration duration_t;
-   const duration_t d(tm.time_since_epoch());
+   //The time point can use any clock (e.g. steady_clock) but POSIX functions
+   //use CLOCK_REALTIME: compute the remaining time with the clock of the
+   //time point and add it to the current real time. The computation uses
+   //doubles to avoid overflows with extreme time points.
+   typedef typename TimePoint::clock clock_t;
+   const double rem_ns = chrono_timepoint_to_ns(tm) - chrono_timepoint_to_ns(clock_t::now());
 
-   timespec ts;
-   const typename duration_t::rep cnt = d.count();
+   //Negative values mean an expired time point and are converted to 0
+   const boost::uint64_t rem_ns_u64 = double_to_uint64_saturated(rem_ns);
 
-   BOOST_IF_CONSTEXPR(duration_t::period::num == 1 && duration_t::period::den == 1000000000)
-   {
-
-      ts.tv_sec  = static_cast<time_t>(cnt /duration_t::period::den);
-      ts.tv_nsec = static_cast<long>(cnt%duration_t::period::den);
-   }
-   else
-   {
-      const double factor = double(duration_t::period::num)/double(duration_t::period::den);
-      const double res = double(cnt)*factor;
-      ts.tv_sec  = static_cast<time_t>(res);
-      ts.tv_nsec = static_cast<long>(1000000000.0*(res - double(ts.tv_sec)));
-   }
-   return ts;
+   const boost::uint64_t now_us = universal_time_u64_us();
+   const boost::uint64_t ns_per_sec = 1000000000u;
+   const boost::uint64_t sec  = now_us/1000000u + rem_ns_u64/ns_per_sec;
+   const boost::uint64_t nsec = (now_us%1000000u)*1000u + rem_ns_u64%ns_per_sec;
+   return timespec_from_sec_nsec(sec, nsec);
 }
 
 }  //namespace dtl {
