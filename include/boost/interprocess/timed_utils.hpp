@@ -148,19 +148,31 @@ class microsec_clock<ustime>
    {  return ustime(universal_time_u64_us());   }
 };
 
+//Converts to uint64_t: negative and NaN values are 0,
+//values that do not fit are the maximum
+inline boost::uint64_t double_to_uint64_saturated(double d)
+{
+   //2^64, the first value that does not fit. A power of two is exact in a double
+   const double limit = 2.0*double(boost::uint64_t(1u) << 63);
+   if(d >= limit)
+      return ~boost::uint64_t(0u);
+   return d > 0.0 ? static_cast<boost::uint64_t>(d) : boost::uint64_t(0u);
+}
+
 // duration_to_usduration
 
 template<class Duration>
 inline usduration duration_to_usduration(const Duration &d, typename enable_if_ptime_duration<Duration>::type* = 0)
 {
-   return usduration(static_cast<boost::uint64_t>(d.total_microseconds()));
+   //Negative durations are converted to 0
+   return d.is_negative() ? usduration(0u) : usduration(static_cast<boost::uint64_t>(d.total_microseconds()));
 }
 
 template<class Duration>
 inline usduration duration_to_usduration(const Duration &d, typename enable_if_duration<Duration>::type* = 0)
 {
    const double factor = double(Duration::period::num)*1000000.0/double(Duration::period::den);
-   return usduration(static_cast<boost::uint64_t>(double(d.count())*factor));
+   return usduration(double_to_uint64_saturated(double(d.count())*factor));
 }
 
 inline usduration duration_to_usduration(const usduration &d)
@@ -173,7 +185,10 @@ inline usduration duration_to_usduration(const usduration &d)
 template<class Duration>
 inline ustime duration_to_ustime(const Duration &d)
 {
-   return microsec_clock<ustime>::universal_time() + (duration_to_usduration)(d);
+   const boost::uint64_t now = microsec_clock<ustime>::universal_time().get_microsecs();
+   const boost::uint64_t dur = (duration_to_usduration)(d).get_microsecs();
+   //Saturate the time point
+   return ustime(dur > ~boost::uint64_t(0u) - now ? ~boost::uint64_t(0u) : now + dur);
 }
 
 
