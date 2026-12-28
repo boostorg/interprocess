@@ -528,11 +528,23 @@ inline bool open_or_create_shared_directory(const char *path)
    const ::mode_t m = ::mode_t(01777);
    int rc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::mkdir(path, m));
    const bool created = rc == 0;
-   const bool created_or_exists = created || (errno == EEXIST);
-   //Try to maximize the chance that the sticky bit is set in shared dirs
-   //created with old versions that did not set it (for security reasons)
-   rc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::chmod(path, m));
-   return created ? (rc == 0) : created_or_exists;
+   if(created){
+      //Set the mode without the umask
+      rc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::chmod(path, m));
+      return rc == 0;
+   }
+   else if(errno == EEXIST){
+      //Try to maximize the chance that the sticky bit is set in shared dirs
+      //created with old versions that did not set it (for security reasons).
+      //chmod follows symbolic links: change only a real directory of this user.
+      struct ::stat st;
+      if(::lstat(path, &st) == 0 && S_ISDIR(st.st_mode) &&
+         (st.st_mode & 07777) != m && st.st_uid == ::geteuid()){
+         (void)BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::chmod(path, m));
+      }
+      return true;
+   }
+   return false;
 }
 
 inline bool remove_directory(const char *path)
