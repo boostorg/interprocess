@@ -16,6 +16,8 @@
 #include <boost/interprocess/sync/windows/winapi_semaphore_wrapper.hpp>
 #include "named_semaphore_test_helpers.hpp"
 #include <string>
+#include <boost/interprocess/detail/shared_dir_helpers.hpp>
+#include <boost/interprocess/detail/os_file_functions.hpp>
 
 using namespace boost::interprocess;
 
@@ -69,12 +71,37 @@ static bool test_constructor_failure()
    return thrown;
 }
 
+//A file that the creator has not initialized yet (size 0): open_only must
+//not initialize it with default values
+int test_open_uninitialized()
+{
+   const char *const name = test::get_process_id_name();
+   dtl::winapi_named_semaphore::remove(name);
+   std::string path;
+   dtl::create_shared_dir_cleaning_old_and_get_filepath(name, path);
+   file_handle_t hnd = dtl::create_new_file(path.c_str(), read_write);
+   if(hnd == dtl::invalid_file())
+      return 1;
+   dtl::close_file(hnd);
+   bool thrown = false;
+   BOOST_INTERPROCESS_TRY{
+      dtl::winapi_named_semaphore sem(open_only, name);
+   }
+   BOOST_INTERPROCESS_CATCH(interprocess_exception &){
+      thrown = true;
+   } BOOST_INTERPROCESS_CATCH_END
+   dtl::winapi_named_semaphore::remove(name);
+   return thrown ? 0 : 1;
+}
+
 int main()
 {
    if(!test_wrapper_failure())
       return 1;
    if(!test_constructor_failure())
       return 2;
+   if(0 != test_open_uninitialized())
+      return 3;
    return test::test_named_semaphore<dtl::winapi_named_semaphore>();
 }
 

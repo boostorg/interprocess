@@ -149,7 +149,12 @@ inline void windows_named_sync::open_or_create
             if(winapi::get_file_size(m_file_hnd, filesize)){
                unsigned long written_or_read = 0;
                unique_id_type unique_id_val;
-               if(static_cast<std::size_t>(filesize) != sizeof_file_info){
+               if(static_cast<std::size_t>(filesize) != sizeof_file_info && creation_type == DoOpen){
+                  //The creator has not initialized the file yet: the object
+                  //does not exist yet. Do not initialize it with default values.
+                  winapi::set_last_error(winapi::error_file_not_found);
+               }
+               else if(static_cast<std::size_t>(filesize) != sizeof_file_info){
                   winapi::set_end_of_file(m_file_hnd);
                   sync_id::generate(unique_id_val, this);
                   const void * const buf = sync_interface.buffer_with_init_data_to_file();
