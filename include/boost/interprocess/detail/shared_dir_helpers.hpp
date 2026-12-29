@@ -254,6 +254,16 @@ inline void get_shared_dir(std::wstring &shared_dir)
    shared_dir = BOOST_INTERPROCESS_SHARED_DIR_WPATH;
 }
 
+#elif defined(BOOST_INTERPROCESS_SHARED_DIR_PATH)
+
+//Without a wide path, wide names use the narrow path: else they would use
+//a default directory that is never created. Only ASCII paths are converted.
+inline void get_shared_dir(std::wstring &shared_dir)
+{
+   const std::string narrow_dir(BOOST_INTERPROCESS_SHARED_DIR_PATH);
+   shared_dir.assign(narrow_dir.begin(), narrow_dir.end());
+}
+
 #endif
 
 template<class CharT>
