@@ -408,8 +408,11 @@ class managed_open_or_create_impl
 
          if(previous == UninitializedSegment){
             BOOST_INTERPROCESS_TRY{
-               construct_func( static_cast<char*>(region.get_address()) + ManagedOpenOrCreateUserOffset
-                              , size - ManagedOpenOrCreateUserOffset, true);
+               //A false result means that the segment is not valid
+               if(!construct_func( static_cast<char*>(region.get_address()) + ManagedOpenOrCreateUserOffset
+                              , size - ManagedOpenOrCreateUserOffset, true)){
+                  throw interprocess_exception(error_info(corrupted_error));
+               }
                //All ok, just move resources to the external mapped region
                final_region.swap(region);
             }
@@ -503,9 +506,12 @@ class managed_open_or_create_impl
          mapped_region  final_size_map(dev, ronly ? read_only : (cow ? copy_on_write : read_write), 0, 0, addr);
          final_size_map.swap(region);
       }
-      construct_func( static_cast<char*>(region.get_address()) + ManagedOpenOrCreateUserOffset
+      //A false result means that the segment is not valid
+      if(!construct_func( static_cast<char*>(region.get_address()) + ManagedOpenOrCreateUserOffset
                      , region.get_size() - ManagedOpenOrCreateUserOffset
-                     , false);
+                     , false)){
+         throw interprocess_exception(error_info(corrupted_error));
+      }
       //All ok, just move resources to the external mapped region
       final_region.swap(region);
    }
@@ -580,8 +586,11 @@ class managed_open_or_create_impl
 
       if(previous == UninitializedSegment){
          BOOST_INTERPROCESS_TRY{
-            construct_func( static_cast<char*>(region.get_address()) + ManagedOpenOrCreateUserOffset
-                           , size - ManagedOpenOrCreateUserOffset, true);
+            //A false result means that the segment is not valid
+            if(!construct_func( static_cast<char*>(region.get_address()) + ManagedOpenOrCreateUserOffset
+                           , size - ManagedOpenOrCreateUserOffset, true)){
+               throw interprocess_exception(error_info(corrupted_error));
+            }
             //All ok, just move resources to the external mapped region
             m_mapped_region.swap(region);
          }
