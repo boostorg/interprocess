@@ -635,8 +635,38 @@ static int vectorstream_move_test()
    return 0;
 }
 
+//A reserve() that throws must not change the stream
+static int vectorstream_reserve_throw_test()
+{
+   typedef std::vector<char> vector_t;
+   basic_vectorstream<vector_t> vs;
+   vs.reserve(100u);
+   vs << "abc";
+   bool thrown = false;
+   BOOST_INTERPROCESS_TRY{
+      vs.reserve(vector_t::size_type(-1));
+   }
+   BOOST_INTERPROCESS_CATCH(...){
+      thrown = true;
+   } BOOST_INTERPROCESS_CATCH_END
+   if(!thrown)
+      return 1;
+   //Write in the free capacity, then more characters than the free capacity
+   vs << "def";
+   const std::string more(1000u, 'x');
+   vs << more;
+   const vector_t v = vs.extract_vector();
+   if(v.size() != 1006u || std::memcmp(&v[0], "abcdef", 6u) != 0 ||
+      std::memcmp(&v[6], more.data(), more.size()) != 0)
+      return 1;
+   return 0;
+}
+
 int main ()
 {
+   if(vectorstream_reserve_throw_test()){
+      return 1;
+   }
    if(vectorstream_vector_test<std::string>()){
       return 1;
    }

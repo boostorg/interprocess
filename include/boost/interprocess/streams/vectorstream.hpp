@@ -396,10 +396,11 @@ class basic_vectorbuf
          typedef typename vector_type::size_type size_type;
          const off_type write_pos = base_t::pptr() - base_t::pbase();
          const off_type read_pos  = base_t::gptr() - base_t::eback();
+         //Reserve first: if it throws, the stream does not change
+         m_vect.reserve(size);
          //Shrink the vector to the written size (this does not reallocate)
          //so that initialize_pointers sets the high water mark to the real size
          m_vect.resize(size_type(mp_high_water - base_t::pbase()));
-         m_vect.reserve(size);
          this->initialize_pointers();
          //initialize_pointers moves the write position to the end in app/ate
          //modes, so restore the write position from the start of the buffer
