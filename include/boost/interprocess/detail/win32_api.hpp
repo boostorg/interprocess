@@ -485,6 +485,7 @@ typedef long (__stdcall *NtQuerySystemInformation_t)(int, void*, unsigned long, 
 typedef long (__stdcall *NtQueryObject_t)(void*, object_information_class, void *, unsigned long, unsigned long *);
 typedef long (__stdcall *NtQuerySemaphore_t)(void*, unsigned int info_class, interprocess_semaphore_basic_information *pinfo, unsigned int info_size, unsigned int *ret_len);
 typedef long (__stdcall *NtQuerySection_t)(void*, section_information_class, interprocess_section_basic_information *pinfo, unsigned long info_size, unsigned long *ret_len);
+typedef unsigned long (__stdcall *RtlNtStatusToDosError_t)(long);
 typedef long (__stdcall *NtQueryInformationFile_t)(void *,io_status_block_t *,void *, long, int);
 typedef long (__stdcall *NtOpenFile_t)(void*,unsigned long ,object_attributes_t*,io_status_block_t*,unsigned long,unsigned long);
 typedef long (__stdcall *NtClose_t) (void*);
@@ -989,6 +990,7 @@ struct function_address_holder
          , NtOpenFile
          , NtClose
          , NtQueryTimerResolution
+         , RtlNtStatusToDosError
          , NumFunction
          };
    enum { NtDll_dll, Kernel32_dll, NumModule };
@@ -1074,11 +1076,13 @@ const char *const function_address_holder<Dummy>::FunctionNames[function_address
    "NtOpenFile",
    "NtClose",
    "NtQueryTimerResolution",
+   "RtlNtStatusToDosError",
 };
 
 template<int Dummy>
 const unsigned int function_address_holder<Dummy>::FunctionModules[function_address_holder<Dummy>::NumFunction] =
 {
+   NtDll_dll,
    NtDll_dll,
    NtDll_dll,
    NtDll_dll,
@@ -1412,21 +1416,26 @@ inline bool get_registry_value_buffer(hkey key_type, const CharT *subkey_name, c
 {
    bool bret = false;
    hkey key;
-   if (reg_open_key_ex( key_type
-                     , subkey_name
-                     , 0
-                     , key_query_value
-                     , &key) == 0){
+   //Registry functions return the error code and do not set the last error
+   long err = reg_open_key_ex( key_type
+                             , subkey_name
+                             , 0
+                             , key_query_value
+                             , &key);
+   if (err == 0){
       reg_closer key_closer(key);
 
       //Obtain the value
       unsigned long size = static_cast<unsigned long>(buflen);
       unsigned long type;
       buflen = 0;
-      bret = 0 == reg_query_value_ex( key, value_name, 0, &type, (unsigned char*)buf, &size);
+      err = reg_query_value_ex( key, value_name, 0, &type, (unsigned char*)buf, &size);
+      bret = 0 == err;
       if(bret)
          buflen = (std::size_t)size;
    }
+   if(!bret)
+      set_last_error((unsigned long)err);
    return bret;
 }
 
@@ -1436,17 +1445,19 @@ inline bool get_registry_value_string(hkey key_type, const CharT *subkey_name, c
    bool bret = false;
    s.clear();
    hkey key;
-   if (reg_open_key_ex( key_type
-                     , subkey_name
-                     , 0
-                     , key_query_value
-                     , &key) == 0){
+   //Registry functions return the error code and do not set the last error
+   long err = reg_open_key_ex( key_type
+                             , subkey_name
+                             , 0
+                             , key_query_value
+                             , &key);
+   if (err == 0){
       reg_closer key_closer(key);
 
       //Obtain the value
       unsigned long size;
       unsigned long type;
-      long err = reg_query_value_ex( key, value_name, 0, &type, 0, &size);
+      err = reg_query_value_ex( key, value_name, 0, &type, 0, &size);
       if((reg_sz == type || reg_expand_sz == type) && !err){
          //Size includes terminating NULL
          s.resize(size/sizeof(CharT));
@@ -1455,9 +1466,13 @@ inline bool get_registry_value_string(hkey key_type, const CharT *subkey_name, c
             s.erase(s.end()-1);
             bret = true;
          }
-         (void)err;
+      }
+      else if(!err){
+         err = (long)error_file_not_found;
       }
    }
+   if(!bret)
+      set_last_error((unsigned long)err);
    return bret;
 }
 
@@ -1525,7 +1540,14 @@ inline bool get_file_mapping_size(void *file_mapping_hnd, __int64 &size)
    const long ntstatus =
       pNtQuerySection(file_mapping_hnd, section_basic_information, &info, sizeof(info), 0);
    size = info.section_size;
-   return !ntstatus;
+   if(ntstatus){
+      //Native functions do not set the last error
+      RtlNtStatusToDosError_t pRtlNtStatusToDosError =
+         reinterpret_cast<RtlNtStatusToDosError_t>(dll_func::get(dll_func::RtlNtStatusToDosError));
+      set_last_error(pRtlNtStatusToDosError(ntstatus));
+      return false;
+   }
+   return true;
 }
 
 inline bool get_semaphore_info(void *handle, long &count, long &limit)
