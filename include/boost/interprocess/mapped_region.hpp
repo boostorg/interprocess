@@ -572,7 +572,7 @@ inline void mapped_region::priv_close()
    if(m_base){
       void * const addr = this->priv_map_address();
       #if !defined(BOOST_INTERPROCESS_FORCE_GENERIC_EMULATION)
-      mapped_region::destroy_syncs_in_range<0>(addr, m_size);
+      mapped_region::destroy_syncs_in_range<0>(addr, this->priv_map_size());
       #endif
       winapi::unmap_view_of_file(addr);
       m_base = 0;
