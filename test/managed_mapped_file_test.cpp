@@ -306,6 +306,20 @@ int test_managed_mapped_file()
       }
    }
 
+   //A size that offset_t can't represent must fail before the file is created
+   BOOST_IF_CONSTEXPR(sizeof(offset_t) <= sizeof(std::size_t)){
+      error_code_t ec = no_error;
+      BOOST_INTERPROCESS_TRY{
+         managed_mapped_file mfile(create_only, FileName, std::size_t(-1)/2u + 1u);
+      }
+      BOOST_INTERPROCESS_CATCH(interprocess_exception &e){
+         ec = e.get_error_code();
+      } BOOST_INTERPROCESS_CATCH_END
+      const bool created = file_mapping::remove(FileName);
+      if(ec != size_error || created)
+         return -1;
+   }
+
    return 0;
 }
 

@@ -282,7 +282,11 @@ class managed_open_or_create_impl
 
    template<bool dummy>
    static bool check_offset_t_size(std::size_t size, true_)
-   { return size == std::size_t(offset_t(size)); }
+   {
+      //A size bigger than the maximum offset_t can be converted to a negative value
+      const offset_t off = static_cast<offset_t>(size);
+      return off >= 0 && size == static_cast<std::size_t>(off);
+   }
 
    //These are templatized to allow explicit instantiations
    template<bool dummy, class DeviceId>
