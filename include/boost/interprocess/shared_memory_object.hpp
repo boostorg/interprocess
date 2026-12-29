@@ -320,7 +320,7 @@ inline bool shared_memory_object::remove(const char *filename)
 
 inline void shared_memory_object::truncate(offset_t length)
 {
-   if(!dtl::truncate_file(m_handle, (std::size_t)length)){
+   if(!dtl::truncate_file(m_handle, length)){
       const error_info err = system_error_code();
       throw interprocess_exception(err);
    }

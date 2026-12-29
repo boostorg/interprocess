@@ -196,33 +196,30 @@ inline bool delete_file(const char *name)
 inline bool delete_file(const wchar_t *name)
 {  return winapi::unlink_file(name);   }
 
-inline bool truncate_file (file_handle_t hnd, std::size_t size)
+inline bool truncate_file (file_handle_t hnd, offset_t size)
 {
    offset_t filesize;
    if(!winapi::get_file_size(hnd, filesize))
       return false;
 
    typedef ::boost::move_detail::make_unsigned<offset_t>::type uoffset_t;
-   const uoffset_t max_filesize = uoffset_t(-1)/2u;
-   const uoffset_t uoff_size    = uoffset_t(size);
-   //Avoid unused variable warnings in 32 bit systems
-   if(uoff_size > max_filesize){
+   if(size < 0){
       winapi::set_last_error(winapi::error_file_too_large);
       return false;
    }
 
-   if(offset_t(size) > filesize){
+   if(size > filesize){
       if(!winapi::set_file_pointer(hnd, filesize, 0, winapi::file_begin)){
          return false;
       }
       //We will write zeros in the end of the file
       //since set_end_of_file does not guarantee this
-      for(std::size_t remaining = size - std::size_t(filesize), write_size = 0
+      for(uoffset_t remaining = uoffset_t(size - filesize), write_size = 0
          ;remaining > 0
          ;remaining -= write_size){
          const std::size_t DataSize = 512;
          static char data [DataSize];
-         write_size = DataSize < remaining ? DataSize : remaining;
+         write_size = uoffset_t(DataSize) < remaining ? uoffset_t(DataSize) : remaining;
          unsigned long written;
          winapi::write_file(hnd, data, (unsigned long)write_size, &written, 0);
          if(written != write_size){
@@ -231,7 +228,7 @@ inline bool truncate_file (file_handle_t hnd, std::size_t size)
       }
    }
    else{
-      if(!winapi::set_file_pointer(hnd, offset_t(size), 0, winapi::file_begin)){
+      if(!winapi::set_file_pointer(hnd, size, 0, winapi::file_begin)){
          return false;
       }
       if(!winapi::set_end_of_file(hnd)){
@@ -618,15 +615,13 @@ inline file_handle_t open_existing_file
 inline bool delete_file(const char *name)
 {  return BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::unlink(name)) == 0;   }
 
-inline bool truncate_file (file_handle_t hnd, std::size_t size)
+inline bool truncate_file (file_handle_t hnd, offset_t size)
 {
-   typedef boost::move_detail::make_unsigned<off_t>::type uoff_t;
-   BOOST_INTERPROCESS_STATIC_ASSERT(( sizeof(uoff_t) >= sizeof(std::size_t) ));
-   if( uoff_t(-1)/2u < uoff_t(size) ){
+   if(size < 0){
       errno = EINVAL;
       return false;
    }
-   return 0 == BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::ftruncate(hnd, off_t(size)));
+   return 0 == BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::ftruncate(hnd, size));
 }
 
 inline bool get_file_size(file_handle_t hnd, offset_t &size)
