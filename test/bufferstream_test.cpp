@@ -14,6 +14,7 @@
 #include <sstream>
 #include <cstring>
 #include <locale>
+#include <limits>
 
 namespace boost{
 namespace interprocess{
@@ -251,6 +252,21 @@ static int bufferstream_move_test()
    return 0;
 }
 
+//Very large offsets must fail without overflow
+static int bufferstream_seekoff_overflow_test()
+{
+   char buf[10];
+   bufferbuf sb(buf, sizeof(buf));
+   if(sb.pubseekoff(5, std::ios_base::beg) != std::streampos(5))
+      return 1;
+   const std::streamoff max_off = (std::numeric_limits<std::streamoff>::max)();
+   if(sb.pubseekoff(max_off, std::ios_base::cur) != std::streampos(std::streamoff(-1)))
+      return 1;
+   if(sb.pubseekoff(max_off, std::ios_base::end) != std::streampos(std::streamoff(-1)))
+      return 1;
+   return 0;
+}
+
 int main ()
 {
    if(bufferstream_names_test()){
@@ -260,6 +276,9 @@ int main ()
       return 1;
    }
    if(bufferstream_test()){
+      return 1;
+   }
+   if(bufferstream_seekoff_overflow_test()){
       return 1;
    }
    return 0;

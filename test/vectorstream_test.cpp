@@ -17,6 +17,7 @@
 #include <sstream>
 #include <cstring>
 #include <locale>
+#include <limits>
 #include <vector>
 #include <string>
 #include <iostream>
@@ -662,11 +663,21 @@ static int vectorstream_reserve_throw_test()
    return 0;
 }
 
+//Very large offsets must fail without overflow
+static int vectorstream_seekoff_overflow_test()
+{
+   basic_vectorbuf<std::string> sb;
+   sb.sputn("0123456789", 10);
+   const std::streamoff max_off = (std::numeric_limits<std::streamoff>::max)();
+   if(sb.pubseekoff(max_off, std::ios_base::cur, std::ios_base::out) != std::streampos(std::streamoff(-1)))
+      return 1;
+   if(sb.pubseekoff(max_off, std::ios_base::end, std::ios_base::out) != std::streampos(std::streamoff(-1)))
+      return 1;
+   return 0;
+}
+
 int main ()
 {
-   if(vectorstream_reserve_throw_test()){
-      return 1;
-   }
    if(vectorstream_vector_test<std::string>()){
       return 1;
    }
@@ -746,6 +757,12 @@ int main ()
       return 1;
    }
    if(vectorstream_param_ctor_test<my_vector>()){
+      return 1;
+   }
+   if(vectorstream_reserve_throw_test()){
+      return 1;
+   }
+   if(vectorstream_seekoff_overflow_test()){
       return 1;
    }
    return 0;

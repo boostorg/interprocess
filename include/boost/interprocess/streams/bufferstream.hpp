@@ -49,6 +49,7 @@
 #include <istream>
 #include <ostream>
 #include <climits>   // INT_MAX
+#include <limits>    // std::numeric_limits
 #include <cstddef>   // ptrdiff_t
 #include <boost/interprocess/interprocess_fwd.hpp>
 #include <boost/interprocess/detail/type_traits.hpp>
@@ -308,6 +309,9 @@ class basic_bufferbuf
             return pos_type(off_type(-1));
       }
 
+      //newoff is not negative: check before the addition to avoid an overflow
+      if(off > off_type((std::numeric_limits<std::streamoff>::max)() - newoff))
+         return pos_type(off_type(-1));
       off += newoff;
 
       //Check both sequences before positioning them. A sequence that is not
