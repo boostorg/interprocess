@@ -355,13 +355,14 @@ inline void interprocess_sharable_mutex::lock_sharable()
 
 inline bool interprocess_sharable_mutex::try_lock_sharable()
 {
-   scoped_lock_t lck(m_mut, try_to_lock);
+   //m_mut is never held during a wait: a blocking lock avoids a false
+   //result when no lock conflicts
+   scoped_lock_t lck(m_mut);
 
    //The sharable lock must fail
    //if an exclusive lock has been acquired
    //or there are too many sharable locks
-   if(!lck.owns()
-      || this->m_ctrl.exclusive_in
+   if(this->m_ctrl.exclusive_in
       || this->m_ctrl.num_shared == constants::max_readers){
       return false;
    }

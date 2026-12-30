@@ -491,13 +491,14 @@ inline void interprocess_upgradable_mutex::lock_upgradable()
 
 inline bool interprocess_upgradable_mutex::try_lock_upgradable()
 {
-   scoped_lock_t lck(m_mut, try_to_lock);
+   //m_mut is never held during a wait: a blocking lock avoids a false
+   //result when no lock conflicts
+   scoped_lock_t lck(m_mut);
 
    //The upgradable lock must fail
    //if an exclusive or upgradable lock has been acquired
    //or there are too many sharable locks
-   if(!lck.owns()
-      || this->m_ctrl.exclusive_in
+   if(this->m_ctrl.exclusive_in
       || this->m_ctrl.upgradable_in
       || this->m_ctrl.num_upr_shar == constants::max_readers){
       return false;
@@ -571,13 +572,14 @@ inline void interprocess_upgradable_mutex::lock_sharable()
 
 inline bool interprocess_upgradable_mutex::try_lock_sharable()
 {
-   scoped_lock_t lck(m_mut, try_to_lock);
+   //m_mut is never held during a wait: a blocking lock avoids a false
+   //result when no lock conflicts
+   scoped_lock_t lck(m_mut);
 
    //The sharable lock must fail
    //if an exclusive lock has been acquired
    //or there are too many sharable locks
-   if(!lck.owns()
-      || this->m_ctrl.exclusive_in
+   if(this->m_ctrl.exclusive_in
       || this->m_ctrl.num_upr_shar == constants::max_readers){
       return false;
    }
@@ -687,10 +689,11 @@ inline void interprocess_upgradable_mutex::unlock_upgradable_and_lock()
 
 inline bool interprocess_upgradable_mutex::try_unlock_upgradable_and_lock()
 {
-   scoped_lock_t lck(m_mut, try_to_lock);
+   //m_mut is never held during a wait: a blocking lock avoids a false
+   //result when no lock conflicts
+   scoped_lock_t lck(m_mut);
    //Check if there are no readers
-   if(!lck.owns()
-      || this->m_ctrl.num_upr_shar != 1){
+   if(this->m_ctrl.num_upr_shar != 1){
       return false;
    }
    //Now unlock upgradable and mark exclusive
@@ -732,12 +735,13 @@ bool interprocess_upgradable_mutex::timed_unlock_upgradable_and_lock(const TimeP
 
 inline bool interprocess_upgradable_mutex::try_unlock_sharable_and_lock()
 {
-   scoped_lock_t lck(m_mut, try_to_lock);
+   //m_mut is never held during a wait: a blocking lock avoids a false
+   //result when no lock conflicts
+   scoped_lock_t lck(m_mut);
 
-   //If we can't lock or any has there is any exclusive, upgradable
+   //If there is any exclusive, upgradable
    //or sharable mark return false;
-   if(!lck.owns()
-      || this->m_ctrl.exclusive_in
+   if(this->m_ctrl.exclusive_in
       || this->m_ctrl.upgradable_in
       || this->m_ctrl.num_upr_shar != 1){
       return false;
@@ -749,12 +753,13 @@ inline bool interprocess_upgradable_mutex::try_unlock_sharable_and_lock()
 
 inline bool interprocess_upgradable_mutex::try_unlock_sharable_and_lock_upgradable()
 {
-   scoped_lock_t lck(m_mut, try_to_lock);
+   //m_mut is never held during a wait: a blocking lock avoids a false
+   //result when no lock conflicts
+   scoped_lock_t lck(m_mut);
 
    //The upgradable lock must fail
    //if an exclusive or upgradable lock has been acquired
-   if(!lck.owns()
-      || this->m_ctrl.exclusive_in
+   if(this->m_ctrl.exclusive_in
       || this->m_ctrl.upgradable_in){
       return false;
    }
