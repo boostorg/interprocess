@@ -192,33 +192,30 @@ class iunordered_set_index
       return buckets;
    }
 
+   //!Releases the memory of the buckets after new_size. The buckets
+   //!after new_size must be empty. Returns the size of the buffer.
    static size_type shrink_buckets
       ( bucket_ptr buckets, size_type old_size
       , allocator_type &alloc, size_type new_size)
    {
       if(old_size <= new_size )
          return old_size;
-      size_type received_size = new_size;
-      if(!alloc.allocation_command
-         (boost::interprocess::try_shrink_in_place | boost::interprocess::nothrow_allocation, old_size, received_size, buckets)){
-         return old_size;
-      }
 
-      for( bucket_type *p = dtl::to_raw_pointer(buckets) + received_size
+      //The buckets after new_size are not used
+      for( bucket_type *p = dtl::to_raw_pointer(buckets) + new_size
          , *pend = dtl::to_raw_pointer(buckets) + old_size
          ; p != pend
          ; ++p){
          p->~bucket_type();
       }
 
-      const bucket_ptr shunk_p = alloc.allocation_command
-         (boost::interprocess::shrink_in_place | boost::interprocess::nothrow_allocation, received_size, received_size, buckets);
-      BOOST_ASSERT(buckets == shunk_p); (void)shunk_p;
-
-      bucket_ptr buckets_init = buckets + difference_type(received_size);
-      for(size_type i = 0; i < (old_size - received_size); ++i){
-         to_raw_pointer(buckets_init++)->~bucket_type();
+      size_type received_size = new_size;
+      bucket_ptr reuse(buckets);
+      if(!alloc.allocation_command
+         (boost::interprocess::shrink_in_place | boost::interprocess::nothrow_allocation, old_size, received_size, reuse)){
+         return old_size;
       }
+      BOOST_ASSERT(buckets == reuse);
       return received_size;
    }
 
@@ -328,16 +325,12 @@ class iunordered_set_index
          if(sug_count >= cur_count)
             return;
 
-         BOOST_INTERPROCESS_TRY{
-            shrink_buckets(old_p, cur_count, this->alloc, sug_count);
-         }
-         BOOST_INTERPROCESS_CATCH(...){
-            return;
-         } BOOST_INTERPROCESS_CATCH_END
-
-         //Rehashing does not throw, since neither the hash nor the
-         //comparison function can throw
+         //Rehash in place to the smaller bucket count. Rehashing does not
+         //throw, since neither the hash nor the comparison function can throw
          this->rehash(bucket_traits(old_p, sug_count));
+
+         //Now release the memory of the unused buckets
+         shrink_buckets(old_p, cur_count, this->alloc, sug_count);
       }
    }
 
