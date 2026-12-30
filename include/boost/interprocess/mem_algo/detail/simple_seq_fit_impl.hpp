@@ -513,15 +513,14 @@ inline void simple_seq_fit_impl<MutexFamily, VoidPointer>::zero_free_memory()
    //-----------------------
    block_ctrl *block = dtl::to_raw_pointer(m_header.m_root.m_next);
 
-   //Iterate through all free portions
-   do{
+   //Iterate through all free portions. The free list can be empty.
+   while(block != &m_header.m_root){
       //Just clear user the memory part reserved for the user
       std::memset( priv_get_user_buffer(block)
                  , 0
              , block->get_user_bytes());
       block = dtl::to_raw_pointer(block->m_next);
    }
-   while(block != &m_header.m_root);
 }
 
 template<class MutexFamily, class VoidPointer>
