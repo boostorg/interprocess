@@ -740,8 +740,9 @@ bool test_grow_shrink_to_fit(SegMngr &sm)
 
    typename SegMngr::size_type shrunk_size          = sm.get_size();
    typename SegMngr::size_type shrunk_free_memory   = sm.get_free_memory();
-   if(shrunk_size != sm.get_min_size())
-      return 1;
+   //The minimum size can be bigger because it is valid for any alignment of the segment
+   if(shrunk_size > sm.get_min_size())
+      return false;
 
    sm.grow(original_size - shrunk_size);
 
@@ -801,11 +802,11 @@ bool test_grow_shrink_to_fit(SegMngr &sm)
    //Now shrink it to the maximum
    sm.shrink_to_fit();
 
-   if(sm.get_size() != sm.get_min_size())
-      return 1;
+   if(sm.get_size() != shrunk_size)
+      return false;
 
    if(shrunk_free_memory != sm.get_free_memory())
-      return 1;
+      return false;
 
    if(!sm.all_memory_deallocated() && sm.check_sanity())
       return false;
