@@ -131,7 +131,7 @@ inline usduration usduration_from_milliseconds(boost::uint64_t millisec)
 //!milliseconds in the future from now.
 inline ustime ustime_delay_milliseconds(unsigned msecs)
 {
-   return ustime(dtl::universal_time_u64_us()) + usduration(msecs*1000u);
+   return ustime(dtl::universal_time_u64_us()) + usduration_from_milliseconds(msecs);
 }
 
 #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
