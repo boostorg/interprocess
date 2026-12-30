@@ -321,6 +321,8 @@ inline simple_seq_fit_impl<MutexFamily, VoidPointer>::
    m_header.m_allocated = 0;
    m_header.m_size      = segment_size;
    m_header.m_extra_hdr_bytes = extra_hdr_bytes;
+   //deallocate can read the size of the root block
+   m_header.m_root.m_size      = 0;
 
    //Initialize pointers
    const size_type block1_off = priv_first_block_offset(this, extra_hdr_bytes);
