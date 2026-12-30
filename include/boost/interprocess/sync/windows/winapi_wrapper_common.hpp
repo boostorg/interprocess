@@ -53,20 +53,31 @@ inline bool do_winapi_wait(void *handle, unsigned long dwMilliseconds)
 template<class TimePoint>
 inline bool winapi_wrapper_timed_wait_for_single_object(void *handle, const TimePoint &abs_time)
 {
+   if (dtl::is_pos_infinity(abs_time)){
+      return do_winapi_wait(handle, winapi::infinite_time);
+   }
+
    //Windows uses relative wait times so check for negative waits
    //and implement as 0 wait to allow try-semantics as POSIX mandates.
-   unsigned long time_ms = 0u;
-   if (dtl::is_pos_infinity(abs_time)){
-      time_ms = winapi::infinite_time;
-   }
-   else {
-      typedef typename microsec_clock<TimePoint>::time_point time_point;
+   //The remaining time is rounded up so that the wait does not end before
+   //abs_time, and long waits are done in chunks of the maximum finite wait.
+   typedef typename microsec_clock<TimePoint>::time_point time_point;
+   const unsigned long max_wait_ms = winapi::infinite_time - 1u;
+   for(;;){
+      unsigned long time_ms = 0u;
       const time_point cur_time = microsec_clock<TimePoint>::universal_time();
       if(abs_time > cur_time){
-         time_ms = static_cast<unsigned long>(duration_to_milliseconds(abs_time - cur_time));
+         const boost::uint64_t us = duration_to_usduration(abs_time - cur_time).get_microsecs();
+         const boost::uint64_t ms = us/1000u + boost::uint64_t(us%1000u != 0u);
+         time_ms = ms > max_wait_ms ? max_wait_ms : static_cast<unsigned long>(ms);
+      }
+      if(do_winapi_wait(handle, time_ms)){
+         return true;
+      }
+      else if(time_ms != max_wait_ms){
+         return false;
       }
    }
-   return do_winapi_wait(handle, time_ms);
 }
 
 inline void winapi_wrapper_wait_for_single_object(void *handle)
