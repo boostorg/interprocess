@@ -1082,7 +1082,7 @@ bool rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::
    const size_type merged_user_units = merged_units - AllocatedCtrlUnits;
 
    if(merged_user_units < min_user_units){
-      prefer_in_recvd_out_size = merged_units*Alignment - UsableByPreviousChunk;
+      prefer_in_recvd_out_size = merged_user_units*Alignment + UsableByPreviousChunk;
       return false;
    }
 
