@@ -307,7 +307,7 @@ struct thread_safe_global_map_dependant<managed_global_memory>
          BOOST_ASSERT(0 != pserial_id);
          if(1 == atomic_fetch_sub(&pserial_id->modules_attached_to_gmem_count, 1u, mo_seq_cst)){
             const int fd = pserial_id->fd;
-            if(fd > 0){
+            if(fd >= 0){
                pserial_id->fd = GMemMarkToBeRemoved;
                std::string s;
                create_and_get_singleton_lock_file_path(s);
