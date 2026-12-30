@@ -191,7 +191,9 @@ inline bool xsi_shared_memory::try_open_or_create
 
    switch(type){
       case dtl::DoOpen:
-         shmflg |= 0;
+         //Request no permissions: a user with read-only access can open
+         //the segment. The access is checked when the segment is attached.
+         shmflg = 0;
       break;
       case dtl::DoCreate:
          shmflg |= IPC_CREAT | IPC_EXCL;
