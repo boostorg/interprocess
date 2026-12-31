@@ -26,6 +26,7 @@ struct test_node_pool
 {
    static bool allocate_then_deallocate(NodePool &pool);
    static bool deallocate_free_blocks(NodePool &pool);
+   static bool allocate_nodes_in_chain(NodePool &pool);
 };
 
 template <class NodePool>
@@ -133,6 +134,41 @@ bool test_node_pool<NodePool>::deallocate_free_blocks(NodePool &pool)
    return true;
 }
 
+//The chain can already have nodes
+template <class NodePool>
+bool test_node_pool<NodePool>::allocate_nodes_in_chain(NodePool &pool)
+{
+   typedef typename NodePool::size_type size_type;
+   typedef managed_shared_memory::segment_manager::multiallocation_chain multiallocation_chain;
+   const size_type nodes_per_block = pool.get_real_num_node();
+
+   //Precondition, the pool must be empty
+   if(0 != pool.num_free_nodes())
+      return false;
+
+   multiallocation_chain chain;
+
+   //The pool has no free nodes, so new blocks are needed
+   pool.allocate_nodes(nodes_per_block, chain);
+   if(chain.size() != nodes_per_block || 0 != pool.num_free_nodes())
+      return false;
+   pool.allocate_nodes(1u, chain);
+   if(chain.size() != nodes_per_block + 1u || (nodes_per_block - 1u) != pool.num_free_nodes())
+      return false;
+
+   //Take the free nodes and allocate also a new block
+   pool.allocate_nodes(nodes_per_block, chain);
+   if(chain.size() != 2u*nodes_per_block + 1u || (nodes_per_block - 1u) != pool.num_free_nodes())
+      return false;
+
+   pool.deallocate_nodes(chain);
+   if(!chain.empty() || 3u*nodes_per_block != pool.num_free_nodes())
+      return false;
+
+   pool.deallocate_free_blocks();
+   return 0 == pool.num_free_nodes();
+}
+
 template<class node_pool_t>
 bool test_all_node_pool()
 {
@@ -156,6 +192,8 @@ bool test_all_node_pool()
       if(!test_node_pool_t::allocate_then_deallocate(*p))
          return false;
       if(!test_node_pool_t::deallocate_free_blocks(*p))
+         return false;
+      if(!test_node_pool_t::allocate_nodes_in_chain(*p))
          return false;
    }
    shared_memory_object::remove(test::get_process_id_name());
