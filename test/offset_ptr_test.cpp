@@ -12,6 +12,7 @@
 #include <boost/interprocess/detail/type_traits.hpp>
 #include <boost/interprocess/detail/utilities.hpp>
 #include <boost/intrusive/pointer_traits.hpp>
+#include <boost/move/detail/addressof.hpp>
 #include <boost/move/detail/type_traits.hpp>
 #include <boost/core/lightweight_test.hpp>
 #include <boost/cstdint.hpp>
@@ -885,11 +886,22 @@ void test_to_raw_pointer()
    BOOST_TEST(boost::interprocess::to_raw_pointer(null_p) == 0);
 }
 
+struct overloaded_address_of
+{
+   int m_dummy;
+   overloaded_address_of *operator&() const {  return 0;  }
+};
+
 void test_pointer_to()
 {
    int dummy_int = 0;
    const offset_ptr<int> p = offset_ptr<int>::pointer_to(dummy_int);
    BOOST_TEST(p.get() == &dummy_int);
+
+   //pointer_to must not use an overloaded operator&
+   overloaded_address_of obj;
+   const offset_ptr<overloaded_address_of> po = offset_ptr<overloaded_address_of>::pointer_to(obj);
+   BOOST_TEST(po.get() == boost::move_detail::addressof(obj));
 }
 
 //////////////////////////////////////////////////////////////////////////////

@@ -22,6 +22,7 @@
 #include <boost/interprocess/detail/config_begin.hpp>
 #include <boost/interprocess/detail/workaround.hpp>
 #include <boost/move/detail/type_traits.hpp>
+#include <boost/move/detail/addressof.hpp>
 
 #include <boost/interprocess/interprocess_fwd.hpp>
 #include <boost/interprocess/interprocess_printers.hpp>
@@ -824,7 +825,7 @@ class offset_ptr
    {  //The address of a reference is never null, so the null pointer test of
       //the general conversion is dead work here
       offset_ptr p;
-      p.internal.m_offset = dtl::offset_ptr_to_offset_unchecked<OffsetType>(&r, &p);
+      p.internal.m_offset = dtl::offset_ptr_to_offset_unchecked<OffsetType>(boost::move_detail::addressof(r), &p);
       return p;
    }
 
