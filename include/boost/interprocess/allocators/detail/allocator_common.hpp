@@ -426,12 +426,11 @@ class array_allocation_impl
       return p;
    }
 
-   //!Allocates many elements of size elem_size in a contiguous block
-   //!of memory. The minimum number to be allocated is min_elements,
-   //!the preferred and maximum number is
-   //!preferred_elements. The number of actually allocated elements is
-   //!will be assigned to received_size. The elements must be deallocated
-   //!with deallocate(...)
+   //!Allocates num_elements buffers. Each buffer has room for elem_size
+   //!objects of type T. The buffers are linked in chain.
+   //!The buffers are aligned to alignment.
+   //!Deallocate them with deallocate_many(...).
+   //!Throws boost::interprocess::bad_alloc if there is not enough memory.
    //!This function is deprecated and will be removed in the future
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
    void allocate_many(size_type elem_size, size_type num_elements, size_type alignment, multiallocation_chain &chain)
@@ -442,9 +441,11 @@ class array_allocation_impl
       this->derived()->get_segment_manager()->allocate_many(elem_size*sizeof(T), num_elements, alignment, chain);
    }
 
-   //!Allocates n_elements elements, each one of size elem_sizes[i]in a
-   //!contiguous block
-   //!of memory. The elements must be deallocated
+   //!Allocates n_elements buffers. Buffer i has room for elem_sizes[i]
+   //!objects of type T. The buffers are linked in chain.
+   //!The buffers are aligned to alignment.
+   //!Deallocate them with deallocate_many(...).
+   //!Throws boost::interprocess::bad_alloc if there is not enough memory.
    //!This function is deprecated and will be removed in the future
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
    void allocate_many(const size_type *elem_sizes, size_type n_elements, size_type alignment, multiallocation_chain &chain)
@@ -452,12 +453,8 @@ class array_allocation_impl
       this->derived()->get_segment_manager()->allocate_many(elem_sizes, n_elements, sizeof(T), alignment, chain);
    }
 
-   //!Allocates many elements of size elem_size in a contiguous block
-   //!of memory. The minimum number to be allocated is min_elements,
-   //!the preferred and maximum number is
-   //!preferred_elements. The number of actually allocated elements is
-   //!will be assigned to received_size. The elements must be deallocated
-   //!with deallocate(...)
+   //!Deallocates all the buffers linked in chain. The buffers must be
+   //!allocated with allocate_many(...). Never throws.
    //!This function is deprecated and will be removed in the future
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
    void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT

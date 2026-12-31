@@ -427,16 +427,6 @@ class node_allocator
    //!different memory segment, the result is undefined.
    friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT;
 
-   //!Returns address of mutable object.
-   //!Never throws
-   //!This function is deprecated and will be removed in the future
-   pointer address(reference value) const BOOST_NOEXCEPT;
-
-   //!Returns address of non mutable object.
-   //!Never throws
-   //!This function is deprecated and will be removed in the future
-   const_pointer address(const_reference value) const BOOST_NOEXCEPT;
-
    //! <b>Requires</b>: Uses-allocator construction of T with allocator argument
    //!   `uses_segment_manager_t` and additional constructor arguments `std::forward<Args>(args)...`
    //!   is well-formed. [Note: uses-allocator construction is always well formed for
@@ -449,32 +439,6 @@ class node_allocator
    //! <b>Throws</b>: Nothing unless the constructor for T throws.
    template <typename U, class ...Args>
    void construct(U* p, Args&& ...args);
-
-   //!Returns maximum the number of objects the previously allocated memory
-   //!pointed by p can hold. This size only works for memory allocated with
-   //!allocate, allocation_command and allocate_many.
-   //!This function is deprecated and will be removed in the future
-   size_type size(const pointer &p) const BOOST_NOEXCEPT;
-
-   //!Allocates num_elements buffers. Each buffer has room for elem_size
-   //!objects of type T. The buffers are linked in chain.
-   //!Deallocate them with deallocate_many(...).
-   //!Throws boost::interprocess::bad_alloc if there is not enough memory.
-   //!This function is deprecated and will be removed in the future
-   void allocate_many(size_type elem_size, size_type num_elements, multiallocation_chain &chain);
-
-   //!Allocates n_elements buffers. Buffer i has room for elem_sizes[i]
-   //!objects of type T. The buffers are linked in chain.
-   //!Deallocate them with deallocate_many(...).
-   //!Throws boost::interprocess::bad_alloc if there is not enough memory.
-   //!This function is deprecated and will be removed in the future
-   void allocate_many(const size_type *elem_sizes, size_type n_elements, multiallocation_chain &chain);
-
-   //!Deallocates all the buffers linked in chain. The buffers must be
-   //!allocated with allocate_many(...). Never throws.
-   //!The program terminates if the segment or the pool can not be locked.
-   //!This function is deprecated and will be removed in the future
-   void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT;
 
    //!Allocates just one object. Memory allocated with this function
    //!must be deallocated only with deallocate_one().

@@ -217,6 +217,8 @@ class allocator
    friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT
    {  boost::adl_move_swap(alloc1.mp_mngr, alloc2.mp_mngr);   }
 
+   #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+
    //!Returns maximum the number of objects the previously allocated memory
    //!pointed by p can hold. This size only works for memory allocated with
    //!allocate, allocation_command and allocate_many.
@@ -227,6 +229,8 @@ class allocator
    {
       return (size_type)mp_mngr->size(dtl::to_raw_pointer(p))/sizeof_value<T>::value;
    }
+
+   #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
    BOOST_INTERPROCESS_NODISCARD
    pointer allocation_command(boost::interprocess::allocation_type command,
@@ -242,6 +246,8 @@ class allocator
       reuse = static_cast<value_type*>(reuse_raw);
       return pointer(static_cast<value_type*>(ret));
    }
+
+   #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 
    //!Allocates num_elements buffers. Each buffer has room for elem_size
    //!objects of type T. The buffers are linked in chain.
@@ -276,6 +282,8 @@ class allocator
    void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT
    {  mp_mngr->deallocate_many(chain); }
 
+   #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
+
    //!Allocates just one object. Memory allocated with this function
    //!must be deallocated only with deallocate_one().
    //!Throws boost::interprocess::bad_alloc if there is no enough memory
@@ -302,6 +310,8 @@ class allocator
    void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT
    {  mp_mngr->deallocate_many(chain); }
 
+   #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+
    //!Returns address of mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
@@ -317,6 +327,8 @@ class allocator
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
    const_pointer address(const_reference value) const BOOST_NOEXCEPT
    {  return const_pointer(boost::container::dtl::addressof(value));  }
+
+   #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 };
 
 //!Equality test for same type
