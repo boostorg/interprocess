@@ -15,6 +15,7 @@
 #include <boost/interprocess/sync/mutex_family.hpp>
 #include <boost/interprocess/detail/type_traits.hpp>
 #include <boost/move/detail/type_traits.hpp> //make_unsigned, alignment_of
+#include <boost/cstdint.hpp>
 #include "memory_algorithm_test_template.hpp"
 #include <iostream>
 #include <string>
@@ -25,12 +26,18 @@ using namespace boost::interprocess;
 const int Memsize = 16384;
 const char *const shMemName = test::get_process_id_name();
 
+#if defined(BOOST_INTERPROCESS_64_BIT_POINTERS)
+//size_type is smaller than std::size_t
+typedef offset_ptr<void, boost::int32_t, std::size_t, 0u> void_pointer_32;
+#endif   //BOOST_INTERPROCESS_64_BIT_POINTERS
+
+template<class VoidPointer>
 int test_simple_seq_fit()
 {
    //A shared memory with simple sequential fit algorithm
    typedef basic_managed_shared_memory
       <char
-      ,simple_seq_fit<mutex_family>
+      ,simple_seq_fit<mutex_family, VoidPointer>
       ,null_index
       > my_managed_shared_memory;
 
@@ -46,13 +53,13 @@ int test_simple_seq_fit()
    return 0;
 }
 
-template<std::size_t Alignment>
+template<std::size_t Alignment, class VoidPointer>
 int test_rbtree_best_fit()
 {
    //A shared memory with red-black tree best fit algorithm
    typedef basic_managed_shared_memory
       <char
-      ,rbtree_best_fit<mutex_family, offset_ptr<void>, Alignment>
+      ,rbtree_best_fit<mutex_family, VoidPointer, Alignment>
       ,null_index
       > my_managed_shared_memory;
 
@@ -71,21 +78,32 @@ int main ()
 {
    const std::size_t void_ptr_align = ::boost::container::dtl::alignment_of<offset_ptr<void> >::value;
 
-   if(test_simple_seq_fit()){
+   if(test_simple_seq_fit< offset_ptr<void> >()){
       return 1;
    }
-   if(test_rbtree_best_fit<void_ptr_align>()){
+   if(test_rbtree_best_fit<void_ptr_align, offset_ptr<void> >()){
       return 1;
    }
-   if(test_rbtree_best_fit<2*void_ptr_align>()){
+   if(test_rbtree_best_fit<2*void_ptr_align, offset_ptr<void> >()){
       return 1;
    }
-   if(test_rbtree_best_fit<4*void_ptr_align>()){
+   if(test_rbtree_best_fit<4*void_ptr_align, offset_ptr<void> >()){
       return 1;
    }
-   if (test_rbtree_best_fit<8*void_ptr_align>()) {
+   if (test_rbtree_best_fit<8*void_ptr_align, offset_ptr<void> >()) {
       return 1;
    }
+   #if defined(BOOST_INTERPROCESS_64_BIT_POINTERS)
+   if(test_simple_seq_fit<void_pointer_32>()){
+      return 1;
+   }
+   if(test_rbtree_best_fit<void_ptr_align, void_pointer_32>()){
+      return 1;
+   }
+   if(test_rbtree_best_fit<4*void_ptr_align, void_pointer_32>()){
+      return 1;
+   }
+   #endif   //BOOST_INTERPROCESS_64_BIT_POINTERS
 
    return 0;
 }

@@ -18,6 +18,7 @@
 #include <boost/interprocess/mem_algo/rbtree_best_fit.hpp>
 #include <boost/interprocess/streams/bufferstream.hpp>
 #include <boost/interprocess/sync/mutex_family.hpp>
+#include <boost/cstdint.hpp>
 // container
 #include <boost/container/detail/iterator.hpp>
 #include <boost/container/detail/minimal_char_traits_header.hpp>  //char_traits
@@ -429,26 +430,17 @@ bool test_all_named_allocation(ManagedMemory &m)
    return true;
 }
 
-//This function calls all tests
-template<template <class IndexConfig> class Index>
-bool test_named_allocation()
+//This function calls all tests with a segment
+template<class ManagedSharedMemory>
+bool test_named_allocation_segment()
 {
-   using namespace boost::interprocess;
-
    const int memsize = 163840;
    const char *const shMemName = test::get_process_id_name();
    BOOST_INTERPROCESS_TRY
    {
-      //A shared memory with rbtree best fit algorithm
-      typedef basic_managed_shared_memory
-         <char
-         ,rbtree_best_fit<mutex_family>
-         ,Index
-         > my_managed_shared_memory;
-
       //Create shared memory
       shared_memory_object::remove(shMemName);
-      my_managed_shared_memory segment(create_only, shMemName, memsize);
+      ManagedSharedMemory segment(create_only, shMemName, memsize);
 
       //Now take the segment manager and launch memory test
       if(!test::test_all_named_allocation(*segment.get_segment_manager())){
@@ -460,32 +452,26 @@ bool test_named_allocation()
       BOOST_INTERPROCESS_RETHROW
    } BOOST_INTERPROCESS_CATCH_END
    shared_memory_object::remove(shMemName);
+   return true;
+}
 
-   //Now test it with wchar_t
-   BOOST_INTERPROCESS_TRY
-   {
-      //A shared memory with simple sequential fit algorithm
-      typedef basic_managed_shared_memory
-         <wchar_t
-         ,rbtree_best_fit<mutex_family>
-         ,Index
-         > my_managed_shared_memory;
-
-      //Create shared memory
-      shared_memory_object::remove(shMemName);
-      my_managed_shared_memory segment(create_only, shMemName, memsize);
-
-      //Now take the segment manager and launch memory test
-      if(!test::test_all_named_allocation(*segment.get_segment_manager())){
-         return false;
-      }
-   }
-   BOOST_INTERPROCESS_CATCH(...){
-      shared_memory_object::remove(shMemName);
-      BOOST_INTERPROCESS_RETHROW
-   } BOOST_INTERPROCESS_CATCH_END
-   shared_memory_object::remove(shMemName);
-
+//This function calls all tests
+template<template <class IndexConfig> class Index>
+bool test_named_allocation()
+{
+   if(!test_named_allocation_segment
+         < basic_managed_shared_memory<char, rbtree_best_fit<mutex_family>, Index> >())
+      return false;
+   if(!test_named_allocation_segment
+         < basic_managed_shared_memory<wchar_t, rbtree_best_fit<mutex_family>, Index> >())
+      return false;
+   #if defined(BOOST_INTERPROCESS_64_BIT_POINTERS)
+   //size_type is smaller than std::size_t
+   typedef offset_ptr<void, boost::int32_t, std::size_t, 0u> void_pointer_32;
+   if(!test_named_allocation_segment
+         < basic_managed_shared_memory<char, rbtree_best_fit<mutex_family, void_pointer_32>, Index> >())
+      return false;
+   #endif   //BOOST_INTERPROCESS_64_BIT_POINTERS
    return true;
 }
 

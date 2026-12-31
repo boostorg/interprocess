@@ -162,7 +162,7 @@ class allocator
       if(size_overflows<sizeof_value<T>::value>(count)){
          throw bad_alloc();
       }
-      return pointer(static_cast<value_type*>(mp_mngr->allocate_aligned(count*sizeof_value<T>::value, alignof_value<T>::value)));
+      return pointer(static_cast<value_type*>(mp_mngr->allocate_aligned(size_type(count*sizeof_value<T>::value), alignof_value<T>::value)));
    }
 
    //!Deallocates memory previously allocated.
@@ -210,7 +210,7 @@ class allocator
    //!Returns the number of elements that could be allocated.
    //!Never throws
    size_type max_size() const BOOST_NOEXCEPT
-   {  return mp_mngr->get_size()/sizeof_value<T>::value;   }
+   {  return size_type(mp_mngr->get_size()/sizeof_value<T>::value);   }
 
    //!Swap segment manager. Does not throw. If each allocator is placed in
    //!different memory segments, the result is undefined.

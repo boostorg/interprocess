@@ -172,6 +172,7 @@ class cached_adaptive_pool
    public:
    typedef boost::interprocess::version_type<cached_adaptive_pool, 2>   version;
    typedef uses_segment_manager<SegmentManager>                         uses_segment_manager_t;
+   typedef typename base_t::size_type                                   size_type;
 
    template<class T2>
    struct rebind
@@ -181,12 +182,12 @@ class cached_adaptive_pool
    };
 
    cached_adaptive_pool(SegmentManager *segment_mngr,
-                         std::size_t max_cached_nodes = base_t::DEFAULT_MAX_CACHED_NODES)
+                         size_type max_cached_nodes = base_t::DEFAULT_MAX_CACHED_NODES)
       : base_t(segment_mngr, max_cached_nodes)
    {}
 
    cached_adaptive_pool(uses_segment_manager_t usm,
-                        std::size_t max_cached_nodes = base_t::DEFAULT_MAX_CACHED_NODES)
+                        size_type max_cached_nodes = base_t::DEFAULT_MAX_CACHED_NODES)
       : base_t(usm.get_segment_manager(), max_cached_nodes)
    {}
 

@@ -40,17 +40,18 @@ enum deallocation_type { DirectDeallocation, InverseDeallocation, MixedDeallocat
 template<class SegMngr>
 bool test_allocation(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    for( deallocation_type t = DirectDeallocation
       ; t != EndDeallocationType
       ; t = (deallocation_type)((int)t + 1)){
       std::vector<void*> buffers;
       typename SegMngr::size_type free_memory = sm.get_free_memory();
 
-      for(std::size_t i = 0; true; ++i){
+      for(size_type i = 0; true; ++i){
          void *ptr = sm.allocate(i, std::nothrow);
          if(!ptr)
             break;
-         std::size_t size = sm.size(ptr);
+         size_type size = sm.size(ptr);
          std::memset(ptr, 0, size);
          buffers.push_back(ptr);
       }
@@ -101,15 +102,16 @@ bool test_allocation(SegMngr &sm)
 template<class SegMngr>
 bool test_allocation_shrink(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    std::vector<void*> buffers;
-   std::vector<std::size_t> sizes;
+   std::vector<size_type> sizes;
 
    //Allocate buffers with extra memory
-   for(std::size_t i = 0; true; ++i){
+   for(size_type i = 0; true; ++i){
       void *ptr = sm.allocate(i*2, std::nothrow);
       if(!ptr)
          break;
-      std::size_t size = sm.size(ptr);
+      size_type size = sm.size(ptr);
       std::memset(ptr, 0, size);
       buffers.push_back(ptr);
       sizes.push_back(size);
@@ -123,14 +125,14 @@ bool test_allocation_shrink(SegMngr &sm)
       char *reuse = static_cast<char*>(buffers[i]);
       if(sm.template allocation_command<char>
          ( boost::interprocess::shrink_in_place | boost::interprocess::nothrow_allocation, sizes[i]
-         , received_size = i, reuse)){
+         , received_size = size_type(i), reuse)){
          if(received_size > sizes[i]){
             return false;
          }
-         if(received_size < std::size_t(i)){
+         if(received_size < size_type(i)){
             return false;
          }
-         const std::size_t sz = sm.size(buffers[i]);
+         const size_type sz = sm.size(buffers[i]);
          if (received_size != sz) {
             return false;
          }
@@ -157,18 +159,19 @@ bool test_allocation_shrink(SegMngr &sm)
 template<class SegMngr>
 bool test_allocation_expand(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    std::vector<void*> buffers;
 
    //We will repeat this test for different sized elements and alignments
-   for(std::size_t al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u) {
+   for(size_type al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u) {
       //Allocate buffers with extra memory
-      for(std::size_t i = 0; true; ++i){
+      for(size_type i = 0; true; ++i){
          void *ptr = al > SegMngr::MemAlignment
                    ? sm.allocate_aligned(i, al, std::nothrow)
                    : sm.allocate(i, std::nothrow);
          if(!ptr)
             break;
-         std::size_t size = sm.size(ptr);
+         size_type size = sm.size(ptr);
          std::memset(ptr, 0, size);
          buffers.push_back(ptr);
       }
@@ -178,8 +181,8 @@ bool test_allocation_expand(SegMngr &sm)
          ;i < max
          ;++i){
          typename SegMngr::size_type received_size;
-         std::size_t min_size = i+1;
-         std::size_t preferred_size = i*2;
+         size_type min_size = size_type(i+1);
+         size_type preferred_size = size_type(i*2);
          preferred_size = min_size > preferred_size ? min_size : preferred_size;
 
          char *reuse = static_cast<char*>(buffers[i]);
@@ -215,12 +218,13 @@ bool test_allocation_expand(SegMngr &sm)
 template<class SegMngr>
 bool test_allocation_shrink_and_expand(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    std::vector<void*> buffers;
    std::vector<typename SegMngr::size_type> received_sizes;
    std::vector<bool>        size_reduced;
 
    //Allocate buffers wand store received sizes
-   for(std::size_t i = 0; true; ++i){
+   for(size_type i = 0; true; ++i){
       typename SegMngr::size_type received_size;
       char *reuse = 0;
       void *ptr = sm.template allocation_command<char>
@@ -243,11 +247,11 @@ bool test_allocation_shrink_and_expand(SegMngr &sm)
       char *reuse = static_cast<char*>(buffers[i]);
       if(sm.template allocation_command<char>
          ( boost::interprocess::shrink_in_place | boost::interprocess::nothrow_allocation, received_sizes[i]
-         , received_size = i, reuse)){
-         if(received_size > std::size_t(received_sizes[i])){
+         , received_size = size_type(i), reuse)){
+         if(received_size > size_type(received_sizes[i])){
             return false;
          }
-         if(received_size < std::size_t(i)){
+         if(received_size < size_type(i)){
             return false;
          }
          size_reduced.push_back(received_size != received_sizes[i]);
@@ -259,7 +263,7 @@ bool test_allocation_shrink_and_expand(SegMngr &sm)
       ;i < max
       ;++i){
       typename SegMngr::size_type received_size;
-      std::size_t request_size = received_sizes[i];
+      size_type request_size = received_sizes[i];
       char *reuse = static_cast<char*>(buffers[i]);
       if(sm.template allocation_command<char>
          ( boost::interprocess::expand_fwd | boost::interprocess::nothrow_allocation, request_size
@@ -292,14 +296,15 @@ bool test_allocation_shrink_and_expand(SegMngr &sm)
 template<class SegMngr>
 bool test_allocation_deallocation_expand(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    std::vector<void*> buffers;
 
    //Allocate buffers with extra memory
-   for(std::size_t i = 0; true; ++i){
+   for(size_type i = 0; true; ++i){
       void *ptr = sm.allocate(i, std::nothrow);
       if(!ptr)
          break;
-      std::size_t size = sm.size(ptr);
+      size_type size = sm.size(ptr);
       std::memset(ptr, 0, size);
       buffers.push_back(ptr);
    }
@@ -322,8 +327,8 @@ bool test_allocation_deallocation_expand(SegMngr &sm)
       //
       if(buffers[i]){
          typename SegMngr::size_type received_size;
-         std::size_t min_size = i+1;
-         std::size_t preferred_size = i*2;
+         size_type min_size = size_type(i+1);
+         size_type preferred_size = size_type(i*2);
          preferred_size = min_size > preferred_size ? min_size : preferred_size;
 
          char *reuse = static_cast<char*>(buffers[i]);
@@ -366,19 +371,20 @@ bool test_allocation_deallocation_expand(SegMngr &sm)
 template<class SegMngr>
 bool test_allocation_with_reuse(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    //We will repeat this test for different sized elements and alignments
-   for(std::size_t al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
-   for(std::size_t sizeof_object = 1; sizeof_object < 20u; ++sizeof_object){
+   for(size_type al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
+   for(size_type sizeof_object = 1; sizeof_object < 20u; ++sizeof_object){
       std::vector<void*> buffers;
 
       //Allocate buffers with extra memory
-      for(std::size_t i = 0; true; ++i){
+      for(size_type i = 0; true; ++i){
          void *ptr = al > SegMngr::MemAlignment
                    ? sm.allocate_aligned(i*sizeof_object, al, std::nothrow)
                    : sm.allocate(i*sizeof_object, std::nothrow);
          if(!ptr)
             break;
-         std::size_t size = sm.size(ptr);
+         size_type size = sm.size(ptr);
          std::memset(ptr, 0, size);
          buffers.push_back(ptr);
       }
@@ -397,9 +403,9 @@ bool test_allocation_with_reuse(SegMngr &sm)
 
       //Now allocate with reuse
       typename SegMngr::size_type received_size = 0;
-      for(std::size_t i = 0; true; ++i){
-         std::size_t min_size = (received_size + 1);
-         std::size_t prf_size = (received_size + (i+1)*2);
+      for(size_type i = 0; true; ++i){
+         size_type min_size = (received_size + 1);
+         size_type prf_size = (received_size + (i+1)*2);
          void *reuse = ptr;
          void *ret = sm.allocation_command
             ( boost::interprocess::expand_bwd | boost::interprocess::nothrow_allocation, min_size
@@ -430,11 +436,12 @@ bool test_allocation_with_reuse(SegMngr &sm)
 template<class SegMngr>
 bool test_aligned_allocation(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    //Allocate aligned buffers in a loop
    //and then deallocate it
    bool continue_loop = true;
-   for(std::size_t i = 1; continue_loop; i <<= 1){
-      for(std::size_t j = 1; true; j <<= 1){
+   for(size_type i = 1; continue_loop; i <<= 1){
+      for(size_type j = 1; true; j <<= 1){
          void *ptr = sm.allocate_aligned(i-1, j, std::nothrow);
          if(!ptr){
             if(j == 1)
@@ -458,9 +465,10 @@ bool test_aligned_allocation(SegMngr &sm)
 template<class SegMngr>
 bool test_overaligned_large_allocation(SegMngr &sm)
 {
-   const std::size_t alignment = SegMngr::MemAlignment * 2u;
+   typedef typename SegMngr::size_type size_type;
+   const size_type alignment = SegMngr::MemAlignment * 2u;
    const typename SegMngr::size_type free_memory = sm.get_free_memory();
-   const std::size_t nbytes = static_cast<std::size_t>(free_memory / 6u * 5u);
+   const size_type nbytes = static_cast<size_type>(free_memory / 6u * 5u);
    void *ptr = sm.allocate_aligned(nbytes, alignment, std::nothrow);
    if(!ptr)
       return false;
@@ -478,8 +486,8 @@ template<class SegMngr>
 bool test_overaligned_allocation_command(SegMngr &sm)
 {
    typedef typename SegMngr::size_type size_type;
-   const std::size_t alignment = SegMngr::MemAlignment * 4u;
-   const std::size_t sizeof_object = 8u;
+   const size_type alignment = SegMngr::MemAlignment * 4u;
+   const size_type sizeof_object = 8u;
 
    //New allocation: the received size must be the size of the block
    {
@@ -528,8 +536,9 @@ bool test_overaligned_allocation_command(SegMngr &sm)
 template<class SegMngr>
 bool test_large_allocation(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    const typename SegMngr::size_type free_memory = sm.get_free_memory();
-   const std::size_t nbytes = static_cast<std::size_t>(free_memory / 6u * 5u);
+   const size_type nbytes = static_cast<size_type>(free_memory / 6u * 5u);
    void *ptr = sm.allocate(nbytes, std::nothrow);
    if(!ptr)
       return false;
@@ -543,12 +552,13 @@ bool test_large_allocation(SegMngr &sm)
 template<class SegMngr>
 bool test_continuous_aligned_allocation(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    std::vector<void*> buffers;
    //Allocate aligned buffers in a loop
    //and then deallocate it
    bool continue_loop = true;
    for(unsigned i = 1; continue_loop && i; i <<= 1){
-      for(std::size_t j = 1; j; j <<= 1){
+      for(size_type j = 1; j; j <<= 1){
          for(bool any_allocated = false; 1;){
             void *ptr = sm.allocate_aligned(i-1, j, std::nothrow);
             buffers.push_back(ptr);
@@ -585,14 +595,15 @@ bool test_continuous_aligned_allocation(SegMngr &sm)
 template<class SegMngr>
 bool test_clear_free_memory(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    std::vector<void*> buffers;
 
    //Allocate memory
-   for(std::size_t i = 0; true; ++i){
+   for(size_type i = 0; true; ++i){
       void *ptr = sm.allocate(i, std::nothrow);
       if(!ptr)
          break;
-      std::size_t size = sm.size(ptr);
+      size_type size = sm.size(ptr);
       std::memset(ptr, 1, size);
       buffers.push_back(ptr);
    }
@@ -622,17 +633,17 @@ bool test_clear_free_memory(SegMngr &sm)
    //Now test all allocated memory is zero
    //Allocate memory
    const char *first_addr = 0;
-   for(std::size_t i = 0; true; ++i){
+   for(size_type i = 0; true; ++i){
       void *ptr = sm.allocate(i, std::nothrow);
       if(!ptr)
          break;
       if(i == 0){
          first_addr = (char*)ptr;
       }
-      std::size_t memsize = sm.size(ptr);
+      size_type memsize = sm.size(ptr);
       buffers.push_back(ptr);
 
-      for(std::size_t j = 0; j < memsize; ++j){
+      for(size_type j = 0; j < memsize; ++j){
          if(static_cast<char*>((char*)ptr)[j]){
             std::cout << "Zero memory test failed. in buffer " << i
                       << " byte " << j << " first address " << (const void*) first_addr
@@ -735,10 +746,10 @@ template<class T, class SegMngr>
 bool test_expand_bwd_object_size(SegMngr &sm)
 {
    typedef typename SegMngr::size_type size_type;
-   for(std::size_t prev = 1; prev < 64u; prev += 3u){
-      for(std::size_t n = 1; n < 16u; ++n){
+   for(size_type prev = 1; prev < 64u; prev += 3u){
+      for(size_type n = 1; n < 16u; ++n){
          void *a = sm.allocate(prev*8u, std::nothrow);
-         T *b = static_cast<T*>(sm.allocate(n*sizeof(T), std::nothrow));
+         T *b = static_cast<T*>(sm.allocate(size_type(n*sizeof(T)), std::nothrow));
          void *c = sm.allocate(64u, std::nothrow);
          if(!a || !b || !c)
             return false;
@@ -767,7 +778,8 @@ bool test_expand_bwd_object_size(SegMngr &sm)
 template<class SegMngr>
 bool test_expand_bwd_object_sizes(SegMngr &sm)
 {
-   const std::size_t q = SegMngr::MemAlignment/4u;
+   typedef typename SegMngr::size_type size_type;
+   const size_type q = SegMngr::MemAlignment/4u;
    return test_expand_bwd_object_size<sized_object<q*1u> >(sm)
        && test_expand_bwd_object_size<sized_object<q*3u> >(sm)
        && test_expand_bwd_object_size<sized_object<q*5u> >(sm)
@@ -780,7 +792,7 @@ bool test_huge_allocation(SegMngr &sm)
 {
    typedef typename SegMngr::size_type size_type;
    const size_type huge_sizes[] = { size_type(-1), size_type(-1) - 1u, size_type(-1) - SegMngr::MemAlignment };
-   for(std::size_t i = 0; i != sizeof(huge_sizes)/sizeof(huge_sizes[0]); ++i){
+   for(size_type i = 0; i != sizeof(huge_sizes)/sizeof(huge_sizes[0]); ++i){
       if(sm.allocate(huge_sizes[i], std::nothrow))
          return false;
       if(sm.allocate_aligned(huge_sizes[i], SegMngr::MemAlignment*2u, std::nothrow))
@@ -797,7 +809,7 @@ bool test_huge_allocate_many(SegMngr &sm)
    typename SegMngr::multiallocation_chain chain;
    const size_type al = SegMngr::MemAlignment;
    const size_type huge_sizes[] = { size_type(-1), size_type(-1) - 1u, size_type(-1) - al };
-   for(std::size_t i = 0; i != sizeof(huge_sizes)/sizeof(huge_sizes[0]); ++i){
+   for(size_type i = 0; i != sizeof(huge_sizes)/sizeof(huge_sizes[0]); ++i){
       //All the buffers have the same size
       sm.allocate_many(std::nothrow, huge_sizes[i], 2u, al, chain);
       if(!chain.empty())
@@ -847,6 +859,7 @@ bool test_allocate_many_failure(SegMngr &sm)
 template<class SegMngr>
 bool test_grow_shrink_to_fit(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    std::vector<void*> buffers;
 
    typename SegMngr::size_type original_size = sm.get_size();
@@ -874,11 +887,11 @@ bool test_grow_shrink_to_fit(SegMngr &sm)
       return false;
 
    //Allocate memory
-   for(std::size_t i = 0; true; ++i){
+   for(size_type i = 0; true; ++i){
       void *ptr = sm.allocate(i, std::nothrow);
       if(!ptr)
          break;
-      std::size_t size = sm.size(ptr);
+      size_type size = sm.size(ptr);
       std::memset(ptr, 0, size);
       buffers.push_back(ptr);
    }
@@ -947,6 +960,7 @@ bool test_grow_shrink_to_fit(SegMngr &sm)
 template<class SegMngr>
 bool test_many_equal_allocation(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    for( deallocation_type t = DirectDeallocation
       ; t != EndDeallocationType
       ; t = (deallocation_type)((int)t + 1)){
@@ -955,11 +969,11 @@ bool test_many_equal_allocation(SegMngr &sm)
       std::vector<void*> buffers2;
 
       //Allocate buffers with extra memory
-      for(std::size_t i = 0; true; ++i){
+      for(size_type i = 0; true; ++i){
          void *ptr = sm.allocate(i, std::nothrow);
          if(!ptr)
             break;
-       std::size_t size = sm.size(ptr);
+       size_type size = sm.size(ptr);
          std::memset(ptr, 0, size);
          if(!sm.check_sanity())
             return false;
@@ -981,9 +995,9 @@ bool test_many_equal_allocation(SegMngr &sm)
          return false;
 
       typedef typename SegMngr::multiallocation_chain multiallocation_chain;
-      for(std::size_t al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u) {
+      for(size_type al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u) {
          std::vector<void*> buffers;
-         for(std::size_t i = 0; true; ++i){
+         for(size_type i = 0; true; ++i){
             multiallocation_chain chain;
             sm.allocate_many(std::nothrow, i+1, (i+1)*2, al, chain);
             if(chain.empty())
@@ -996,7 +1010,7 @@ bool test_many_equal_allocation(SegMngr &sm)
                   return false;
                buffers.push_back(ptr);
             }
-            if(n != std::size_t((i+1)*2))
+            if(n != size_type((i+1)*2))
                return false;
          }
 
@@ -1061,14 +1075,15 @@ bool test_many_equal_allocation(SegMngr &sm)
 template<class SegMngr>
 bool test_many_different_allocation(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    typedef typename SegMngr::multiallocation_chain multiallocation_chain;
-   const std::size_t ArraySize = 22;
+   const size_type ArraySize = 22;
    typename SegMngr::size_type requested_sizes[ArraySize];
-   for(std::size_t i = 0; i < ArraySize; ++i){
+   for(size_type i = 0; i < ArraySize; ++i){
       requested_sizes[i] = 4*i;
    }
 
-   for(std::size_t al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
+   for(size_type al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
    for( deallocation_type t = DirectDeallocation
       ; t != EndDeallocationType
       ; t = (deallocation_type)((int)t + 1)){
@@ -1077,13 +1092,13 @@ bool test_many_different_allocation(SegMngr &sm)
       std::vector<void*> buffers2;
 
       //Allocate buffers with extra memory
-      for(std::size_t i = 0; true; ++i){
+      for(size_type i = 0; true; ++i){
          void *ptr = al > SegMngr::MemAlignment
                    ? sm.allocate_aligned(i, al, std::nothrow)
                    : sm.allocate(i, std::nothrow);
          if(!ptr)
             break;
-       std::size_t size = sm.size(ptr);
+       size_type size = sm.size(ptr);
          std::memset(ptr, 0, size);
          buffers2.push_back(ptr);
       }
@@ -1173,16 +1188,17 @@ bool test_many_different_allocation(SegMngr &sm)
 template<class SegMngr>
 bool test_many_deallocation(SegMngr &sm)
 {
+   typedef typename SegMngr::size_type size_type;
    typedef typename SegMngr::multiallocation_chain multiallocation_chain;
-   const std::size_t ArraySize = 11;
+   const size_type ArraySize = 11;
    boost::container::vector<multiallocation_chain> buffers;
    typename SegMngr::size_type requested_sizes[ArraySize];
-   for(std::size_t i = 0; i < ArraySize; ++i){
+   for(size_type i = 0; i < ArraySize; ++i){
       requested_sizes[i] = 4*i;
    }
    typename SegMngr::size_type free_memory = sm.get_free_memory();
 
-   for(std::size_t al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
+   for(size_type al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
    {
       while(true){
          multiallocation_chain chain;
@@ -1200,9 +1216,9 @@ bool test_many_deallocation(SegMngr &sm)
       if(!ok)  return ok;
    }
 
-   for(std::size_t al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
+   for(size_type al = 1; al <= SegMngr::MemAlignment*32u; al *= 2u)
    {
-      for(std::size_t i = 0; true; ++i){
+      for(size_type i = 0; true; ++i){
          multiallocation_chain chain;
          sm.allocate_many(std::nothrow, i*4, ArraySize, al, chain);
          if(chain.empty())
@@ -1227,9 +1243,9 @@ bool test_many_different_allocation_sizeof_element(SegMngr &sm)
 {
    typedef typename SegMngr::multiallocation_chain multiallocation_chain;
    typedef typename SegMngr::size_type size_type;
-   const std::size_t ArraySize = 10;
+   const size_type ArraySize = 10;
    size_type requested_sizes[ArraySize];
-   for(std::size_t i = 0; i < ArraySize; ++i){
+   for(size_type i = 0; i < ArraySize; ++i){
       requested_sizes[i] = i + 1u;
    }
    const size_type free_memory = sm.get_free_memory();
@@ -1243,7 +1259,7 @@ bool test_many_different_allocation_sizeof_element(SegMngr &sm)
          return false;
 
       //Check the size and the alignment of each element
-      for(std::size_t i = 0; i < ArraySize; ++i){
+      for(size_type i = 0; i < ArraySize; ++i){
          void *const ptr = dtl::to_raw_pointer(chain.pop_front());
          const size_type bytes = requested_sizes[i]*sizeof_element;
          if(sm.size(ptr) < bytes)

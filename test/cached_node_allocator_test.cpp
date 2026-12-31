@@ -84,6 +84,16 @@ int main ()
    if(test::vector_test<managed_shared_memory, MyOShmVectorV1>())
       return 1;
 
+   #if defined(BOOST_INTERPROCESS_64_BIT_POINTERS)
+   //size_type is smaller than std::size_t
+   if(test::list_test<test::managed_shared_memory_32
+         , boost::container::list<int, cached_node_allocator<int, test::managed_shared_memory_32::segment_manager> >, true>())
+      return 1;
+   if(test::vector_test<test::managed_shared_memory_32
+         , boost::container::vector<int, cached_node_allocator<int, test::managed_shared_memory_32::segment_manager> > >())
+      return 1;
+   #endif   //BOOST_INTERPROCESS_64_BIT_POINTERS
+
    //Tests for the allocator interface
    {
       typedef managed_heap_memory::segment_manager heap_sm_t;

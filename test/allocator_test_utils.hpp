@@ -13,6 +13,7 @@
 
 #include <boost/interprocess/detail/config_begin.hpp>
 #include <boost/interprocess/managed_heap_memory.hpp>
+#include <boost/interprocess/managed_shared_memory.hpp>
 #include <boost/interprocess/exceptions.hpp>
 #include <boost/container/allocator_traits.hpp>
 #include <boost/container/scoped_allocator.hpp>
@@ -21,6 +22,7 @@
 #include <boost/container/detail/type_traits.hpp>
 #include <boost/move/utility_core.hpp>
 #include <boost/move/detail/iterator_to_raw_pointer.hpp>
+#include <boost/cstdint.hpp>
 #include <cstddef>
 #include <cstdio>
 
@@ -32,6 +34,14 @@ namespace test{
 
 //The size of each managed_heap_memory segment that the tests use
 static const std::size_t allocator_test_segment_size = 1024u*1024u;
+
+#if defined(BOOST_INTERPROCESS_64_BIT_POINTERS)
+//A segment where size_type is smaller than std::size_t
+typedef basic_managed_shared_memory
+   < char
+   , rbtree_best_fit<mutex_family, offset_ptr<void, boost::int32_t, std::size_t, 0u> >
+   , iset_index>                                managed_shared_memory_32;
+#endif   //BOOST_INTERPROCESS_64_BIT_POINTERS
 
 //A value type with a size different from int, so that the pools
 //of the rebound allocators are different pools on all platforms.

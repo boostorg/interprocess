@@ -53,7 +53,7 @@ bool copyable_only(V1 *shmvector, V2 *stdvector, boost::interprocess::dtl::true_
    {
       IntType move_me(1);
       stdvector->insert(stdvector->begin()+std::ptrdiff_t(size/2u), 50u, 1);
-      shmvector->insert(shmvector->begin()+std::ptrdiff_t(size/2u), 50u, boost::move(move_me));
+      shmvector->insert(shmvector->begin()+typename V1::difference_type(size/2u), 50u, boost::move(move_me));
       if(!test::CheckEqualContainers(shmvector, stdvector)) return false;
    }
    {

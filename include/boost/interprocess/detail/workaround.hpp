@@ -19,6 +19,8 @@
 #  pragma once
 #endif
 
+#include <limits.h>  //ULONG_MAX
+
 #if defined(BOOST_INTERPROCESS_FORCE_NATIVE_EMULATION) && defined(BOOST_INTERPROCESS_FORCE_GENERIC_EMULATION) 
 #error "BOOST_INTERPROCESS_FORCE_NATIVE_EMULATION && BOOST_INTERPROCESS_FORCE_GENERIC_EMULATION can't be defined at the same time"
 #endif
@@ -487,6 +489,12 @@ namespace boost {
    #else
       #define BOOST_INTERPROCESS_NODISCARD BOOST_ATTRIBUTE_NODISCARD
    #endif
+#endif
+
+//Pointers have 64 bits or more. UINTPTR_MAX is not available in old compilers.
+//In 64 bit Windows long has 32 bits, in other platforms long and pointers have the same size.
+#if defined(_WIN64) || (((ULONG_MAX >> 16) >> 16) != 0)
+   #define BOOST_INTERPROCESS_64_BIT_POINTERS
 #endif
 
 //Marks a function that returns a new block pointer that does not alias any 

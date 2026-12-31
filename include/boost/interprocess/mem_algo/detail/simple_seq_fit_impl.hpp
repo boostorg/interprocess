@@ -287,11 +287,9 @@ simple_seq_fit_impl<MutexFamily, VoidPointer>
    ::priv_first_block_offset(const void *this_ptr, size_type extra_hdr_bytes)
 {
    //First align "this" pointer
-   const size_type uint_this         = (std::size_t)this_ptr;
-   const size_type uint_aligned_this = uint_this/Alignment*Alignment;
-   const size_type this_disalignment = (uint_this - uint_aligned_this);
+   const size_type this_disalignment = size_type((std::size_t)this_ptr % Alignment);
    const size_type block1_off =
-      dtl::get_rounded_size(sizeof(simple_seq_fit_impl) + extra_hdr_bytes + this_disalignment, Alignment)
+      dtl::get_rounded_size(size_type(sizeof(simple_seq_fit_impl) + extra_hdr_bytes + this_disalignment), Alignment)
       - this_disalignment;
    algo_impl_t::assert_alignment(this_disalignment + block1_off);
    return block1_off;
@@ -303,9 +301,7 @@ simple_seq_fit_impl<MutexFamily, VoidPointer>
    ::priv_block_end_offset() const
 {
    //First align "this" pointer
-   const size_type uint_this         = (std::size_t)this;
-   const size_type uint_aligned_this = uint_this/Alignment*Alignment;
-   const size_type this_disalignment = (uint_this - uint_aligned_this);
+   const size_type this_disalignment = size_type((std::size_t)this % Alignment);
    const size_type old_end =
       dtl::get_truncated_size(m_header.m_size + this_disalignment, Alignment)
       - this_disalignment;
@@ -483,7 +479,7 @@ inline typename simple_seq_fit_impl<MutexFamily, VoidPointer>::size_type
 simple_seq_fit_impl<MutexFamily, VoidPointer>::get_free_memory()  const
 {
    return m_header.m_size - m_header.m_allocated -
-      algo_impl_t::multiple_of_units(sizeof(*this) + m_header.m_extra_hdr_bytes);
+      algo_impl_t::multiple_of_units(size_type(sizeof(*this) + m_header.m_extra_hdr_bytes));
 }
 
 template<class MutexFamily, class VoidPointer>

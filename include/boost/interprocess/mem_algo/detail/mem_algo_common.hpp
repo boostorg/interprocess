@@ -427,7 +427,7 @@ class memory_algorithm_common
       char *const usr_buf = reinterpret_cast<char*>
          (reinterpret_cast<std::size_t>(static_cast<char*>(buffer)
             + BlockCtrlBytes                 //Minimum to create a free block at the beginning
-            + alignment - 1) & -alignment);  //This is the alignment trick
+            + alignment - 1) & ~(std::size_t(alignment) - 1u));  //This is the alignment trick
 
       //Assert the user buffer is inside the allocated range
       BOOST_ASSERT(usr_buf <= (reinterpret_cast<char*>(first) + first->m_size*Alignment));
@@ -542,7 +542,7 @@ class memory_algorithm_common
             const size_type total_bytes = total_request_units*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
             size_type min_allocation = (!sizeof_element)
                ?  elem_units
-               :  memory_algo->priv_get_total_units(elem_sizes[low_idx]*sizeof_element);
+               :  max_value(memory_algo->priv_get_total_units(elem_sizes[low_idx]*sizeof_element), ptr_size_units);
             min_allocation = min_allocation*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
 
             //Only the first element of a block is guaranteed to be over-aligned, so

@@ -552,8 +552,8 @@ struct index_key
    public:
 
    //!Constructor of the key
-   index_key (const char_type *nm, size_type length)
-      : mp_str(nm), m_len(length)
+   index_key (const char_type *nm, std::size_t length)
+      : mp_str(nm), m_len(static_cast<size_type>(length))
    {}
 
    //!Less than function for index ordering

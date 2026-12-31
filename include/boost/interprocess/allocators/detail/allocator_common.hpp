@@ -464,7 +464,7 @@ class array_allocation_impl
    //!allocated. Never throws
    BOOST_INTERPROCESS_NODISCARD
    size_type max_size() const BOOST_NOEXCEPT
-   {  return this->derived()->get_segment_manager()->get_size()/sizeof(T);  }
+   {  return size_type(this->derived()->get_segment_manager()->get_size()/sizeof(T));  }
 
    //!Returns address of mutable object.
    //!Never throws

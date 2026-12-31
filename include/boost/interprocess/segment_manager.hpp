@@ -578,7 +578,7 @@ class segment_manager
       //-------------------------------
       scoped_lock<rmutex> guard(m_header);
       //-------------------------------
-      return m_header.m_named_index.size();
+      return size_type(m_header.m_named_index.size());
    }
 
    //!Returns the number of unique objects stored in
@@ -588,7 +588,7 @@ class segment_manager
       //-------------------------------
       scoped_lock<rmutex> guard(m_header);
       //-------------------------------
-      return m_header.m_unique_index.size();
+      return size_type(m_header.m_unique_index.size());
    }
 
    //!Obtains the minimum size needed by the
@@ -894,7 +894,7 @@ class segment_manager
          //Sanity check
          BOOST_ASSERT((ctrl_data->value_bytes() % sizeof(T)) == 0);
          ret_ptr  = ctrl_data->value();
-         length  = ctrl_data->value_bytes()/ sizeof(T);
+         length  = size_type(ctrl_data->value_bytes()/ sizeof(T));
       }
       return static_cast<T*>(ret_ptr);
    }

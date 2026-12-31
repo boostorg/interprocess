@@ -199,7 +199,7 @@ int main ()
          const std::size_t page_size = mapped_region::get_page_size();
          shared_memory_object mapping(open_only, process_id.c_str(), read_write);
          for(std::size_t offset = 0; offset != 200; offset += 100){
-            mapped_region region(mapping, read_write, offset, page_size + page_size/4);
+            mapped_region region(mapping, read_write, static_cast<offset_t>(offset), page_size + page_size/4);
 
             //Shrink from the back: the new end is in the same page as the old end
             const std::size_t original_region_size = region.get_size();

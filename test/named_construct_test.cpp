@@ -208,6 +208,7 @@ int construct_limits_test()
    return 0;
 }
 
+#if defined(BOOST_INTERPROCESS_64_BIT_POINTERS)
 //The number of objects does not fit in the size_type of a segment with a 32 bit difference_type
 int construct_small_size_type_test()
 {
@@ -226,19 +227,18 @@ int construct_small_size_type_test()
          return 1;
       segment.destroy_ptr(p);
 
-      //The conversion to size_type would return 1, if std::size_t is bigger
+      //The conversion to size_type would return 1
       const std::size_t too_big = std::size_t(size_type(-1)) + 2u;
-      if(too_big > size_type(-1)){
-         if(segment.construct<int>(anonymous_instance, std::nothrow)[too_big](1))
-            return 1;
-         if(segment.construct<int>("ints", std::nothrow)[too_big](1))
-            return 1;
-      }
+      if(segment.construct<int>(anonymous_instance, std::nothrow)[too_big](1))
+         return 1;
+      if(segment.construct<int>("ints", std::nothrow)[too_big](1))
+         return 1;
       if(!segment.all_memory_deallocated())
          return 1;
    }
    return 0;
 }
+#endif   //BOOST_INTERPROCESS_64_BIT_POINTERS
 
 //Names that do not fit in the block header
 int construct_long_name_test()
@@ -281,8 +281,10 @@ int main ()
       return 1;
    if(0 != construct_limits_test())
       return 1;
+   #if defined(BOOST_INTERPROCESS_64_BIT_POINTERS)
    if(0 != construct_small_size_type_test())
       return 1;
+   #endif   //BOOST_INTERPROCESS_64_BIT_POINTERS
    if(0 != construct_long_name_test())
       return 1;
    return 0;

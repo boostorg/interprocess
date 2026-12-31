@@ -113,13 +113,13 @@ class basic_managed_heap_memory
       //If memory is reallocated, data will
       //be automatically copied
       BOOST_INTERPROCESS_TRY{
-         const std::size_t  old_sz  = this->base_t::get_size();
+         const size_type  old_sz  = this->base_t::get_size();
          void * const old_ptr = this->base_t::get_address();
          if(!old_ptr)
             return false;
          //A buffer can't be bigger than half of the address space
          size_type new_size;
-         if(!try_sum(size_type(old_sz), extra_bytes, new_size) || new_size > size_type(std::size_t(-1)/2u))
+         if(!try_sum(old_sz, extra_bytes, new_size) || new_size > size_type(std::size_t(-1)/2u))
             return false;
          const std::size_t new_sz = std::size_t(new_size);
          //This can throw
