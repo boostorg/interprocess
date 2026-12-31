@@ -14,6 +14,7 @@
 #include <boost/interprocess/detail/config_begin.hpp>
 #include <boost/interprocess/detail/workaround.hpp>
 #include <boost/move/utility_core.hpp>
+#include <boost/move/detail/type_traits.hpp>
 #include <boost/container/detail/type_traits.hpp>  //alignment_of, aligned_storage
 
 namespace boost {
@@ -43,11 +44,11 @@ class movable_int
       :  m_int(a)
    {}
 
-   movable_int(BOOST_RV_REF(movable_int) mmi)
+   movable_int(BOOST_RV_REF(movable_int) mmi) BOOST_NOEXCEPT_OR_NOTHROW
       :  m_int(mmi.m_int)
    {  mmi.m_int = 0; }
 
-   movable_int & operator= (BOOST_RV_REF(movable_int) mmi)
+   movable_int & operator= (BOOST_RV_REF(movable_int) mmi) BOOST_NOEXCEPT_OR_NOTHROW
    {  this->m_int = mmi.m_int;   mmi.m_int = 0;  return *this;  }
 
    movable_int & operator= (int i)
@@ -117,14 +118,14 @@ class movable_and_copyable_int
       :  m_int(mmi.m_int)
    {}
 
-   movable_and_copyable_int(BOOST_RV_REF(movable_and_copyable_int) mmi)
+   movable_and_copyable_int(BOOST_RV_REF(movable_and_copyable_int) mmi) BOOST_NOEXCEPT_OR_NOTHROW
       :  m_int(mmi.m_int)
    {  mmi.m_int = 0; }
 
    movable_and_copyable_int &operator= (BOOST_COPY_ASSIGN_REF(movable_and_copyable_int) mi)
    {  this->m_int = mi.m_int;    return *this;  }
 
-   movable_and_copyable_int & operator= (BOOST_RV_REF(movable_and_copyable_int) mmi)
+   movable_and_copyable_int & operator= (BOOST_RV_REF(movable_and_copyable_int) mmi) BOOST_NOEXCEPT_OR_NOTHROW
    {  this->m_int = mmi.m_int;   mmi.m_int = 0;    return *this;  }
 
    movable_and_copyable_int & operator= (int i)
@@ -187,14 +188,14 @@ class copyable_int
       :  m_int(a)
    {}
 
-   copyable_int(const copyable_int& mmi)
+   copyable_int(const copyable_int& mmi) BOOST_NOEXCEPT_OR_NOTHROW
       :  m_int(mmi.m_int)
    {}
 
    copyable_int & operator= (int i)
    {  this->m_int = i;  return *this;  }
 
-   copyable_int & operator=(const copyable_int& mmi)
+   copyable_int & operator=(const copyable_int& mmi) BOOST_NOEXCEPT_OR_NOTHROW
    {  m_int = mmi.m_int;   return *this;  }
 
    bool operator ==(const copyable_int &mi) const
@@ -302,7 +303,7 @@ class overaligned_copyable_int
       m_d.m_int = a;
    }
 
-   overaligned_copyable_int(const overaligned_copyable_int& mmi)
+   overaligned_copyable_int(const overaligned_copyable_int& mmi) BOOST_NOEXCEPT_OR_NOTHROW
    {
       m_d.m_int = mmi.m_d.m_int;
    }
@@ -310,7 +311,7 @@ class overaligned_copyable_int
    overaligned_copyable_int & operator= (int i)
    {  this->m_d.m_int = i;  return *this;  }
 
-   overaligned_copyable_int & operator=(const overaligned_copyable_int& mmi)
+   overaligned_copyable_int & operator=(const overaligned_copyable_int& mmi) BOOST_NOEXCEPT_OR_NOTHROW
    {  m_d.m_int = mmi.m_d.m_int;   return *this;  }
 
    bool operator ==(const overaligned_copyable_int &mi) const
@@ -369,6 +370,65 @@ struct is_copyable<overaligned_copyable_int>
 }  //namespace test {
 }  //namespace interprocess {
 }  //namespace boost {
+
+#if defined(BOOST_NO_CXX11_NOEXCEPT) || defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+
+//The traits can not detect the operations that do not throw
+namespace boost {
+namespace move_detail {
+
+template<>
+struct is_nothrow_move_constructible< ::boost::interprocess::test::movable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_assignable< ::boost::interprocess::test::movable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_constructible< ::boost::interprocess::test::movable_and_copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_assignable< ::boost::interprocess::test::movable_and_copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_copy_constructible< ::boost::interprocess::test::copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_copy_assignable< ::boost::interprocess::test::copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_constructible< ::boost::interprocess::test::copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_assignable< ::boost::interprocess::test::copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_copy_constructible< ::boost::interprocess::test::overaligned_copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_copy_assignable< ::boost::interprocess::test::overaligned_copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_constructible< ::boost::interprocess::test::overaligned_copyable_int >
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_assignable< ::boost::interprocess::test::overaligned_copyable_int >
+{  static const bool value = true;  };
+
+}  //namespace move_detail {
+}  //namespace boost {
+
+#endif
 
 #include <boost/interprocess/detail/config_end.hpp>
 

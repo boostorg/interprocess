@@ -100,10 +100,6 @@ class expand_bwd_test_allocator
    void deallocate(const pointer &, size_type)
    {}
 
-   template<class Convertible>
-   void construct(pointer ptr, const Convertible &value)
-   {  new((void*)ptr) value_type(value);  }
-
    void destroy(pointer ptr)
    {  (*ptr).~value_type();  }
 

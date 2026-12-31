@@ -14,6 +14,7 @@
 #include <boost/interprocess/detail/config_begin.hpp>
 #include "expand_bwd_test_allocator.hpp"
 #include <boost/interprocess/detail/type_traits.hpp>
+#include <boost/move/detail/type_traits.hpp>
 #include <algorithm> //std::equal
 #include <vector>
 #include <iostream>
@@ -24,8 +25,11 @@ namespace boost { namespace interprocess { namespace test {
 template<class T>
 struct value_holder
 {
-   value_holder(T val)  :  m_value(val){}
-   value_holder(): m_value(0){}
+   value_holder(T val) BOOST_NOEXCEPT_OR_NOTHROW :  m_value(val){}
+   value_holder() BOOST_NOEXCEPT_OR_NOTHROW : m_value(0){}
+   value_holder(const value_holder &other) BOOST_NOEXCEPT_OR_NOTHROW : m_value(other.m_value){}
+   value_holder &operator=(const value_holder &other) BOOST_NOEXCEPT_OR_NOTHROW
+   {  m_value = other.m_value; return *this; }
    ~value_holder(){ m_value = 0; }
    bool operator == (const value_holder &other) const
    {  return m_value == other.m_value; }
@@ -38,17 +42,31 @@ struct value_holder
 template<class T>
 struct triple_value_holder
 {
-   triple_value_holder(T val)
+   triple_value_holder(T val) BOOST_NOEXCEPT_OR_NOTHROW
       :  m_value1(val)
       ,  m_value2(val)
       ,  m_value3(val)
    {}
 
-   triple_value_holder()
+   triple_value_holder() BOOST_NOEXCEPT_OR_NOTHROW
       :  m_value1(0)
       ,  m_value2(0)
       ,  m_value3(0)
    {}
+
+   triple_value_holder(const triple_value_holder &other) BOOST_NOEXCEPT_OR_NOTHROW
+      :  m_value1(other.m_value1)
+      ,  m_value2(other.m_value2)
+      ,  m_value3(other.m_value3)
+   {}
+
+   triple_value_holder &operator=(const triple_value_holder &other) BOOST_NOEXCEPT_OR_NOTHROW
+   {
+      m_value1 = other.m_value1;
+      m_value2 = other.m_value2;
+      m_value3 = other.m_value3;
+      return *this;
+   }
 
    ~triple_value_holder()
    {  m_value1 = m_value2 = m_value3 = 0; }
@@ -75,7 +93,52 @@ struct triple_value_holder
 typedef value_holder<int> int_holder;
 typedef triple_value_holder<int> triple_int_holder;
 
+}}}   //namespace boost { namespace interprocess { namespace test {
 
+#if defined(BOOST_NO_CXX11_NOEXCEPT) || defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+
+//The traits can not detect the operations that do not throw
+namespace boost {
+namespace move_detail {
+
+template<class T>
+struct is_nothrow_copy_constructible< ::boost::interprocess::test::value_holder<T> >
+{  static const bool value = true;  };
+
+template<class T>
+struct is_nothrow_copy_assignable< ::boost::interprocess::test::value_holder<T> >
+{  static const bool value = true;  };
+
+template<class T>
+struct is_nothrow_move_constructible< ::boost::interprocess::test::value_holder<T> >
+{  static const bool value = true;  };
+
+template<class T>
+struct is_nothrow_move_assignable< ::boost::interprocess::test::value_holder<T> >
+{  static const bool value = true;  };
+
+template<class T>
+struct is_nothrow_copy_constructible< ::boost::interprocess::test::triple_value_holder<T> >
+{  static const bool value = true;  };
+
+template<class T>
+struct is_nothrow_copy_assignable< ::boost::interprocess::test::triple_value_holder<T> >
+{  static const bool value = true;  };
+
+template<class T>
+struct is_nothrow_move_constructible< ::boost::interprocess::test::triple_value_holder<T> >
+{  static const bool value = true;  };
+
+template<class T>
+struct is_nothrow_move_assignable< ::boost::interprocess::test::triple_value_holder<T> >
+{  static const bool value = true;  };
+
+}  //namespace move_detail {
+}  //namespace boost {
+
+#endif
+
+namespace boost { namespace interprocess { namespace test {
 
 //Function to check if both sets are equal
 template <class Vector1, class Vector2>
