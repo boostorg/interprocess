@@ -12,6 +12,7 @@
 #include <boost/interprocess/detail/type_traits.hpp>
 #include <boost/interprocess/detail/utilities.hpp>
 #include <boost/intrusive/pointer_traits.hpp>
+#include <boost/move/detail/type_traits.hpp>
 #include <boost/core/lightweight_test.hpp>
 #include <boost/cstdint.hpp>
 
@@ -899,6 +900,15 @@ void test_pointer_to()
 
 void test_void_pointer()
 {
+   //The explicit conversion from a void pointer can add const, but not remove it
+   BOOST_TEST((boost::move_detail::is_constructible<offset_ptr<int>, const offset_ptr<void> &>::value));
+   BOOST_TEST((boost::move_detail::is_constructible<offset_ptr<const int>, const offset_ptr<void> &>::value));
+   BOOST_TEST((boost::move_detail::is_constructible<offset_ptr<const int>, const offset_ptr<const void> &>::value));
+   BOOST_TEST((!boost::move_detail::is_constructible<offset_ptr<int>, const offset_ptr<const void> &>::value));
+   BOOST_TEST((!boost::move_detail::is_constructible<offset_ptr<int>, const offset_ptr<volatile void> &>::value));
+   //The conversion must be explicit
+   BOOST_TEST((!boost::move_detail::is_convertible<offset_ptr<void>, offset_ptr<int> >::value));
+   BOOST_TEST((!boost::move_detail::is_convertible<offset_ptr<void>, offset_ptr<const int> >::value));
    int dummy_int = 0;
 
    offset_ptr<void> pv(&dummy_int);

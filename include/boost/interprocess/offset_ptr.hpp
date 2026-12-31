@@ -472,17 +472,18 @@ namespace dtl {
                    , Ret>
    {};
 
+   //value is true if static_cast<P*>(T*) is valid
    template <class T, class P>
-   struct is_ptr_constructible;
+   struct is_ptr_static_castable;
 
    template <class T, class P>
-   struct is_ptr_constructible<T*, P*>
+   struct is_ptr_static_castable<T*, P*>
    {
       private:
       template<class U> static U get();
 
       template <typename U>
-      static yes_type test( typename enable_if_c< sizeof( new U*(get<P*>()) ) != 0, int >::type );
+      static yes_type test( typename enable_if_c< sizeof( static_cast<P*>(get<U*>()) ) != 0, int >::type );
          
       template <typename U>
       static no_type test(...);
@@ -604,7 +605,7 @@ class offset_ptr
              #ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
              , typename dtl::enable_if_c< dtl::is_cv_same<T2, void>::value && //Allow only void to something casts for static_cast
                                                 !::boost::move_detail::is_convertible<T2*, PointedType*>::value &&
-                                                dtl::is_ptr_constructible<T2*, PointedType*>::value
+                                                dtl::is_ptr_static_castable<T2*, PointedType*>::value
                                               >::type * = 0
              #endif
              ) BOOST_NOEXCEPT //void -> T conversion is address-preserving, so take advantage of that
