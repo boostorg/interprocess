@@ -624,6 +624,85 @@ int cached_allocator_test(const char *alloc_name)
    return 0;
 }
 
+//Checks the operations of a pooled allocator that never throw. If private_pool is
+//false, the constructors that can create the shared pool can throw.
+template<class Alloc, bool private_pool>
+void pool_allocator_noexcept_test()
+{
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   using boost::move_detail::declval;
+   typedef typename Alloc::segment_manager            segment_manager_t;
+   typedef typename Alloc::uses_segment_manager_t     uses_segment_manager_t;
+   typedef typename Alloc::multiallocation_chain      multiallocation_chain;
+   typedef typename Alloc::pointer                    pointer;
+   typedef typename Alloc::template rebind
+      <allocator_compare_big_t>::other                related_alloc_t;
+
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(Alloc(declval<const Alloc&>()))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(Alloc(declval<Alloc>()))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((private_pool == noexcept(Alloc(declval<segment_manager_t*>()))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((private_pool == noexcept(Alloc(declval<uses_segment_manager_t>()))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((private_pool == noexcept(Alloc(declval<const related_alloc_t&>()))));
+
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>().get_node_pool())));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>().get_segment_manager())));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>().max_size())));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(swap(declval<Alloc&>(), declval<Alloc&>()))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>() == declval<const Alloc&>())));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>() != declval<const Alloc&>())));
+
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>().deallocate(declval<const pointer&>(), 1))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>().deallocate_one(declval<const pointer&>()))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>().deallocate_individual(declval<multiallocation_chain&>()))));
+
+   BOOST_INTERPROCESS_STATIC_ASSERT((!noexcept(declval<Alloc&>().allocate(1))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((!noexcept(declval<Alloc&>().allocate_one())));
+
+   //construct is noexcept if the selected constructor is noexcept
+   #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+   typedef boost::container::list<int, Alloc> list_t;
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>().construct((int*)0, 1))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((!noexcept(declval<Alloc&>().construct((list_t*)0, declval<const list_t&>()))));
+   #endif
+   #endif   //!defined(BOOST_NO_CXX11_NOEXCEPT)
+}
+
+//Compares allocators of different value types. Only for the final allocators:
+//the "v1" allocators are compared with the operators of their base.
+template<class Alloc>
+void related_allocator_compare_noexcept_test()
+{
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   using boost::move_detail::declval;
+   typedef typename Alloc::template rebind
+      <allocator_compare_big_t>::other                related_alloc_t;
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>() == declval<const related_alloc_t&>())));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>() != declval<const related_alloc_t&>())));
+   #endif
+}
+
+//The assignment never throws. The cached allocators are not assignable.
+template<class Alloc>
+void allocator_assignment_noexcept_test()
+{
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   using boost::move_detail::declval;
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>() = declval<Alloc>())));
+   #endif
+}
+
+//The operations of the cache that never throw
+template<class Alloc>
+void cached_allocator_noexcept_test()
+{
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   using boost::move_detail::declval;
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>().set_max_cached_nodes(1))));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>().get_max_cached_nodes())));
+   BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>().deallocate_cache())));
+   #endif
+}
+
 }  //namespace test{
 }  //namespace interprocess{
 }  //namespace boost{

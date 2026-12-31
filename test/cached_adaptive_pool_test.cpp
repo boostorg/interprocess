@@ -103,6 +103,10 @@ int main ()
          return 1;
       if(test::cached_allocator_test< cached_adaptive_pool<int, heap_sm_t> >("cached_adaptive_pool<int>"))
          return 1;
+      test::pool_allocator_noexcept_test< cached_adaptive_pool<int, heap_sm_t>, false>();
+      test::pool_allocator_noexcept_test< dtl::cached_adaptive_pool_v1<int, heap_sm_t>, false>();
+      test::related_allocator_compare_noexcept_test< cached_adaptive_pool<int, heap_sm_t> >();
+      test::cached_allocator_noexcept_test< cached_adaptive_pool<int, heap_sm_t> >();
    }
 
    return 0;

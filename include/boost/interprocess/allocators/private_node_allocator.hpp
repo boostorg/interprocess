@@ -147,24 +147,25 @@ class private_node_allocator_base
 
    public:
    //!Constructor from a segment manager
-   private_node_allocator_base(segment_manager *segment_mngr)
+   private_node_allocator_base(segment_manager *segment_mngr) BOOST_NOEXCEPT
       : m_node_pool(segment_mngr)
    {}
 
    //!Copy constructor from other private_node_allocator_base. Never throws
-   private_node_allocator_base(const private_node_allocator_base &other)
+   private_node_allocator_base(const private_node_allocator_base &other) BOOST_NOEXCEPT
       : m_node_pool(other.get_segment_manager())
    {}
 
    //!Move constructor from other private_node_allocator_base. Never throws
-   private_node_allocator_base(BOOST_RV_REF(private_node_allocator_base) other)
+   private_node_allocator_base(BOOST_RV_REF(private_node_allocator_base) other) BOOST_NOEXCEPT
       : m_node_pool(boost::move(BOOST_MOVE_TO_LV(other).m_node_pool))
    {}
 
    //!Move assignment: *this takes the pool of other. The nodes of the pool of *this
    //!must be deallocated before (containers do it before they move assign the
    //!allocator). Never throws
-   private_node_allocator_base& operator=(BOOST_RV_REF(private_node_allocator_base) other)
+   //!The program terminates if the segment can not be locked.
+   private_node_allocator_base& operator=(BOOST_RV_REF(private_node_allocator_base) other) BOOST_NOEXCEPT
    {
       m_node_pool = boost::move(BOOST_MOVE_TO_LV(other).m_node_pool);
       return *this;
@@ -174,7 +175,7 @@ class private_node_allocator_base
    template<class T2>
    private_node_allocator_base
       (const private_node_allocator_base
-         <Version, T2, SegmentManager, NodesPerBlock> &other)
+         <Version, T2, SegmentManager, NodesPerBlock> &other) BOOST_NOEXCEPT
       : m_node_pool(other.get_segment_manager())
    {}
 
@@ -183,7 +184,7 @@ class private_node_allocator_base
    {}
 
    //!Returns the segment manager. Never throws
-   segment_manager* get_segment_manager()const
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT
    {  return m_node_pool.get_segment_manager(); }
 
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
@@ -199,6 +200,9 @@ class private_node_allocator_base
    //! <b>Throws</b>: Nothing unless the constructor for T throws.
    template < typename U, class ...Args>
    inline void construct(U* p, Args&& ...args)
+      BOOST_NOEXCEPT_IF(BOOST_NOEXCEPT_EXPR(boost::container::uninitialized_construct_using_allocator
+         ( ::boost::move_detail::declval<U*>(), ::boost::move_detail::declval<uses_segment_manager_t>()
+         , ::boost::move_detail::declval<Args>()...)))
    {
       boost::container::uninitialized_construct_using_allocator
          (p, uses_segment_manager_t(this->get_segment_manager()), ::boost::forward<Args>(args)...);
@@ -220,12 +224,12 @@ class private_node_allocator_base
    #endif   //#if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
 
    //!Returns the internal node pool. Never throws
-   node_pool_t* get_node_pool() const
+   node_pool_t* get_node_pool() const BOOST_NOEXCEPT
    {  return const_cast<node_pool_t*>(&m_node_pool); }
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different shared memory segments, the result is undefined.
-   friend void swap(self_t &alloc1,self_t &alloc2)
+   friend void swap(self_t &alloc1,self_t &alloc2) BOOST_NOEXCEPT
    {  alloc1.m_node_pool.swap(alloc2.m_node_pool);  }
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -237,13 +241,13 @@ class private_node_allocator_base
 //!Equality test for same type of private_node_allocator_base
 template<unsigned int V, class T, class S, std::size_t NPC> inline
 bool operator==(const private_node_allocator_base<V, T, S, NPC> &alloc1,
-                const private_node_allocator_base<V, T, S, NPC> &alloc2)
+                const private_node_allocator_base<V, T, S, NPC> &alloc2) BOOST_NOEXCEPT
 {  return &alloc1 == &alloc2; }
 
 //!Inequality test for same type of private_node_allocator_base
 template<unsigned int V, class T, class S, std::size_t NPC> inline
 bool operator!=(const private_node_allocator_base<V, T, S, NPC> &alloc1,
-                const private_node_allocator_base<V, T, S, NPC> &alloc2)
+                const private_node_allocator_base<V, T, S, NPC> &alloc2) BOOST_NOEXCEPT
 {  return &alloc1 != &alloc2; }
 
 //!Equality test for private_node_allocator_base with different value types.
@@ -251,14 +255,14 @@ bool operator!=(const private_node_allocator_base<V, T, S, NPC> &alloc1,
 //!allocated by one allocator can not be deallocated by the other.
 template<unsigned int V, class T1, class T2, class S, std::size_t NPC> inline
 bool operator==(const private_node_allocator_base<V, T1, S, NPC> &,
-                const private_node_allocator_base<V, T2, S, NPC> &)
+                const private_node_allocator_base<V, T2, S, NPC> &) BOOST_NOEXCEPT
 {  return false; }
 
 //!Inequality test for private_node_allocator_base with different value types.
 //!Always true.
 template<unsigned int V, class T1, class T2, class S, std::size_t NPC> inline
 bool operator!=(const private_node_allocator_base<V, T1, S, NPC> &,
-                const private_node_allocator_base<V, T2, S, NPC> &)
+                const private_node_allocator_base<V, T2, S, NPC> &) BOOST_NOEXCEPT
 {  return true; }
 
 template < class T
@@ -285,39 +289,40 @@ class private_node_allocator_v1
       typedef private_node_allocator_v1<T2, SegmentManager, NodesPerBlock>  other;
    };
 
-   private_node_allocator_v1(SegmentManager *segment_mngr)
+   private_node_allocator_v1(SegmentManager *segment_mngr) BOOST_NOEXCEPT
       : base_t(segment_mngr)
    {}
 
-   private_node_allocator_v1(uses_segment_manager_t usm)
+   private_node_allocator_v1(uses_segment_manager_t usm) BOOST_NOEXCEPT
       : base_t(usm.get_segment_manager())
    {}
 
    template<class T2>
    private_node_allocator_v1
-      (const private_node_allocator_v1<T2, SegmentManager, NodesPerBlock> &other)
+      (const private_node_allocator_v1<T2, SegmentManager, NodesPerBlock> &other) BOOST_NOEXCEPT
       : base_t(other)
    {}
 
-   private_node_allocator_v1(const private_node_allocator_v1 &other)
+   private_node_allocator_v1(const private_node_allocator_v1 &other) BOOST_NOEXCEPT
       : base_t(other)
    {}
 
-   private_node_allocator_v1(BOOST_RV_REF(private_node_allocator_v1) other)
+   private_node_allocator_v1(BOOST_RV_REF(private_node_allocator_v1) other) BOOST_NOEXCEPT
       : base_t(BOOST_MOVE_BASE(base_t, other))
    {}
 
    //!Move assignment: *this takes the pool of other. The nodes of the pool of *this
    //!must be deallocated before (containers do it before they move assign the
    //!allocator). Never throws
-   private_node_allocator_v1& operator=(BOOST_RV_REF(private_node_allocator_v1) other)
+   //!The program terminates if the segment can not be locked.
+   private_node_allocator_v1& operator=(BOOST_RV_REF(private_node_allocator_v1) other) BOOST_NOEXCEPT
    {
       base_t::operator=(BOOST_MOVE_BASE(base_t, other));
       return *this;
    }
 
    //!Swaps the pools. Never throws
-   friend void swap(private_node_allocator_v1 &alloc1, private_node_allocator_v1 &alloc2)
+   friend void swap(private_node_allocator_v1 &alloc1, private_node_allocator_v1 &alloc2) BOOST_NOEXCEPT
    {  swap(static_cast<base_t&>(alloc1), static_cast<base_t&>(alloc2));  }
 };
 
@@ -363,39 +368,40 @@ class private_node_allocator
          <T2, SegmentManager, NodesPerBlock>  other;
    };
 
-   private_node_allocator(SegmentManager *segment_mngr)
+   private_node_allocator(SegmentManager *segment_mngr) BOOST_NOEXCEPT
       : base_t(segment_mngr)
    {}
 
-   private_node_allocator(uses_segment_manager_t usm)
+   private_node_allocator(uses_segment_manager_t usm) BOOST_NOEXCEPT
       : base_t(usm.get_segment_manager())
    {}
 
    template<class T2>
    private_node_allocator
-      (const private_node_allocator<T2, SegmentManager, NodesPerBlock> &other)
+      (const private_node_allocator<T2, SegmentManager, NodesPerBlock> &other) BOOST_NOEXCEPT
       : base_t(other)
    {}
 
-   private_node_allocator(const private_node_allocator &other)
+   private_node_allocator(const private_node_allocator &other) BOOST_NOEXCEPT
       : base_t(other)
    {}
 
-   private_node_allocator(BOOST_RV_REF(private_node_allocator) other)
+   private_node_allocator(BOOST_RV_REF(private_node_allocator) other) BOOST_NOEXCEPT
       : base_t(BOOST_MOVE_BASE(base_t, other))
    {}
 
    //!Move assignment: *this takes the pool of other. The nodes of the pool of *this
    //!must be deallocated before (containers do it before they move assign the
    //!allocator). Never throws
-   private_node_allocator& operator=(BOOST_RV_REF(private_node_allocator) other)
+   //!The program terminates if the segment can not be locked.
+   private_node_allocator& operator=(BOOST_RV_REF(private_node_allocator) other) BOOST_NOEXCEPT
    {
       base_t::operator=(BOOST_MOVE_BASE(base_t, other));
       return *this;
    }
 
    //!Swaps the pools. Never throws
-   friend void swap(private_node_allocator &alloc1, private_node_allocator &alloc2)
+   friend void swap(private_node_allocator &alloc1, private_node_allocator &alloc2) BOOST_NOEXCEPT
    {  swap(static_cast<base_t&>(alloc1), static_cast<base_t&>(alloc2));  }
 
    #else
@@ -435,21 +441,21 @@ class private_node_allocator
    public:
    //!Constructor from a segment manager. Constructs a private node pool
    //!that obtains memory from segment_mngr.
-   private_node_allocator(segment_manager *segment_mngr);
+   private_node_allocator(segment_manager *segment_mngr) BOOST_NOEXCEPT;
 
    //!Copy constructor from other private_node_allocator. Constructs a new, empty
    //!private node pool that uses the segment manager of other. Never throws
-   private_node_allocator(const private_node_allocator &other);
+   private_node_allocator(const private_node_allocator &other) BOOST_NOEXCEPT;
 
    //!Move constructor from other. *this takes the private node pool of other.
    //!Never throws
-   private_node_allocator(private_node_allocator &&other);
+   private_node_allocator(private_node_allocator &&other) BOOST_NOEXCEPT;
 
    //!Copy constructor from related private_node_allocator. Constructs a new, empty
    //!private node pool that uses the segment manager of other. Never throws
    template<class T2>
    private_node_allocator
-      (const private_node_allocator<T2, SegmentManager, NodesPerBlock> &other);
+      (const private_node_allocator<T2, SegmentManager, NodesPerBlock> &other) BOOST_NOEXCEPT;
 
    //!Destructor, destroys the private node pool and returns its
    //!memory to the segment manager. Never throws
@@ -458,19 +464,20 @@ class private_node_allocator
    //!Move assignment: *this takes the private node pool of other. The nodes of
    //!the pool of *this must be deallocated before (containers do it before
    //!they move assign the allocator). Never throws
-   private_node_allocator& operator=(private_node_allocator &&other);
+   //!The program terminates if the segment can not be locked.
+   private_node_allocator& operator=(private_node_allocator &&other) BOOST_NOEXCEPT;
 
    //!Returns a pointer to the node pool.
    //!Never throws
-   node_pool_t* get_node_pool() const;
+   node_pool_t* get_node_pool() const BOOST_NOEXCEPT;
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const;
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT;
 
    //!Returns the number of elements that could be allocated.
    //!Never throws
-   size_type max_size() const;
+   size_type max_size() const BOOST_NOEXCEPT;
 
    //!Allocate memory for an array of count elements.
    //!Throws boost::interprocess::bad_alloc if there is no enough memory
@@ -478,7 +485,8 @@ class private_node_allocator
 
    //!Deallocate allocated memory.
    //!Never throws
-   void deallocate(const pointer &ptr, size_type count);
+   //!The program terminates if the segment can not be locked.
+   void deallocate(const pointer &ptr, size_type count) BOOST_NOEXCEPT;
 
    //!Deallocates all free blocks
    //!of the pool
@@ -486,17 +494,17 @@ class private_node_allocator
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different memory segment, the result is undefined.
-   friend void swap(self_t &alloc1, self_t &alloc2);
+   friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT;
 
    //!Returns address of mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   pointer address(reference value) const;
+   pointer address(reference value) const BOOST_NOEXCEPT;
 
    //!Returns address of non mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   const_pointer address(const_reference value) const;
+   const_pointer address(const_reference value) const BOOST_NOEXCEPT;
 
    //! <b>Requires</b>: Uses-allocator construction of T with allocator argument
    //!   `uses_segment_manager_t` and additional constructor arguments `std::forward<Args>(args)...`
@@ -515,7 +523,7 @@ class private_node_allocator
    //!pointed by p can hold. This size only works for memory allocated with
    //!allocate, allocation_command and allocate_many.
    //!This function is deprecated and will be removed in the future
-   size_type size(const pointer &p) const;
+   size_type size(const pointer &p) const BOOST_NOEXCEPT;
 
    //!Allocates num_elements buffers. Each buffer has room for elem_size
    //!objects of type T. The buffers are linked in chain.
@@ -533,8 +541,9 @@ class private_node_allocator
 
    //!Deallocates all the buffers linked in chain. The buffers must be
    //!allocated with allocate_many(...). Never throws.
+   //!The program terminates if the segment can not be locked.
    //!This function is deprecated and will be removed in the future
-   void deallocate_many(multiallocation_chain &chain);
+   void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT;
 
    //!Allocates just one object. Memory allocated with this function
    //!must be deallocated only with deallocate_one().
@@ -549,11 +558,13 @@ class private_node_allocator
    //!Deallocates memory previously allocated with allocate_one().
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
-   void deallocate_one(const pointer &p);
+   //!The program terminates if the segment can not be locked.
+   void deallocate_one(const pointer &p) BOOST_NOEXCEPT;
 
    //!Deallocates all the objects linked in chain. The objects must be
    //!allocated with allocate_one() or allocate_individual(). Never throws.
-   void deallocate_individual(multiallocation_chain &chain);
+   //!The program terminates if the segment can not be locked.
+   void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT;
    #endif
 };
 
@@ -563,25 +574,25 @@ class private_node_allocator
 //!of private_node_allocator
 template<class T, class S, std::size_t NodesPerBlock> inline
 bool operator==(const private_node_allocator<T, S, NodesPerBlock> &alloc1,
-                const private_node_allocator<T, S, NodesPerBlock> &alloc2);
+                const private_node_allocator<T, S, NodesPerBlock> &alloc2) BOOST_NOEXCEPT;
 
 //!Inequality test for same type
 //!of private_node_allocator
 template<class T, class S, std::size_t NodesPerBlock> inline
 bool operator!=(const private_node_allocator<T, S, NodesPerBlock> &alloc1,
-                const private_node_allocator<T, S, NodesPerBlock> &alloc2);
+                const private_node_allocator<T, S, NodesPerBlock> &alloc2) BOOST_NOEXCEPT;
 
 //!Equality test for private_node_allocator with different value types.
 //!Always false: a rebound copy creates a new private pool.
 template<class T1, class T2, class S, std::size_t NodesPerBlock> inline
 bool operator==(const private_node_allocator<T1, S, NodesPerBlock> &alloc1,
-                const private_node_allocator<T2, S, NodesPerBlock> &alloc2);
+                const private_node_allocator<T2, S, NodesPerBlock> &alloc2) BOOST_NOEXCEPT;
 
 //!Inequality test for private_node_allocator with different value types.
 //!Always true.
 template<class T1, class T2, class S, std::size_t NodesPerBlock> inline
 bool operator!=(const private_node_allocator<T1, S, NodesPerBlock> &alloc1,
-                const private_node_allocator<T2, S, NodesPerBlock> &alloc2);
+                const private_node_allocator<T2, S, NodesPerBlock> &alloc2) BOOST_NOEXCEPT;
 
 #endif
 

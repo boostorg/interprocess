@@ -101,6 +101,11 @@ int main ()
          return 1;
       if(test::extended_pool_allocator_test< node_allocator<oint_t, heap_sm_t> >("node_allocator<overaligned>"))
          return 1;
+      test::pool_allocator_noexcept_test< node_allocator<int, heap_sm_t>, false>();
+      test::pool_allocator_noexcept_test< dtl::node_allocator_v1<int, heap_sm_t>, false>();
+      test::related_allocator_compare_noexcept_test< node_allocator<int, heap_sm_t> >();
+      test::allocator_assignment_noexcept_test< node_allocator<int, heap_sm_t> >();
+      test::allocator_assignment_noexcept_test< dtl::node_allocator_v1<int, heap_sm_t> >();
    }
 
    return 0;

@@ -102,11 +102,11 @@ class cached_adaptive_pool_v1
       : base_t(other)
    {}
 
-   cached_adaptive_pool_v1(const cached_adaptive_pool_v1 &other)
+   cached_adaptive_pool_v1(const cached_adaptive_pool_v1 &other) BOOST_NOEXCEPT
       : base_t(other)
    {}
 
-   cached_adaptive_pool_v1(BOOST_RV_REF(cached_adaptive_pool_v1) other)
+   cached_adaptive_pool_v1(BOOST_RV_REF(cached_adaptive_pool_v1) other) BOOST_NOEXCEPT
       : base_t(BOOST_MOVE_BASE(base_t, other))
    {}
 };
@@ -196,11 +196,11 @@ class cached_adaptive_pool
       : base_t(other)
    {}
 
-   cached_adaptive_pool(const cached_adaptive_pool &other)
+   cached_adaptive_pool(const cached_adaptive_pool &other) BOOST_NOEXCEPT
       : base_t(other)
    {}
 
-   cached_adaptive_pool(BOOST_RV_REF(cached_adaptive_pool) other)
+   cached_adaptive_pool(BOOST_RV_REF(cached_adaptive_pool) other) BOOST_NOEXCEPT
       : base_t(BOOST_MOVE_BASE(base_t, other))
    {}
 
@@ -245,11 +245,13 @@ class cached_adaptive_pool
 
    //!Copy constructor from other cached_adaptive_pool. Increments the reference
    //!count of the associated node pool. Never throws
-   cached_adaptive_pool(const cached_adaptive_pool &other);
+   //!The program terminates if the segment or the pool can not be locked.
+   cached_adaptive_pool(const cached_adaptive_pool &other) BOOST_NOEXCEPT;
 
    //!Move constructor from other. Increments the reference
    //!count of the associated node pool and captures the cache. Never throws
-   cached_adaptive_pool(cached_adaptive_pool &&other);
+   //!The program terminates if the segment or the pool can not be locked.
+   cached_adaptive_pool(cached_adaptive_pool &&other) BOOST_NOEXCEPT;
 
    //!Copy constructor from related cached_adaptive_pool. If not present, constructs
    //!a node pool. Increments the reference count of the associated node pool.
@@ -264,15 +266,15 @@ class cached_adaptive_pool
 
    //!Returns a pointer to the node pool.
    //!Never throws
-   node_pool_t* get_node_pool() const;
+   node_pool_t* get_node_pool() const BOOST_NOEXCEPT;
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const;
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT;
 
    //!Returns the number of elements that could be allocated.
    //!Never throws
-   size_type max_size() const;
+   size_type max_size() const BOOST_NOEXCEPT;
 
    //!Allocate memory for an array of count elements.
    //!Throws boost::interprocess::bad_alloc if there is no enough memory
@@ -280,7 +282,8 @@ class cached_adaptive_pool
 
    //!Deallocate allocated memory.
    //!Never throws
-   void deallocate(const pointer &ptr, size_type count);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate(const pointer &ptr, size_type count) BOOST_NOEXCEPT;
 
    //!Deallocates all free blocks
    //!of the pool
@@ -288,17 +291,17 @@ class cached_adaptive_pool
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different memory segment, the result is undefined.
-   friend void swap(self_t &alloc1, self_t &alloc2);
+   friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT;
 
    //!Returns address of mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   pointer address(reference value) const;
+   pointer address(reference value) const BOOST_NOEXCEPT;
 
    //!Returns address of non mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   const_pointer address(const_reference value) const;
+   const_pointer address(const_reference value) const BOOST_NOEXCEPT;
 
    //! <b>Requires</b>: Uses-allocator construction of T with allocator argument
    //!   `uses_segment_manager_t` and additional constructor arguments `std::forward<Args>(args)...`
@@ -317,7 +320,7 @@ class cached_adaptive_pool
    //!pointed by p can hold. This size only works for memory allocated with
    //!allocate, allocation_command and allocate_many.
    //!This function is deprecated and will be removed in the future
-   size_type size(const pointer &p) const;
+   size_type size(const pointer &p) const BOOST_NOEXCEPT;
 
    pointer allocation_command(boost::interprocess::allocation_type command,
                          size_type limit_size, size_type &prefer_in_recvd_out_size, pointer &reuse);
@@ -338,8 +341,9 @@ class cached_adaptive_pool
 
    //!Deallocates all the buffers linked in chain. The buffers must be
    //!allocated with allocate_many(...). Never throws.
+   //!The program terminates if the segment or the pool can not be locked.
    //!This function is deprecated and will be removed in the future
-   void deallocate_many(multiallocation_chain &chain);
+   void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT;
 
    //!Allocates just one object. Memory allocated with this function
    //!must be deallocated only with deallocate_one().
@@ -354,18 +358,21 @@ class cached_adaptive_pool
    //!Deallocates memory previously allocated with allocate_one().
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
-   void deallocate_one(const pointer &p);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_one(const pointer &p) BOOST_NOEXCEPT;
 
    //!Deallocates all the objects linked in chain. The objects must be
    //!allocated with allocate_one() or allocate_individual(). Never throws.
-   void deallocate_individual(multiallocation_chain &chain);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT;
    //!Sets the new max cached nodes value. This can provoke deallocations
    //!if "newmax" is less than current cached nodes. Never throws
-   void set_max_cached_nodes(size_type newmax);
+   //!The program terminates if the segment or the pool can not be locked.
+   void set_max_cached_nodes(size_type newmax) BOOST_NOEXCEPT;
 
    //!Returns the max cached nodes parameter.
    //!Never throws
-   size_type get_max_cached_nodes() const;
+   size_type get_max_cached_nodes() const BOOST_NOEXCEPT;
    #endif
 };
 
@@ -375,13 +382,13 @@ class cached_adaptive_pool
 //!of cached_adaptive_pool
 template<class T, class S, std::size_t NodesPerBlock, std::size_t F, std::size_t OP> inline
 bool operator==(const cached_adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc1,
-                const cached_adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2);
+                const cached_adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT;
 
 //!Inequality test for same type
 //!of cached_adaptive_pool
 template<class T, class S, std::size_t NodesPerBlock, std::size_t F, std::size_t OP> inline
 bool operator!=(const cached_adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc1,
-                const cached_adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2);
+                const cached_adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT;
 
 #endif
 
@@ -389,14 +396,14 @@ bool operator!=(const cached_adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc1,
 //!Allocators are equal if the segment managers are equal.
 template<class T1, class T2, class S, std::size_t NodesPerBlock, std::size_t F, unsigned char OP> inline
 bool operator==(const cached_adaptive_pool<T1, S, NodesPerBlock, F, OP> &alloc1,
-                const cached_adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2)
+                const cached_adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() == alloc2.get_segment_manager(); }
 
 //!Inequality test for cached_adaptive_pool with different value types.
 //!Allocators are unequal if the segment managers are unequal.
 template<class T1, class T2, class S, std::size_t NodesPerBlock, std::size_t F, unsigned char OP> inline
 bool operator!=(const cached_adaptive_pool<T1, S, NodesPerBlock, F, OP> &alloc1,
-                const cached_adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2)
+                const cached_adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() != alloc2.get_segment_manager(); }
 
 }  //namespace interprocess {

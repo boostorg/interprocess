@@ -240,13 +240,13 @@ class cache_impl
       dtl::destroy_node_pool_if_last_link(dtl::to_raw_pointer(mp_node_pool));
    }
 
-   NodePool *get_node_pool() const
+   NodePool *get_node_pool() const BOOST_NOEXCEPT
    {  return dtl::to_raw_pointer(mp_node_pool); }
 
-   segment_manager *get_segment_manager() const
+   segment_manager *get_segment_manager() const BOOST_NOEXCEPT
    {  return mp_node_pool->get_segment_manager(); }
 
-   size_type get_max_cached_nodes() const
+   size_type get_max_cached_nodes() const BOOST_NOEXCEPT
    {  return m_max_cached_nodes; }
 
    void *cached_allocation()
@@ -309,7 +309,8 @@ class cache_impl
 
    //!Sets the new max cached nodes value. This can provoke deallocations
    //!if "newmax" is less than current cached nodes. Never throws
-   void set_max_cached_nodes(size_type newmax)
+   //!The program terminates if the segment or the pool can not be locked.
+   void set_max_cached_nodes(size_type newmax) BOOST_NOEXCEPT
    {
       m_max_cached_nodes = newmax;
       this->priv_deallocate_remaining_nodes();
@@ -395,7 +396,7 @@ class array_allocation_impl
    //!This function is deprecated and will be removed in the future
    BOOST_INTERPROCESS_NODISCARD
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   size_type size(const pointer &p) const
+   size_type size(const pointer &p) const BOOST_NOEXCEPT
    {
       return (size_type)this->derived()->get_segment_manager()->size(dtl::to_raw_pointer(p))/sizeof(T);
    }
@@ -445,13 +446,13 @@ class array_allocation_impl
    //!with deallocate(...)
    //!This function is deprecated and will be removed in the future
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   void deallocate_many(multiallocation_chain &chain)
+   void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT
    {  this->derived()->get_segment_manager()->deallocate_many(chain); }
 
    //!Returns the number of elements that could be
    //!allocated. Never throws
    BOOST_INTERPROCESS_NODISCARD
-   size_type max_size() const
+   size_type max_size() const BOOST_NOEXCEPT
    {  return this->derived()->get_segment_manager()->get_size()/sizeof(T);  }
 
    //!Returns address of mutable object.
@@ -459,7 +460,7 @@ class array_allocation_impl
    //!This function is deprecated and will be removed in the future
    BOOST_INTERPROCESS_NODISCARD
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   pointer address(reference value) const
+   pointer address(reference value) const BOOST_NOEXCEPT
    {  return pointer(boost::container::dtl::addressof(value));  }
 
    //!Returns address of non mutable object.
@@ -467,7 +468,7 @@ class array_allocation_impl
    //!This function is deprecated and will be removed in the future
    BOOST_INTERPROCESS_NODISCARD
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   const_pointer address(const_reference value) const
+   const_pointer address(const_reference value) const BOOST_NOEXCEPT
    {  return const_pointer(boost::container::dtl::addressof(value));  }
 
    //!Constructs an object
@@ -551,7 +552,8 @@ class node_pool_allocation_impl
    }
 
    //!Deallocate allocated memory. Never throws
-   void deallocate(const pointer &ptr, size_type count)
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate(const pointer &ptr, size_type count) BOOST_NOEXCEPT
    {
       (void)count;
       typedef typename node_pool<0>::type node_pool_t;
@@ -593,7 +595,8 @@ class node_pool_allocation_impl
    //!Deallocates memory previously allocated with allocate_one().
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
-   void deallocate_one(const pointer &p)
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_one(const pointer &p) BOOST_NOEXCEPT
    {
       typedef typename node_pool<0>::type node_pool_t;
       node_pool_t * const pool = node_pool<0>::get(this->derived()->get_node_pool());
@@ -606,7 +609,7 @@ class node_pool_allocation_impl
    //!preferred_elements. The number of actually allocated elements is
    //!will be assigned to received_size. Memory allocated with this function
    //!must be deallocated only with deallocate_one().
-   void deallocate_individual(multiallocation_chain &chain)
+   void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT
    {
       node_pool<0>::get(this->derived()->get_node_pool())->deallocate_nodes
          (chain);
@@ -656,11 +659,11 @@ class cached_allocator_impl
       : m_cache(segment_mngr, max_cached_nodes)
    {}
 
-   cached_allocator_impl(const cached_allocator_impl &other)
+   cached_allocator_impl(const cached_allocator_impl &other) BOOST_NOEXCEPT
       : m_cache(other.m_cache)
    {}
 
-   cached_allocator_impl(BOOST_RV_REF(cached_allocator_impl) other)
+   cached_allocator_impl(BOOST_RV_REF(cached_allocator_impl) other) BOOST_NOEXCEPT
       : m_cache(boost::move(BOOST_MOVE_TO_LV(other).m_cache))
    {}
 
@@ -676,12 +679,12 @@ class cached_allocator_impl
 
    //!Returns a pointer to the node pool.
    //!Never throws
-   node_pool_t* get_node_pool() const
+   node_pool_t* get_node_pool() const BOOST_NOEXCEPT
    {  return m_cache.get_node_pool();   }
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT
    {  return m_cache.get_segment_manager();   }
 
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
@@ -697,6 +700,9 @@ class cached_allocator_impl
    //! <b>Throws</b>: Nothing unless the constructor for T throws.
    template < typename U, class ...Args>
    inline void construct(U* p, Args&& ...args)
+      BOOST_NOEXCEPT_IF(BOOST_NOEXCEPT_EXPR(boost::container::uninitialized_construct_using_allocator
+         ( ::boost::move_detail::declval<U*>(), ::boost::move_detail::declval<uses_segment_manager_t>()
+         , ::boost::move_detail::declval<Args>()...)))
    {
       boost::container::uninitialized_construct_using_allocator
          (p, uses_segment_manager_t(this->get_segment_manager()), ::boost::forward<Args>(args)...);
@@ -719,13 +725,14 @@ class cached_allocator_impl
 
    //!Sets the new max cached nodes value. This can provoke deallocations
    //!if "newmax" is less than current cached nodes. Never throws
-   void set_max_cached_nodes(size_type newmax)
+   //!The program terminates if the segment or the pool can not be locked.
+   void set_max_cached_nodes(size_type newmax) BOOST_NOEXCEPT
    {  m_cache.set_max_cached_nodes(newmax);   }
 
    //!Returns the max cached nodes parameter.
    //!Never throws
    BOOST_INTERPROCESS_NODISCARD
-   size_type get_max_cached_nodes() const
+   size_type get_max_cached_nodes() const BOOST_NOEXCEPT
    {  return m_cache.get_max_cached_nodes();   }
 
    //!Allocate memory for an array of count elements.
@@ -747,7 +754,8 @@ class cached_allocator_impl
    }
 
    //!Deallocate allocated memory. Never throws
-   void deallocate(const pointer &ptr, size_type count)
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate(const pointer &ptr, size_type count) BOOST_NOEXCEPT
    {
       (void)count;
       BOOST_IF_CONSTEXPR(Version == 1)
@@ -777,7 +785,8 @@ class cached_allocator_impl
    //!Deallocates memory previously allocated with allocate_one().
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
-   void deallocate_one(const pointer &p)
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_one(const pointer &p) BOOST_NOEXCEPT
    {  this->m_cache.cached_deallocation(dtl::to_raw_pointer(p)); }
 
    //!Allocates many elements of size == 1 in a contiguous block
@@ -786,7 +795,7 @@ class cached_allocator_impl
    //!preferred_elements. The number of actually allocated elements is
    //!will be assigned to received_size. Memory allocated with this function
    //!must be deallocated only with deallocate_one().
-   void deallocate_individual(multiallocation_chain &chain)
+   void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT
    {  m_cache.cached_deallocation(chain);  }
 
    //!Deallocates all free blocks of the pool
@@ -795,10 +804,10 @@ class cached_allocator_impl
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different shared memory segments, the result is undefined.
-   friend void swap(cached_allocator_impl &alloc1, cached_allocator_impl &alloc2)
+   friend void swap(cached_allocator_impl &alloc1, cached_allocator_impl &alloc2) BOOST_NOEXCEPT
    {  alloc1.m_cache.swap(alloc2.m_cache);   }
 
-   void deallocate_cache()
+   void deallocate_cache() BOOST_NOEXCEPT
    {  m_cache.deallocate_all_cached_nodes(); }
 
    //!Deprecated use deallocate_free_blocks.
@@ -815,14 +824,14 @@ class cached_allocator_impl
 //!cached_allocator_impl
 template<class T, class N, unsigned int V> inline
 bool operator==(const cached_allocator_impl<T, N, V> &alloc1,
-                const cached_allocator_impl<T, N, V> &alloc2)
+                const cached_allocator_impl<T, N, V> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_node_pool() == alloc2.get_node_pool(); }
 
 //!Inequality test for same type of
 //!cached_allocator_impl
 template<class T, class N, unsigned int V> inline
 bool operator!=(const cached_allocator_impl<T, N, V> &alloc1,
-                const cached_allocator_impl<T, N, V> &alloc2)
+                const cached_allocator_impl<T, N, V> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_node_pool() != alloc2.get_node_pool(); }
 
 

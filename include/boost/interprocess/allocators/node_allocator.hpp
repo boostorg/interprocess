@@ -140,7 +140,8 @@ class node_allocator_base
 
    //!Copy constructor from other node_allocator_base. Increments the reference
    //!count of the associated node pool. Never throws
-   node_allocator_base(const node_allocator_base &other)
+   //!The program terminates if the segment or the pool can not be locked.
+   node_allocator_base(const node_allocator_base &other) BOOST_NOEXCEPT
       : mp_node_pool(other.get_node_pool())
    {
       node_pool<0>::get(dtl::to_raw_pointer(mp_node_pool))->inc_ref_count();
@@ -155,7 +156,7 @@ class node_allocator_base
       : mp_node_pool(dtl::get_or_create_node_pool<typename node_pool<0>::type>(other.get_segment_manager())) { }
 
    //!Assignment from other node_allocator_base
-   node_allocator_base& operator=(const node_allocator_base &other)
+   node_allocator_base& operator=(const node_allocator_base &other) BOOST_NOEXCEPT
    {
       node_allocator_base c(other);
       boost::adl_move_swap(*this, c);
@@ -169,12 +170,12 @@ class node_allocator_base
 
    //!Returns a pointer to the node pool.
    //!Never throws
-   void* get_node_pool() const
+   void* get_node_pool() const BOOST_NOEXCEPT
    {  return dtl::to_raw_pointer(mp_node_pool);   }
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT
    {  return node_pool<0>::get(dtl::to_raw_pointer(mp_node_pool))->get_segment_manager();  }
 
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
@@ -190,6 +191,9 @@ class node_allocator_base
    //! <b>Throws</b>: Nothing unless the constructor for T throws.
    template < typename U, class ...Args>
    inline void construct(U* p, Args&& ...args)
+      BOOST_NOEXCEPT_IF(BOOST_NOEXCEPT_EXPR(boost::container::uninitialized_construct_using_allocator
+         ( ::boost::move_detail::declval<U*>(), ::boost::move_detail::declval<uses_segment_manager_t>()
+         , ::boost::move_detail::declval<Args>()...)))
    {
       boost::container::uninitialized_construct_using_allocator
          (p, uses_segment_manager_t(this->get_segment_manager()), ::boost::forward<Args>(args)...);
@@ -212,7 +216,7 @@ class node_allocator_base
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different memory segment, the result is undefined.
-   friend void swap(self_t &alloc1, self_t &alloc2)
+   friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT
    {  boost::adl_move_swap(alloc1.mp_node_pool, alloc2.mp_node_pool);  }
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -225,28 +229,28 @@ class node_allocator_base
 //!of node_allocator_base
 template<unsigned int V, class T, class S, std::size_t NPC> inline
 bool operator==(const node_allocator_base<V, T, S, NPC> &alloc1,
-                const node_allocator_base<V, T, S, NPC> &alloc2)
+                const node_allocator_base<V, T, S, NPC> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_node_pool() == alloc2.get_node_pool(); }
 
 //!Inequality test for same type
 //!of node_allocator_base
 template<unsigned int V, class T, class S, std::size_t NPC> inline
 bool operator!=(const node_allocator_base<V, T, S, NPC> &alloc1,
-                const node_allocator_base<V, T, S, NPC> &alloc2)
+                const node_allocator_base<V, T, S, NPC> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_node_pool() != alloc2.get_node_pool(); }
 
 //!Equality test for node_allocator_base with different value types.
 //!Allocators are equal if the segment managers are equal.
 template<unsigned int V, class T1, class T2, class S, std::size_t NPC> inline
 bool operator==(const node_allocator_base<V, T1, S, NPC> &alloc1,
-                const node_allocator_base<V, T2, S, NPC> &alloc2)
+                const node_allocator_base<V, T2, S, NPC> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() == alloc2.get_segment_manager(); }
 
 //!Inequality test for node_allocator_base with different value types.
 //!Allocators are unequal if the segment managers are unequal.
 template<unsigned int V, class T1, class T2, class S, std::size_t NPC> inline
 bool operator!=(const node_allocator_base<V, T1, S, NPC> &alloc1,
-                const node_allocator_base<V, T2, S, NPC> &alloc2)
+                const node_allocator_base<V, T2, S, NPC> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() != alloc2.get_segment_manager(); }
 
 template < class T
@@ -380,7 +384,8 @@ class node_allocator
 
    //!Copy constructor from other node_allocator. Increments the reference
    //!count of the associated node pool. Never throws
-   node_allocator(const node_allocator &other);
+   //!The program terminates if the segment or the pool can not be locked.
+   node_allocator(const node_allocator &other) BOOST_NOEXCEPT;
 
    //!Copy constructor from related node_allocator. If not present, constructs
    //!a node pool. Increments the reference count of the associated node pool.
@@ -395,15 +400,15 @@ class node_allocator
 
    //!Returns a pointer to the node pool.
    //!Never throws
-   void* get_node_pool() const;
+   void* get_node_pool() const BOOST_NOEXCEPT;
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const;
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT;
 
    //!Returns the number of elements that could be allocated.
    //!Never throws
-   size_type max_size() const;
+   size_type max_size() const BOOST_NOEXCEPT;
 
    //!Allocate memory for an array of count elements.
    //!Throws boost::interprocess::bad_alloc if there is no enough memory
@@ -411,7 +416,8 @@ class node_allocator
 
    //!Deallocate allocated memory.
    //!Never throws
-   void deallocate(const pointer &ptr, size_type count);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate(const pointer &ptr, size_type count) BOOST_NOEXCEPT;
 
    //!Deallocates all free blocks
    //!of the pool
@@ -419,17 +425,17 @@ class node_allocator
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different memory segment, the result is undefined.
-   friend void swap(self_t &alloc1, self_t &alloc2);
+   friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT;
 
    //!Returns address of mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   pointer address(reference value) const;
+   pointer address(reference value) const BOOST_NOEXCEPT;
 
    //!Returns address of non mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   const_pointer address(const_reference value) const;
+   const_pointer address(const_reference value) const BOOST_NOEXCEPT;
 
    //! <b>Requires</b>: Uses-allocator construction of T with allocator argument
    //!   `uses_segment_manager_t` and additional constructor arguments `std::forward<Args>(args)...`
@@ -448,7 +454,7 @@ class node_allocator
    //!pointed by p can hold. This size only works for memory allocated with
    //!allocate, allocation_command and allocate_many.
    //!This function is deprecated and will be removed in the future
-   size_type size(const pointer &p) const;
+   size_type size(const pointer &p) const BOOST_NOEXCEPT;
 
    //!Allocates num_elements buffers. Each buffer has room for elem_size
    //!objects of type T. The buffers are linked in chain.
@@ -466,8 +472,9 @@ class node_allocator
 
    //!Deallocates all the buffers linked in chain. The buffers must be
    //!allocated with allocate_many(...). Never throws.
+   //!The program terminates if the segment or the pool can not be locked.
    //!This function is deprecated and will be removed in the future
-   void deallocate_many(multiallocation_chain &chain);
+   void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT;
 
    //!Allocates just one object. Memory allocated with this function
    //!must be deallocated only with deallocate_one().
@@ -482,11 +489,13 @@ class node_allocator
    //!Deallocates memory previously allocated with allocate_one().
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
-   void deallocate_one(const pointer &p);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_one(const pointer &p) BOOST_NOEXCEPT;
 
    //!Deallocates all the objects linked in chain. The objects must be
    //!allocated with allocate_one() or allocate_individual(). Never throws.
-   void deallocate_individual(multiallocation_chain &chain);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT;
    #endif
 };
 
@@ -496,24 +505,24 @@ class node_allocator
 //!of node_allocator
 template<class T, class S, std::size_t NPC> inline
 bool operator==(const node_allocator<T, S, NPC> &alloc1,
-                const node_allocator<T, S, NPC> &alloc2);
+                const node_allocator<T, S, NPC> &alloc2) BOOST_NOEXCEPT;
 
 //!Inequality test for same type
 //!of node_allocator
 template<class T, class S, std::size_t NPC> inline
 bool operator!=(const node_allocator<T, S, NPC> &alloc1,
-                const node_allocator<T, S, NPC> &alloc2);
+                const node_allocator<T, S, NPC> &alloc2) BOOST_NOEXCEPT;
 
 //!Equality test for node_allocator with different value types.
 //!True if both use the same segment manager.
 template<class T1, class T2, class S, std::size_t NPC> inline
 bool operator==(const node_allocator<T1, S, NPC> &alloc1,
-                const node_allocator<T2, S, NPC> &alloc2);
+                const node_allocator<T2, S, NPC> &alloc2) BOOST_NOEXCEPT;
 
 //!Inequality test for node_allocator with different value types.
 template<class T1, class T2, class S, std::size_t NPC> inline
 bool operator!=(const node_allocator<T1, S, NPC> &alloc1,
-                const node_allocator<T2, S, NPC> &alloc2);
+                const node_allocator<T2, S, NPC> &alloc2) BOOST_NOEXCEPT;
 
 #endif
 

@@ -145,14 +145,15 @@ class adaptive_pool_base
 
    //!Copy constructor from other adaptive_pool_base. Increments the reference
    //!count of the associated node pool. Never throws
-   adaptive_pool_base(const adaptive_pool_base &other)
+   //!The program terminates if the segment or the pool can not be locked.
+   adaptive_pool_base(const adaptive_pool_base &other) BOOST_NOEXCEPT
       : mp_node_pool(other.get_node_pool())
    {
       node_pool<0>::get(dtl::to_raw_pointer(mp_node_pool))->inc_ref_count();
    }
 
    //!Assignment from other adaptive_pool_base
-   adaptive_pool_base& operator=(const adaptive_pool_base &other)
+   adaptive_pool_base& operator=(const adaptive_pool_base &other) BOOST_NOEXCEPT
    {
       adaptive_pool_base c(other);
       boost::adl_move_swap(*this, c);
@@ -174,12 +175,12 @@ class adaptive_pool_base
 
    //!Returns a pointer to the node pool.
    //!Never throws
-   void* get_node_pool() const
+   void* get_node_pool() const BOOST_NOEXCEPT
    {  return dtl::to_raw_pointer(mp_node_pool);   }
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT
    {  return node_pool<0>::get(dtl::to_raw_pointer(mp_node_pool))->get_segment_manager();  }
 
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
@@ -195,6 +196,9 @@ class adaptive_pool_base
    //! <b>Throws</b>: Nothing unless the constructor for T throws.
    template < typename U, class ...Args>
    inline void construct(U* p, Args&& ...args)
+      BOOST_NOEXCEPT_IF(BOOST_NOEXCEPT_EXPR(boost::container::uninitialized_construct_using_allocator
+         ( ::boost::move_detail::declval<U*>(), ::boost::move_detail::declval<uses_segment_manager_t>()
+         , ::boost::move_detail::declval<Args>()...)))
    {
       boost::container::uninitialized_construct_using_allocator
          (p, uses_segment_manager_t(this->get_segment_manager()), ::boost::forward<Args>(args)...);
@@ -217,7 +221,7 @@ class adaptive_pool_base
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different memory segment, the result is undefined.
-   friend void swap(self_t &alloc1, self_t &alloc2)
+   friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT
    {  boost::adl_move_swap(alloc1.mp_node_pool, alloc2.mp_node_pool);  }
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
@@ -230,28 +234,28 @@ class adaptive_pool_base
 //!of adaptive_pool_base
 template<unsigned int V, class T, class S, std::size_t NPC, std::size_t F, unsigned char OP> inline
 bool operator==(const adaptive_pool_base<V, T, S, NPC, F, OP> &alloc1,
-                const adaptive_pool_base<V, T, S, NPC, F, OP> &alloc2)
+                const adaptive_pool_base<V, T, S, NPC, F, OP> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_node_pool() == alloc2.get_node_pool(); }
 
 //!Inequality test for same type
 //!of adaptive_pool_base
 template<unsigned int V, class T, class S, std::size_t NPC, std::size_t F, unsigned char OP> inline
 bool operator!=(const adaptive_pool_base<V, T, S, NPC, F, OP> &alloc1,
-                const adaptive_pool_base<V, T, S, NPC, F, OP> &alloc2)
+                const adaptive_pool_base<V, T, S, NPC, F, OP> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_node_pool() != alloc2.get_node_pool(); }
 
 //!Equality test for adaptive_pool_base with different value types.
 //!Allocators are equal if the segment managers are equal.
 template<unsigned int V, class T1, class T2, class S, std::size_t NPC, std::size_t F, unsigned char OP> inline
 bool operator==(const adaptive_pool_base<V, T1, S, NPC, F, OP> &alloc1,
-                const adaptive_pool_base<V, T2, S, NPC, F, OP> &alloc2)
+                const adaptive_pool_base<V, T2, S, NPC, F, OP> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() == alloc2.get_segment_manager(); }
 
 //!Inequality test for adaptive_pool_base with different value types.
 //!Allocators are unequal if the segment managers are unequal.
 template<unsigned int V, class T1, class T2, class S, std::size_t NPC, std::size_t F, unsigned char OP> inline
 bool operator!=(const adaptive_pool_base<V, T1, S, NPC, F, OP> &alloc1,
-                const adaptive_pool_base<V, T2, S, NPC, F, OP> &alloc2)
+                const adaptive_pool_base<V, T2, S, NPC, F, OP> &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() != alloc2.get_segment_manager(); }
 
 template < class T
@@ -402,7 +406,8 @@ class adaptive_pool
 
    //!Copy constructor from other adaptive_pool. Increments the reference
    //!count of the associated node pool. Never throws
-   adaptive_pool(const adaptive_pool &other);
+   //!The program terminates if the segment or the pool can not be locked.
+   adaptive_pool(const adaptive_pool &other) BOOST_NOEXCEPT;
 
    //!Copy constructor from related adaptive_pool. If not present, constructs
    //!a node pool. Increments the reference count of the associated node pool.
@@ -417,15 +422,15 @@ class adaptive_pool
 
    //!Returns a pointer to the node pool.
    //!Never throws
-   void* get_node_pool() const;
+   void* get_node_pool() const BOOST_NOEXCEPT;
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const;
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT;
 
    //!Returns the number of elements that could be allocated.
    //!Never throws
-   size_type max_size() const;
+   size_type max_size() const BOOST_NOEXCEPT;
 
    //!Allocate memory for an array of count elements.
    //!Throws boost::interprocess::bad_alloc if there is no enough memory
@@ -433,7 +438,8 @@ class adaptive_pool
 
    //!Deallocate allocated memory.
    //!Never throws
-   void deallocate(const pointer &ptr, size_type count);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate(const pointer &ptr, size_type count) BOOST_NOEXCEPT;
 
    //!Deallocates all free blocks
    //!of the pool
@@ -441,17 +447,17 @@ class adaptive_pool
 
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different memory segment, the result is undefined.
-   friend void swap(self_t &alloc1, self_t &alloc2);
+   friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT;
 
    //!Returns address of mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   pointer address(reference value) const;
+   pointer address(reference value) const BOOST_NOEXCEPT;
 
    //!Returns address of non mutable object.
    //!Never throws
    //!This function is deprecated and will be removed in the future
-   const_pointer address(const_reference value) const;
+   const_pointer address(const_reference value) const BOOST_NOEXCEPT;
 
    //! <b>Requires</b>: Uses-allocator construction of T with allocator argument
    //!   `uses_segment_manager_t` and additional constructor arguments `std::forward<Args>(args)...`
@@ -470,7 +476,7 @@ class adaptive_pool
    //!pointed by p can hold. This size only works for memory allocated with
    //!allocate, allocation_command and allocate_many.
    //!This function is deprecated and will be removed in the future
-   size_type size(const pointer &p) const;
+   size_type size(const pointer &p) const BOOST_NOEXCEPT;
 
    //!Allocates num_elements buffers. Each buffer has room for elem_size
    //!objects of type T. The buffers are linked in chain.
@@ -488,8 +494,9 @@ class adaptive_pool
 
    //!Deallocates all the buffers linked in chain. The buffers must be
    //!allocated with allocate_many(...). Never throws.
+   //!The program terminates if the segment or the pool can not be locked.
    //!This function is deprecated and will be removed in the future
-   void deallocate_many(multiallocation_chain &chain);
+   void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT;
 
    //!Allocates just one object. Memory allocated with this function
    //!must be deallocated only with deallocate_one().
@@ -504,11 +511,13 @@ class adaptive_pool
    //!Deallocates memory previously allocated with allocate_one().
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
-   void deallocate_one(const pointer &p);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_one(const pointer &p) BOOST_NOEXCEPT;
 
    //!Deallocates all the objects linked in chain. The objects must be
    //!allocated with allocate_one() or allocate_individual(). Never throws.
-   void deallocate_individual(multiallocation_chain &chain);
+   //!The program terminates if the segment or the pool can not be locked.
+   void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT;
    #endif
 };
 
@@ -518,24 +527,24 @@ class adaptive_pool
 //!of adaptive_pool
 template<class T, class S, std::size_t NodesPerBlock, std::size_t F, unsigned char OP> inline
 bool operator==(const adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc1,
-                const adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2);
+                const adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT;
 
 //!Inequality test for same type
 //!of adaptive_pool
 template<class T, class S, std::size_t NodesPerBlock, std::size_t F, unsigned char OP> inline
 bool operator!=(const adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc1,
-                const adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2);
+                const adaptive_pool<T, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT;
 
 //!Equality test for adaptive_pool with different value types.
 //!True if both use the same segment manager.
 template<class T1, class T2, class S, std::size_t NodesPerBlock, std::size_t F, unsigned char OP> inline
 bool operator==(const adaptive_pool<T1, S, NodesPerBlock, F, OP> &alloc1,
-                const adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2);
+                const adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT;
 
 //!Inequality test for adaptive_pool with different value types.
 template<class T1, class T2, class S, std::size_t NodesPerBlock, std::size_t F, unsigned char OP> inline
 bool operator!=(const adaptive_pool<T1, S, NodesPerBlock, F, OP> &alloc1,
-                const adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2);
+                const adaptive_pool<T2, S, NodesPerBlock, F, OP> &alloc2) BOOST_NOEXCEPT;
 
 #endif
 

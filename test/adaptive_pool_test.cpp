@@ -103,6 +103,11 @@ int main ()
          return 1;
       if(test::extended_pool_allocator_test< adaptive_pool<oint_t, heap_sm_t> >("adaptive_pool<overaligned>"))
          return 1;
+      test::pool_allocator_noexcept_test< adaptive_pool<int, heap_sm_t>, false>();
+      test::pool_allocator_noexcept_test< dtl::adaptive_pool_v1<int, heap_sm_t>, false>();
+      test::related_allocator_compare_noexcept_test< adaptive_pool<int, heap_sm_t> >();
+      test::allocator_assignment_noexcept_test< adaptive_pool<int, heap_sm_t> >();
+      test::allocator_assignment_noexcept_test< dtl::adaptive_pool_v1<int, heap_sm_t> >();
    }
 
    return 0;
