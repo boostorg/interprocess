@@ -549,6 +549,23 @@ bool operator!=(const adaptive_pool<T1, S, NodesPerBlock, F, OP> &alloc1,
 #endif
 
 }  //namespace interprocess {
+
+#if defined(BOOST_NO_CXX11_NOEXCEPT) && !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+
+namespace container {
+namespace dtl {
+
+template<class T, class SegmentManager, std::size_t NodesPerBlock, std::size_t F, unsigned char OP, class Arg>
+struct is_nothrow_allocator_construct
+   <boost::interprocess::adaptive_pool<T, SegmentManager, NodesPerBlock, F, OP>, T, Arg>
+   : boost::interprocess::dtl::is_nothrow_segment_manager_construct<T, SegmentManager, Arg>
+{};
+
+}  //namespace dtl {
+}  //namespace container {
+
+#endif   //#if defined(BOOST_NO_CXX11_NOEXCEPT) && !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+
 }  //namespace boost {
 
 #include <boost/interprocess/detail/config_end.hpp>

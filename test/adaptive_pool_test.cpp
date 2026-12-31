@@ -108,6 +108,7 @@ int main ()
       test::related_allocator_compare_noexcept_test< adaptive_pool<int, heap_sm_t> >();
       test::allocator_assignment_noexcept_test< adaptive_pool<int, heap_sm_t> >();
       test::allocator_assignment_noexcept_test< dtl::adaptive_pool_v1<int, heap_sm_t> >();
+      test::vector_expands_backwards_test< adaptive_pool<int, heap_sm_t> >();
    }
 
    return 0;

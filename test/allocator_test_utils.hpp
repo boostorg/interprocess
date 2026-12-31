@@ -17,6 +17,7 @@
 #include <boost/container/allocator_traits.hpp>
 #include <boost/container/scoped_allocator.hpp>
 #include <boost/container/list.hpp>
+#include <boost/container/vector.hpp>
 #include <boost/container/detail/type_traits.hpp>
 #include <boost/move/utility_core.hpp>
 #include <boost/move/detail/iterator_to_raw_pointer.hpp>
@@ -701,6 +702,18 @@ void cached_allocator_noexcept_test()
    BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<const Alloc&>().get_max_cached_nodes())));
    BOOST_INTERPROCESS_STATIC_ASSERT((noexcept(declval<Alloc&>().deallocate_cache())));
    #endif
+}
+
+//vector expands the memory backwards if moving the elements does not throw, also without noexcept
+template<class IntAlloc>
+void vector_expands_backwards_test()
+{
+   using boost::container::dtl::is_nothrow_relocatable_in_buffer;
+   typedef boost::container::vector<int, IntAlloc>                      vector_t;
+   typedef typename boost::container::allocator_traits<IntAlloc>::
+      template portable_rebind_alloc<vector_t>::type                    vector_alloc_t;
+   BOOST_INTERPROCESS_STATIC_ASSERT((is_nothrow_relocatable_in_buffer<IntAlloc>::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((!is_nothrow_relocatable_in_buffer<vector_alloc_t>::value));
 }
 
 }  //namespace test{

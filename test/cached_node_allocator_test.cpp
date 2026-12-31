@@ -109,6 +109,7 @@ int main ()
       test::pool_allocator_noexcept_test< dtl::cached_node_allocator_v1<int, heap_sm_t>, false>();
       test::related_allocator_compare_noexcept_test< cached_node_allocator<int, heap_sm_t> >();
       test::cached_allocator_noexcept_test< cached_node_allocator<int, heap_sm_t> >();
+      test::vector_expands_backwards_test< cached_node_allocator<int, heap_sm_t> >();
    }
 
    return 0;

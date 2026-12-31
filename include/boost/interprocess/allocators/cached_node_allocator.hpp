@@ -395,6 +395,23 @@ bool operator!=(const cached_node_allocator<T1, S, NPC> &alloc1,
    {  return alloc1.get_segment_manager() != alloc2.get_segment_manager(); }
 
 }  //namespace interprocess {
+
+#if defined(BOOST_NO_CXX11_NOEXCEPT) && !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+
+namespace container {
+namespace dtl {
+
+template<class T, class SegmentManager, std::size_t NodesPerBlock, class Arg>
+struct is_nothrow_allocator_construct
+   <boost::interprocess::cached_node_allocator<T, SegmentManager, NodesPerBlock>, T, Arg>
+   : boost::interprocess::dtl::is_nothrow_segment_manager_construct<T, SegmentManager, Arg>
+{};
+
+}  //namespace dtl {
+}  //namespace container {
+
+#endif   //#if defined(BOOST_NO_CXX11_NOEXCEPT) && !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
+
 }  //namespace boost {
 
 #include <boost/interprocess/detail/config_end.hpp>

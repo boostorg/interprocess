@@ -119,6 +119,20 @@ class uses_segment_manager
 
 namespace dtl {
 
+#if defined(BOOST_NO_CXX11_NOEXCEPT)
+
+//Without noexcept, containers can not know if the construct function of the allocators throws.
+//The allocators derive their is_nothrow_allocator_construct specializations from this class.
+template<class T, class SegmentManager, class Arg>
+struct is_nothrow_segment_manager_construct
+{
+   BOOST_STATIC_CONSTEXPR bool value =
+      !boost::container::uses_allocator<T, uses_segment_manager<SegmentManager> >::value &&
+      boost::container::dtl::is_nothrow_constructible<T, Arg>::value;
+};
+
+#endif   //#if defined(BOOST_NO_CXX11_NOEXCEPT)
+
 //!Object function that creates the node allocator if it is not created and
 //!increments reference count if it is already created
 template<class NodePool>

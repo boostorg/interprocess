@@ -108,6 +108,7 @@ int main ()
       test::related_allocator_compare_noexcept_test< private_node_allocator<int, heap_sm_t> >();
       test::allocator_assignment_noexcept_test< private_node_allocator<int, heap_sm_t> >();
       test::allocator_assignment_noexcept_test< dtl::private_node_allocator_v1<int, heap_sm_t> >();
+      test::vector_expands_backwards_test< private_node_allocator<int, heap_sm_t> >();
    }
 
    return 0;
