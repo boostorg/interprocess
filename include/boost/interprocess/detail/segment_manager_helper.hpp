@@ -296,7 +296,7 @@ struct block_header
    {
       BOOST_CONSTEXPR_OR_CONST std::size_t block_header_prefix =
          sg_offsets_without_header<TypeAlignment, block_header>::block_header_prefix;
-      return block_header_prefix + this->value_offset() + m_value_bytes;
+      return size_type(block_header_prefix + this->value_offset() + m_value_bytes);
    }
 
    template<std::size_t TypeAlignment, class CharType>
@@ -304,18 +304,18 @@ struct block_header
    {
       BOOST_CONSTEXPR_OR_CONST std::size_t block_header_prefix =
          sg_offsets_without_header<TypeAlignment, block_header>::block_header_prefix;
-      return block_header_prefix
+      return size_type(block_header_prefix
          + name_offset< ::boost::move_detail::alignment_of<CharType>::value>()
-         + (namelen + 1u) * sizeof(CharType);
+         + (namelen + 1u) * sizeof(CharType));
    }
 
    template<std::size_t TypeAlignment, class CharType, class Header>
    size_type total_named_size_with_header(std::size_t namelen) const
    {
       typedef sg_offsets_with_header<TypeAlignment, block_header, Header> offsets_t;
-      return offsets_t::block_header_prefix
+      return size_type(offsets_t::block_header_prefix
          + name_offset< ::boost::move_detail::alignment_of<CharType>::value>()
-         + (namelen + 1u) * sizeof(CharType);
+         + (namelen + 1u) * sizeof(CharType));
    }
 
    size_type value_bytes() const

@@ -99,7 +99,7 @@ class memory_algorithm_common
    static void assert_alignment(const void *ptr)
    {  assert_alignment((std::size_t)ptr); }
 
-   static void assert_alignment(size_type uint_ptr)
+   static void assert_alignment(std::size_t uint_ptr)
    {
       (void)uint_ptr;
       BOOST_ASSERT(uint_ptr % Alignment == 0);

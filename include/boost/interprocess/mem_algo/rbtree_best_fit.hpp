@@ -381,10 +381,11 @@ inline typename rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>::size_ty
        rbtree_best_fit<MutexFamily, VoidPointer, MemAlignment>
    ::priv_first_block_offset_from_this(const void *this_ptr, size_type extra_hdr_bytes)
 {
-   const size_type uint_this      = (std::size_t)this_ptr;
-   const size_type main_hdr_end   = uint_this + sizeof(rbtree_best_fit) + extra_hdr_bytes;
-   const size_type aligned_main_hdr_end = dtl::get_rounded_size(main_hdr_end, Alignment);
-   const size_type block1_off = aligned_main_hdr_end -  uint_this;
+   //size_type can be smaller than an address
+   const std::size_t uint_this      = (std::size_t)this_ptr;
+   const std::size_t main_hdr_end   = uint_this + sizeof(rbtree_best_fit) + extra_hdr_bytes;
+   const std::size_t aligned_main_hdr_end = dtl::get_rounded_size(main_hdr_end, std::size_t(Alignment));
+   const size_type block1_off = size_type(aligned_main_hdr_end - uint_this);
    algo_impl_t::assert_alignment(aligned_main_hdr_end);
    algo_impl_t::assert_alignment(uint_this + block1_off);
    return block1_off;

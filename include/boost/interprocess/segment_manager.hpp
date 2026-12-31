@@ -733,7 +733,7 @@ class segment_manager
                                  , 0);
 
       //Check if there is enough memory
-      const std::size_t total_size = block_info.template total_anonymous_size<t_alignment>();
+      const size_type total_size = block_info.template total_anonymous_size<t_alignment>();
       #if (BOOST_INTERPROCESS_SEGMENT_MANAGER_ABI < 2)
       void * const ptr_struct = this->allocate(total_size, nothrow<>::get());
       #else
