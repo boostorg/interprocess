@@ -123,6 +123,15 @@ void test_operations_noexcept()
 
 #endif
 
+//vector expands the memory backwards if moving the elements does not throw, also without noexcept
+void test_vector_expands_backwards()
+{
+   using boost::container::dtl::is_nothrow_relocatable_in_buffer;
+   typedef managed_shared_memory::segment_manager segment_manager_t;
+   BOOST_INTERPROCESS_STATIC_ASSERT((is_nothrow_relocatable_in_buffer< allocator<int, segment_manager_t> >::value));
+   BOOST_INTERPROCESS_STATIC_ASSERT((!is_nothrow_relocatable_in_buffer< allocator<MyShmVector, segment_manager_t> >::value));
+}
+
 int main ()
 {
    if(test::list_test<managed_shared_memory, MyShmList, true>())
@@ -191,6 +200,7 @@ int main ()
    #if !defined(BOOST_NO_CXX11_NOEXCEPT)
    test_operations_noexcept();
    #endif
+   test_vector_expands_backwards();
 
    return 0;
 }

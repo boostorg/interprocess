@@ -360,6 +360,25 @@ struct has_trivial_destructor
 {
    static const bool value = true;
 };
+
+#if defined(BOOST_NO_CXX11_NOEXCEPT)
+
+namespace container {
+namespace dtl {
+
+//Without noexcept, containers can not know if the construct function of the allocator throws.
+template<class T, class SegmentManager, class Arg>
+struct is_nothrow_allocator_construct<boost::interprocess::allocator<T, SegmentManager>, T, Arg>
+{
+   BOOST_STATIC_CONSTEXPR bool value =
+      !uses_allocator<T, boost::interprocess::uses_segment_manager<SegmentManager> >::value &&
+      is_nothrow_constructible<T, Arg>::value;
+};
+
+}  //namespace dtl {
+}  //namespace container {
+
+#endif   //#if defined(BOOST_NO_CXX11_NOEXCEPT)
 #endif   //#ifndef BOOST_INTERPROCESS_DOXYGEN_INVOKED
 
 }  //namespace boost {

@@ -599,6 +599,51 @@ struct index_data
    {  return static_cast<void*>(to_raw_pointer(m_ptr));  }
 };
 
+}  //namespace dtl {
+}  //namespace interprocess {
+
+//index_key and index_data contain a pointer and an integer, so they never throw. The compiler can
+//not know it without noexcept, and then flat_map clears the index if an insertion fails.
+//The copies are also necessary, because std::pair is moved with copies in C++03.
+namespace move_detail {
+
+template<class CharT, class VoidPointer>
+struct is_nothrow_copy_constructible< ::boost::interprocess::dtl::index_key<CharT, VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+template<class CharT, class VoidPointer>
+struct is_nothrow_copy_assignable< ::boost::interprocess::dtl::index_key<CharT, VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+template<class CharT, class VoidPointer>
+struct is_nothrow_move_constructible< ::boost::interprocess::dtl::index_key<CharT, VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+template<class CharT, class VoidPointer>
+struct is_nothrow_move_assignable< ::boost::interprocess::dtl::index_key<CharT, VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+template<class VoidPointer>
+struct is_nothrow_copy_constructible< ::boost::interprocess::dtl::index_data<VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+template<class VoidPointer>
+struct is_nothrow_copy_assignable< ::boost::interprocess::dtl::index_data<VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+template<class VoidPointer>
+struct is_nothrow_move_constructible< ::boost::interprocess::dtl::index_data<VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+template<class VoidPointer>
+struct is_nothrow_move_assignable< ::boost::interprocess::dtl::index_data<VoidPointer> >
+{  BOOST_STATIC_CONSTEXPR bool value = true;  };
+
+}  //namespace move_detail {
+
+namespace interprocess {
+namespace dtl {
+
 template<class MemoryAlgorithm>
 struct segment_manager_base_type
 {  typedef segment_manager_base<MemoryAlgorithm> type;   };

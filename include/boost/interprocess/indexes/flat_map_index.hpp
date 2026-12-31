@@ -45,7 +45,7 @@ struct flat_map_index_aux
    typedef typename MapConfig::key_type            key_type;
    typedef typename MapConfig::mapped_type         mapped_type;
    typedef typename MapConfig::
-      segment_manager_base                   segment_manager_base;
+      segment_manager_base                         segment_manager_base;
    typedef std::less<key_type>                     key_less;
    typedef std::pair<key_type, mapped_type>        value_type;
    typedef allocator<value_type
