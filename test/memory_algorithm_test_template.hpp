@@ -813,6 +813,36 @@ bool test_huge_allocate_many(SegMngr &sm)
    return chain.empty() && sm.all_memory_deallocated() && sm.check_sanity();
 }
 
+//If allocate_many fails, the chain of the caller must not change
+template<class SegMngr>
+bool test_allocate_many_failure(SegMngr &sm)
+{
+   typedef typename SegMngr::size_type size_type;
+   typename SegMngr::multiallocation_chain chain;
+   const size_type al = SegMngr::MemAlignment;
+   sm.allocate_many(std::nothrow, 16u, 3u, al, chain);
+   if(chain.size() != 3u)
+      return false;
+   const size_type free_memory = sm.get_free_memory();
+
+   //The first buffer can be allocated, but not all of them
+   const size_type big_size = sm.get_size()/3u;
+   sm.allocate_many(std::nothrow, big_size, 5u, al, chain);
+   if(chain.size() != 3u || sm.get_free_memory() != free_memory)
+      return false;
+   const size_type sizes[] = { 16u, big_size, big_size, big_size, big_size };
+   sm.allocate_many(std::nothrow, sizes, 5u, 1u, al, chain);
+   if(chain.size() != 3u || sm.get_free_memory() != free_memory)
+      return false;
+
+   //The new buffers are added to the chain
+   sm.allocate_many(std::nothrow, 16u, 2u, al, chain);
+   if(chain.size() != 5u)
+      return false;
+   sm.deallocate_many(chain);
+   return chain.empty() && sm.all_memory_deallocated() && sm.check_sanity();
+}
+
 //This test uses tests grow and shrink_to_fit functions
 template<class SegMngr>
 bool test_grow_shrink_to_fit(SegMngr &sm)
@@ -1415,6 +1445,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_huge_allocate_many(sm)){
       std::cout << "test_huge_allocate_many failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_allocate_many_failure. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_allocate_many_failure(sm)){
+      std::cout << "test_allocate_many_failure failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }

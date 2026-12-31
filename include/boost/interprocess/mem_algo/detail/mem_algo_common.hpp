@@ -536,6 +536,8 @@ class memory_algorithm_common
       size_type ignored;
       if(total_request_units && try_mul(total_request_units, size_type(Alignment), ignored)){
          size_type low_idx = 0;
+         //The chain of the caller is not changed until all the elements are allocated
+         multiallocation_chain new_chain;
          while(low_idx < n_elements){
             const size_type total_bytes = total_request_units*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
             size_type min_allocation = (!sizeof_element)
@@ -613,7 +615,7 @@ class memory_algorithm_common
                //Check we have enough room to overwrite the intrusive pointer
                BOOST_ASSERT((new_block->m_size*Alignment - AllocatedCtrlUnits) >= sizeof(void_pointer));
                const void_pointer p = ::new(memory_algo->priv_get_user_buffer(new_block), boost_container_new_t())void_pointer(0);
-               chain.push_back(p);
+               new_chain.push_back(p);
                ++low_idx;
             }
             //Sanity check
@@ -621,7 +623,10 @@ class memory_algorithm_common
          }
 
          if(low_idx != n_elements){
-            priv_deallocate_many(memory_algo, chain);
+            priv_deallocate_many(memory_algo, new_chain);
+         }
+         else{
+            chain.splice_after(chain.last(), new_chain);
          }
       }
    }
