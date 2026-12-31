@@ -923,6 +923,34 @@ class segment_manager
      ,dtl::false_ is_node_index)
    {
       (void)is_node_index;
+      return this->priv_generic_named_destroy_from_header<T, CharT>(block_header, index, is_intrusive_t());
+   }
+
+   template <class T, class CharT>
+   bool priv_generic_named_destroy_from_header
+     (block_header_t *block_header
+     ,IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index
+     ,dtl::true_ is_intrusive)
+   {
+      (void)is_intrusive;
+      typedef IndexType<dtl::index_config<CharT, MemoryAlgorithm> >  index_t;
+      typedef typename index_t::index_data_t         index_data_t;
+
+      //The index node is placed before the block header: no search is needed
+      index_data_t * const si = block_header_t::template to_first_header<index_data_t>(block_header);
+      //-------------------------------
+      scoped_lock<rmutex> guard(m_header);
+      //-------------------------------
+      return this->priv_generic_named_destroy_impl<T, CharT>(index.iterator_to(*si), index);
+   }
+
+   template <class T, class CharT>
+   bool priv_generic_named_destroy_from_header
+     (block_header_t *block_header
+     ,IndexType<dtl::index_config<CharT, MemoryAlgorithm> > &index
+     ,dtl::false_ is_intrusive)
+   {
+      (void)is_intrusive;
       const CharT * const name = static_cast<const CharT*>(block_header->template name<CharT>());
       return this->priv_generic_named_destroy<T, CharT>(name, index);
    }

@@ -262,6 +262,7 @@ class iunordered_set_index
    using index_type::end;
    using index_type::size;
    using index_type::erase;
+   using index_type::iterator_to;
 
    //!Constructor. Takes a pointer to the
    //!segment manager. Can throw
