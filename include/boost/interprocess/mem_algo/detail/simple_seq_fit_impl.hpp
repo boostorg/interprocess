@@ -663,7 +663,9 @@ void * simple_seq_fit_impl<MutexFamily, VoidPointer>::
    }
    prefer_in_recvd_out_size = 0;
 
-   if(limit_size > preferred_size){
+   //A size bigger than the segment can not be allocated and the
+   //rounding to units can overflow
+   if(limit_size > preferred_size || limit_size > m_header.m_size){
       return reuse_ptr = 0, static_cast<void*>(0);
    }
 

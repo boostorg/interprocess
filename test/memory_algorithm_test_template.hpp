@@ -774,6 +774,21 @@ bool test_expand_bwd_object_sizes(SegMngr &sm)
        && test_expand_bwd_object_size<sized_object<q*7u> >(sm);
 }
 
+//Sizes that overflow the rounding to units must fail
+template<class SegMngr>
+bool test_huge_allocation(SegMngr &sm)
+{
+   typedef typename SegMngr::size_type size_type;
+   const size_type huge_sizes[] = { size_type(-1), size_type(-1) - 1u, size_type(-1) - SegMngr::MemAlignment };
+   for(std::size_t i = 0; i != sizeof(huge_sizes)/sizeof(huge_sizes[0]); ++i){
+      if(sm.allocate(huge_sizes[i], std::nothrow))
+         return false;
+      if(sm.allocate_aligned(huge_sizes[i], SegMngr::MemAlignment*2u, std::nothrow))
+         return false;
+   }
+   return sm.all_memory_deallocated() && sm.check_sanity();
+}
+
 //This test uses tests grow and shrink_to_fit functions
 template<class SegMngr>
 bool test_grow_shrink_to_fit(SegMngr &sm)
@@ -1358,6 +1373,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_expand_bwd_object_sizes(sm)){
       std::cout << "test_expand_bwd_object_sizes failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_huge_allocation. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_huge_allocation(sm)){
+      std::cout << "test_huge_allocation failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }

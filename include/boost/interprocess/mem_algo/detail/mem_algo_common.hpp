@@ -353,6 +353,11 @@ class memory_algorithm_common
    static void* priv_allocate_overaligned
       (MemoryAlgorithm * const memory_algo, const size_type nbytes, const size_type alignment)
    {
+      //A size bigger than the segment can not be allocated and the
+      //rounding to units can overflow
+      if(nbytes > memory_algo->get_size())
+         return 0;
+
       //To fulfill user's request we need at least min_user_units
       size_type needed_units = user_buffer_ceil_units(nbytes);
       //However, there is a minimum allocation unit count (BlockCtrlUnits) to be able to deallocate the buffer,
