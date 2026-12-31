@@ -208,12 +208,19 @@ inline bool truncate_file (file_handle_t hnd, offset_t size)
       return false;
    }
 
-   if(size > filesize){
+   if(!winapi::set_file_pointer(hnd, size, 0, winapi::file_begin)){
+      return false;
+   }
+   if(!winapi::set_end_of_file(hnd)){
+      return false;
+   }
+
+   //set_end_of_file does not guarantee that the new part of the file is filled with
+   //zeros. Request it to the file system and write the zeros if it's not supported.
+   if(size > filesize && !winapi::set_zero_data(hnd, filesize, size)){
       if(!winapi::set_file_pointer(hnd, filesize, 0, winapi::file_begin)){
          return false;
       }
-      //We will write zeros in the end of the file
-      //since set_end_of_file does not guarantee this
       for(uoffset_t remaining = uoffset_t(size - filesize), write_size = 0
          ;remaining > 0
          ;remaining -= write_size){
@@ -225,14 +232,6 @@ inline bool truncate_file (file_handle_t hnd, offset_t size)
          if(written != write_size){
             return false;
          }
-      }
-   }
-   else{
-      if(!winapi::set_file_pointer(hnd, size, 0, winapi::file_begin)){
-         return false;
-      }
-      if(!winapi::set_end_of_file(hnd)){
-         return false;
       }
    }
    return true;

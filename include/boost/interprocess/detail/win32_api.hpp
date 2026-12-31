@@ -131,6 +131,12 @@ struct interprocess_section_basic_information
   __int64         section_size;
 };
 
+//FILE_ZERO_DATA_INFORMATION
+struct file_zero_data_information_t {
+   __int64 file_offset;
+   __int64 beyond_final_zero;
+};
+
 struct file_rename_information_t {
    int Replace;
    void *RootDir;
@@ -331,6 +337,9 @@ BOOST_SYMBOL_IMPORT BOOST_WINAPI_DETAIL_VOID BOOST_WINAPI_WINAPI_CC SetLastError
 //File management
 BOOST_SYMBOL_IMPORT boost::winapi::DWORD_ BOOST_WINAPI_WINAPI_CC GetFileType(boost::winapi::HANDLE_ hTemplateFile);
 BOOST_SYMBOL_IMPORT boost::winapi::BOOL_ BOOST_WINAPI_WINAPI_CC FlushFileBuffers(boost::winapi::HANDLE_ hFile);
+BOOST_SYMBOL_IMPORT boost::winapi::BOOL_ BOOST_WINAPI_WINAPI_CC DeviceIoControl
+   ( boost::winapi::HANDLE_ hDevice, boost::winapi::DWORD_ dwIoControlCode, boost::winapi::LPVOID_ lpInBuffer, boost::winapi::DWORD_ nInBufferSize
+   , boost::winapi::LPVOID_ lpOutBuffer, boost::winapi::DWORD_ nOutBufferSize, boost::winapi::DWORD_ *lpBytesReturned, ::_OVERLAPPED *lpOverlapped);
 
 //threading
 
@@ -410,6 +419,14 @@ BOOST_FORCEINLINE boost::winapi::DWORD_ GetFileType(boost::winapi::HANDLE_ hTemp
 
 BOOST_FORCEINLINE boost::winapi::BOOL_ FlushFileBuffers(boost::winapi::HANDLE_ hFile)
 {  return ::FlushFileBuffers(hFile);   }
+
+BOOST_FORCEINLINE boost::winapi::BOOL_ DeviceIoControl
+   ( boost::winapi::HANDLE_ hDevice, boost::winapi::DWORD_ dwIoControlCode, boost::winapi::LPVOID_ lpInBuffer, boost::winapi::DWORD_ nInBufferSize
+   , boost::winapi::LPVOID_ lpOutBuffer, boost::winapi::DWORD_ nOutBufferSize, boost::winapi::DWORD_ *lpBytesReturned)
+{
+   return ::DeviceIoControl( hDevice, dwIoControlCode, lpInBuffer, nInBufferSize
+                           , lpOutBuffer, nOutBufferSize, lpBytesReturned, 0);
+}
 
 //Virtual Memory
 BOOST_FORCEINLINE boost::winapi::BOOL_ VirtualLock(boost::winapi::LPVOID_ lpAddress, boost::winapi::SIZE_T_ dwSize)
@@ -625,6 +642,9 @@ static const unsigned long create_always     = 2;
 static const unsigned long open_existing     = 3;
 static const unsigned long open_always       = 4;
 static const unsigned long truncate_existing = 5;
+
+//DeviceIoControl codes
+static const unsigned long fsctl_set_zero_data = 0x000980C8UL;
 
 static const unsigned long file_begin     = 0;
 static const unsigned long file_current   = 1;
@@ -895,6 +915,17 @@ inline unsigned long get_temp_path(unsigned long length, CharT *buffer)
 
 inline int set_end_of_file(void *handle)
 {  return 0 != boost::winapi::SetEndOfFile(handle);   }
+
+//Fills the range [first, last) of the file with zeros. Not all file systems support it.
+inline bool set_zero_data(void *handle, __int64 first, __int64 last)
+{
+   file_zero_data_information_t info;
+   info.file_offset = first;
+   info.beyond_final_zero = last;
+   unsigned long bytes_returned = 0;
+   return 0 != boost::ipwinapiext::DeviceIoControl
+      (handle, fsctl_set_zero_data, &info, (unsigned long)sizeof(info), 0, 0, &bytes_returned);
+}
 
 inline bool set_file_pointer(void *handle, __int64 distance, __int64 *new_file_pointer, unsigned long move_method)
 {
