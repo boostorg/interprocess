@@ -283,9 +283,11 @@ class weak_count
       :  m_px(r.m_px), m_pi(r.m_pi) // nothrow
    {  if(m_pi != 0) m_pi->weak_add_ref(); }
 
+   //The pointer is not converted: the object might be destroyed and
+   //the conversion might access it (virtual base). The caller sets it.
    template<class Y>
    weak_count(weak_count<Y, VoidAllocator, Deleter> const & r)
-      : m_px(r.m_px), m_pi(r.m_pi) // nothrow
+      : m_px(), m_pi(r.m_pi) // nothrow
    {  if(m_pi != 0) m_pi->weak_add_ref(); }
 
    ~weak_count() // nothrow
