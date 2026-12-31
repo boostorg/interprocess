@@ -201,9 +201,8 @@ class memory_algorithm_common
          lcm_val = backwards_multiple*4u;
          current_forward = get_truncated_size(received_size, backwards_multiple);
          needs_backwards_lcmed = needs_backwards = size_to_achieve - current_forward;
-         //while(0 != (needs_backwards_lcmed & (alignment-1)))
-            //needs_backwards_lcmed += backwards_multiple;
-         if(0 != (remainder = ((needs_backwards_lcmed & (alignment-1))>>(alignment/8u)))){
+         //The remainder in units of alignment/4 (0, 1, 2 or 3)
+         if(0 != (remainder = ((needs_backwards_lcmed & (alignment-1))/(alignment/4u)))){
             if(backwards_multiple & alignment/2u){
                needs_backwards_lcmed += (remainder)*backwards_multiple;
             }

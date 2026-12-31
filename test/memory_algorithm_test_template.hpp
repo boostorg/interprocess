@@ -724,6 +724,56 @@ bool test_small_grow(SegMngr &sm)
    return sm.get_size() == original_size;
 }
 
+template<std::size_t N>
+struct sized_object
+{
+   char m_data[N];
+};
+
+//Backwards expansion with objects whose size is not a multiple of the alignment
+template<class T, class SegMngr>
+bool test_expand_bwd_object_size(SegMngr &sm)
+{
+   typedef typename SegMngr::size_type size_type;
+   for(std::size_t prev = 1; prev < 64u; prev += 3u){
+      for(std::size_t n = 1; n < 16u; ++n){
+         void *a = sm.allocate(prev*8u, std::nothrow);
+         T *b = static_cast<T*>(sm.allocate(n*sizeof(T), std::nothrow));
+         void *c = sm.allocate(64u, std::nothrow);
+         if(!a || !b || !c)
+            return false;
+         sm.deallocate(a);
+         T *reuse = b;
+         size_type received_size = size_type(n + prev*8u/sizeof(T) + 1u);
+         T *ret = sm.template allocation_command<T>
+            ( boost::interprocess::expand_bwd | boost::interprocess::nothrow_allocation
+            , size_type(n + 1u), received_size, reuse);
+         if(ret){
+            if(received_size < n + 1u)
+               return false;
+            sm.deallocate(ret);
+         }
+         else{
+            sm.deallocate(b);
+         }
+         sm.deallocate(c);
+         if(!sm.all_memory_deallocated() || !sm.check_sanity())
+            return false;
+      }
+   }
+   return true;
+}
+
+template<class SegMngr>
+bool test_expand_bwd_object_sizes(SegMngr &sm)
+{
+   const std::size_t q = SegMngr::MemAlignment/4u;
+   return test_expand_bwd_object_size<sized_object<q*1u> >(sm)
+       && test_expand_bwd_object_size<sized_object<q*3u> >(sm)
+       && test_expand_bwd_object_size<sized_object<q*5u> >(sm)
+       && test_expand_bwd_object_size<sized_object<q*7u> >(sm);
+}
+
 //This test uses tests grow and shrink_to_fit functions
 template<class SegMngr>
 bool test_grow_shrink_to_fit(SegMngr &sm)
@@ -1299,6 +1349,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_small_grow(sm)){
       std::cout << "test_small_grow failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_expand_bwd_object_sizes. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_expand_bwd_object_sizes(sm)){
+      std::cout << "test_expand_bwd_object_sizes failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }
