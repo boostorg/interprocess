@@ -504,15 +504,22 @@ class memory_algorithm_common
       size_type total_request_units = 0;
       size_type elem_units = 0;
       const size_type ptr_size_units = memory_algo->priv_get_total_units(sizeof(void_pointer));
+      //A size bigger than the segment can not be allocated and the
+      //rounding to units can overflow
+      const size_type max_elem_bytes = memory_algo->get_size();
       if(!sizeof_element){
-         elem_units = memory_algo->priv_get_total_units(*elem_sizes);
-         elem_units = ptr_size_units > elem_units ? ptr_size_units : elem_units;
-         total_request_units = n_elements*elem_units;
+         if(*elem_sizes <= max_elem_bytes){
+            elem_units = memory_algo->priv_get_total_units(*elem_sizes);
+            elem_units = ptr_size_units > elem_units ? ptr_size_units : elem_units;
+            if(!try_mul(n_elements, elem_units, total_request_units)){
+               total_request_units = 0;
+            }
+         }
       }
       else{
          for(size_type i = 0; i < n_elements; ++i){
             size_type elem_bytes;
-            if(!try_mul(elem_sizes[i], sizeof_element, elem_bytes)){
+            if(!try_mul(elem_sizes[i], sizeof_element, elem_bytes) || elem_bytes > max_elem_bytes){
                total_request_units = 0;
                break;
             }

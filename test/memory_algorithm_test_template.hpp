@@ -789,6 +789,30 @@ bool test_huge_allocation(SegMngr &sm)
    return sm.all_memory_deallocated() && sm.check_sanity();
 }
 
+//allocate_many with sizes that overflow the rounding to units must fail
+template<class SegMngr>
+bool test_huge_allocate_many(SegMngr &sm)
+{
+   typedef typename SegMngr::size_type size_type;
+   typename SegMngr::multiallocation_chain chain;
+   const size_type al = SegMngr::MemAlignment;
+   const size_type huge_sizes[] = { size_type(-1), size_type(-1) - 1u, size_type(-1) - al };
+   for(std::size_t i = 0; i != sizeof(huge_sizes)/sizeof(huge_sizes[0]); ++i){
+      //All the buffers have the same size
+      sm.allocate_many(std::nothrow, huge_sizes[i], 2u, al, chain);
+      if(!chain.empty())
+         return false;
+      //Each buffer has a different size
+      const size_type sizes[] = { 1u, huge_sizes[i] };
+      sm.allocate_many(std::nothrow, sizes, 2u, 1u, al, chain);
+      if(!chain.empty())
+         return false;
+   }
+   //The total size overflows
+   sm.allocate_many(std::nothrow, 1u, size_type(-1)/2u + 2u, al, chain);
+   return chain.empty() && sm.all_memory_deallocated() && sm.check_sanity();
+}
+
 //This test uses tests grow and shrink_to_fit functions
 template<class SegMngr>
 bool test_grow_shrink_to_fit(SegMngr &sm)
@@ -1382,6 +1406,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_huge_allocation(sm)){
       std::cout << "test_huge_allocation failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_huge_allocate_many. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_huge_allocate_many(sm)){
+      std::cout << "test_huge_allocate_many failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }
