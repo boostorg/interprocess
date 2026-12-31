@@ -620,6 +620,29 @@ inline bool truncate_file (file_handle_t hnd, offset_t size)
       errno = EINVAL;
       return false;
    }
+   #ifdef BOOST_INTERPROCESS_POSIX_FALLOCATE
+   //Reserve the storage of the new part of the file. Otherwise, if the device is full,
+   //the process receives SIGBUS when it writes to the mapped file.
+   struct ::stat data;
+   if(0 != ::fstat(hnd, &data)){
+      return false;
+   }
+   if(size > data.st_size){
+      int ret;
+      do{
+         ret = ::posix_fallocate(hnd, data.st_size, size - data.st_size);
+      } while(ret == EINTR);
+
+      //If the file system does not support it, ftruncate sets the size
+      if(ret != 0 && ret != EOPNOTSUPP && ret != ENODEV && ret != EINVAL){
+         //Discard the part that could be reserved
+         const int ret_trunc = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::ftruncate(hnd, data.st_size));
+         (void)ret_trunc;
+         errno = ret;
+         return false;
+      }
+   }
+   #endif   //BOOST_INTERPROCESS_POSIX_FALLOCATE
    return 0 == BOOST_INTERPROCESS_EINTR_RETRY(int, -1, ::ftruncate(hnd, size));
 }
 

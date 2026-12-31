@@ -196,10 +196,12 @@
    #endif
 
    //////////////////////////////////////////////////////
-   //posix_fallocate
+   //posix_fallocate (macOS and OpenBSD don't have it)
    //////////////////////////////////////////////////////
-   #if ( defined(_XOPEN_SOURCE) && (_XOPEN_SOURCE >= 600) ) || ( defined(_POSIX_C_SOURCE) && (_POSIX_C_SOURCE >= 200112L) )
-   #define BOOST_INTERPROCESS_POSIX_FALLOCATE
+   #if !defined(__APPLE__) && !defined(__OpenBSD__)
+      #if ( defined(_XOPEN_SOURCE) && (_XOPEN_SOURCE >= 600) ) || ( defined(_POSIX_C_SOURCE) && (_POSIX_C_SOURCE >= 200112L) )
+      #define BOOST_INTERPROCESS_POSIX_FALLOCATE
+      #endif
    #endif
 
 #endif   //!defined(BOOST_INTERPROCESS_WINDOWS)
