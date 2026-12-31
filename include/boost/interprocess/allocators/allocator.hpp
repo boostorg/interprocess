@@ -128,29 +128,29 @@ class allocator
 
    //!Returns the segment manager.
    //!Never throws
-   segment_manager* get_segment_manager()const
+   segment_manager* get_segment_manager()const BOOST_NOEXCEPT
    {  return dtl::to_raw_pointer(mp_mngr);   }
 
    //!Constructor from the segment manager.
    //!Never throws
-   allocator(segment_manager *segment_mngr)
+   allocator(segment_manager *segment_mngr) BOOST_NOEXCEPT
       : mp_mngr(segment_mngr) { }
 
    //!Constructor that enables uses-allocator
    //!Never throws
-   allocator(uses_segment_manager_t usm)
+   allocator(uses_segment_manager_t usm) BOOST_NOEXCEPT
       : mp_mngr(usm.get_segment_manager())
    {}
 
    //!Constructor from other allocator.
    //!Never throws
-   allocator(const allocator &other)
+   allocator(const allocator &other) BOOST_NOEXCEPT
       : mp_mngr(other.get_segment_manager()){ }
 
    //!Constructor from related allocator.
    //!Never throws
    template<class T2>
-   allocator(const allocator<T2, SegmentManager> &other)
+   allocator(const allocator<T2, SegmentManager> &other) BOOST_NOEXCEPT
       : mp_mngr(other.get_segment_manager()){}
 
    //!Allocates memory for an array of count elements.
@@ -167,7 +167,8 @@ class allocator
 
    //!Deallocates memory previously allocated.
    //!Never throws
-   void deallocate(const pointer &ptr, size_type)
+   //!The program terminates if the segment can not be locked.
+   void deallocate(const pointer &ptr, size_type) BOOST_NOEXCEPT
    {  mp_mngr->deallocate((void*)dtl::to_raw_pointer(ptr));  }
 
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES) || defined(BOOST_CONTAINER_DOXYGEN_INVOKED)
@@ -183,6 +184,9 @@ class allocator
    //! <b>Throws</b>: Nothing unless the constructor for T throws.
    template < typename U, class ...Args>
    inline void construct(U* p, Args&& ...args)
+      BOOST_NOEXCEPT_IF(BOOST_NOEXCEPT_EXPR(boost::container::uninitialized_construct_using_allocator
+         ( ::boost::move_detail::declval<U*>(), ::boost::move_detail::declval<uses_segment_manager_t>()
+         , ::boost::move_detail::declval<Args>()...)))
    {
       boost::container::uninitialized_construct_using_allocator
          (p, uses_segment_manager_t(this->get_segment_manager()), ::boost::forward<Args>(args)...);
@@ -205,12 +209,12 @@ class allocator
 
    //!Returns the number of elements that could be allocated.
    //!Never throws
-   size_type max_size() const
+   size_type max_size() const BOOST_NOEXCEPT
    {  return mp_mngr->get_size()/sizeof_value<T>::value;   }
 
    //!Swap segment manager. Does not throw. If each allocator is placed in
    //!different memory segments, the result is undefined.
-   friend void swap(self_t &alloc1, self_t &alloc2)
+   friend void swap(self_t &alloc1, self_t &alloc2) BOOST_NOEXCEPT
    {  boost::adl_move_swap(alloc1.mp_mngr, alloc2.mp_mngr);   }
 
    //!Returns maximum the number of objects the previously allocated memory
@@ -219,7 +223,7 @@ class allocator
    //!This function is deprecated and will be removed in the future
    BOOST_INTERPROCESS_NODISCARD
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   size_type size(const pointer &p) const
+   size_type size(const pointer &p) const BOOST_NOEXCEPT
    {
       return (size_type)mp_mngr->size(dtl::to_raw_pointer(p))/sizeof_value<T>::value;
    }
@@ -266,9 +270,10 @@ class allocator
 
    //!Deallocates all the buffers linked in chain. The buffers must be
    //!allocated with allocate_many(...). Never throws.
+   //!The program terminates if the segment can not be locked.
    //!This function is deprecated and will be removed in the future
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   void deallocate_many(multiallocation_chain &chain)
+   void deallocate_many(multiallocation_chain &chain) BOOST_NOEXCEPT
    {  mp_mngr->deallocate_many(chain); }
 
    //!Allocates just one object. Memory allocated with this function
@@ -287,12 +292,14 @@ class allocator
    //!Deallocates memory previously allocated with allocate_one().
    //!You should never use deallocate_one to deallocate memory allocated
    //!with other functions different from allocate_one(). Never throws
-   void deallocate_one(const pointer &p)
+   //!The program terminates if the segment can not be locked.
+   void deallocate_one(const pointer &p) BOOST_NOEXCEPT
    {  return this->deallocate(p, 1);  }
 
    //!Deallocates all the objects linked in chain. The objects must be
    //!allocated with allocate_one() or allocate_individual(). Never throws.
-   void deallocate_individual(multiallocation_chain &chain)
+   //!The program terminates if the segment can not be locked.
+   void deallocate_individual(multiallocation_chain &chain) BOOST_NOEXCEPT
    {  mp_mngr->deallocate_many(chain); }
 
    //!Returns address of mutable object.
@@ -300,7 +307,7 @@ class allocator
    //!This function is deprecated and will be removed in the future
    BOOST_INTERPROCESS_NODISCARD
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   pointer address(reference value) const
+   pointer address(reference value) const BOOST_NOEXCEPT
    {  return pointer(boost::container::dtl::addressof(value));  }
 
    //!Returns address of non mutable object.
@@ -308,7 +315,7 @@ class allocator
    //!This function is deprecated and will be removed in the future
    BOOST_INTERPROCESS_NODISCARD
    BOOST_DEPRECATED("This function is deprecated and will be removed in the future")
-   const_pointer address(const_reference value) const
+   const_pointer address(const_reference value) const BOOST_NOEXCEPT
    {  return const_pointer(boost::container::dtl::addressof(value));  }
 };
 
@@ -316,28 +323,28 @@ class allocator
 //!of allocator
 template<class T, class SegmentManager> inline
 bool operator==(const allocator<T , SegmentManager>  &alloc1,
-                const allocator<T, SegmentManager>  &alloc2)
+                const allocator<T, SegmentManager>  &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() == alloc2.get_segment_manager(); }
 
 //!Inequality test for same type
 //!of allocator
 template<class T, class SegmentManager> inline
 bool operator!=(const allocator<T, SegmentManager>  &alloc1,
-                const allocator<T, SegmentManager>  &alloc2)
+                const allocator<T, SegmentManager>  &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() != alloc2.get_segment_manager(); }
 
 //!Equality test for allocators with different value types.
 //!Allocators are equal if the segment managers are equal.
 template<class T1, class T2, class SegmentManager> inline
 bool operator==(const allocator<T1, SegmentManager>  &alloc1,
-                const allocator<T2, SegmentManager>  &alloc2)
+                const allocator<T2, SegmentManager>  &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() == alloc2.get_segment_manager(); }
 
 //!Inequality test for allocators with different value types
 //!Allocators are unequal if the segment managers are unequal.
 template<class T1, class T2, class SegmentManager> inline
 bool operator!=(const allocator<T1, SegmentManager>  &alloc1,
-                const allocator<T2, SegmentManager>  &alloc2)
+                const allocator<T2, SegmentManager>  &alloc2) BOOST_NOEXCEPT
    {  return alloc1.get_segment_manager() != alloc2.get_segment_manager(); }
 
 }  //namespace interprocess {

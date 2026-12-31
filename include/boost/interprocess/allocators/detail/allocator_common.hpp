@@ -109,11 +109,11 @@ class uses_segment_manager
    SegmentManager *const m_mngr;
 
    public:
-   explicit uses_segment_manager(SegmentManager *mngr)
+   explicit uses_segment_manager(SegmentManager *mngr) BOOST_NOEXCEPT
       : m_mngr(mngr)
    {}
 
-   SegmentManager *get_segment_manager() const
+   SegmentManager *get_segment_manager() const BOOST_NOEXCEPT
    {  return m_mngr;  }
 };
 
