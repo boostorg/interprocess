@@ -602,6 +602,20 @@ int cached_allocator_test(const char *alloc_name)
          return 1;
       }
       a.deallocate_one(p);
+
+      //Swap two allocators with different caches
+      {
+         Allocator b(heap.get_segment_manager());
+         b.set_max_cached_nodes(7u);
+         a.set_max_cached_nodes(3u);
+         p = a.allocate_one();
+         swap(a, b);
+         if(a.get_max_cached_nodes() != 7u || b.get_max_cached_nodes() != 3u){
+            std::printf("  %s: swap did not exchange the caches\n", alloc_name);
+            return 1;
+         }
+         b.deallocate_one(p);
+      }
    }
    if(!heap.check_sanity()){
       std::printf("  %s: heap is corrupted\n", alloc_name);

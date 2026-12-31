@@ -796,7 +796,7 @@ class cached_allocator_impl
    //!Swaps allocators. Does not throw. If each allocator is placed in a
    //!different shared memory segments, the result is undefined.
    friend void swap(cached_allocator_impl &alloc1, cached_allocator_impl &alloc2)
-   {  ::boost::adl_move_swap(alloc1.m_cache, alloc2.m_cache);   }
+   {  alloc1.m_cache.swap(alloc2.m_cache);   }
 
    void deallocate_cache()
    {  m_cache.deallocate_all_cached_nodes(); }
