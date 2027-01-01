@@ -489,6 +489,14 @@ class memory_algorithm_common
       return usr_buf;
    }
 
+   //Returns the units between an element of elem_units and the next element of the same block. If
+   //the first element of a block is over-aligned, this distance keeps the next elements aligned.
+   static size_type units_between_elements(const size_type elem_units, const size_type alignment)
+   {
+      return alignment > Alignment
+         ? dtl::get_rounded_size(elem_units, size_type(alignment/Alignment)) : elem_units;
+   }
+
    static void priv_allocate_many
       ( MemoryAlgorithm *memory_algo
       , const size_type *elem_sizes
@@ -503,6 +511,8 @@ class memory_algorithm_common
       //Calculate the total size of all requests
       size_type total_request_units = 0;
       size_type elem_units = 0;
+      //Constant if all the elements have the same size
+      size_type elem_stride_units = 0;
       const size_type ptr_size_units = memory_algo->priv_get_total_units(sizeof(void_pointer));
       //A size bigger than the segment can not be allocated and the
       //rounding to units can overflow
@@ -511,7 +521,8 @@ class memory_algorithm_common
          if(*elem_sizes <= max_elem_bytes){
             elem_units = memory_algo->priv_get_total_units(*elem_sizes);
             elem_units = ptr_size_units > elem_units ? ptr_size_units : elem_units;
-            if(!try_mul(n_elements, elem_units, total_request_units)){
+            elem_stride_units = units_between_elements(elem_units, alignment);
+            if(!try_mul(n_elements, elem_stride_units, total_request_units)){
                total_request_units = 0;
             }
          }
@@ -525,7 +536,8 @@ class memory_algorithm_common
             }
             elem_units = memory_algo->priv_get_total_units(elem_bytes);
             elem_units = ptr_size_units > elem_units ? ptr_size_units : elem_units;
-            if(!try_sum(total_request_units, elem_units, total_request_units)){
+            elem_stride_units = units_between_elements(elem_units, alignment);
+            if(!try_sum(total_request_units, elem_stride_units, total_request_units)){
                total_request_units = 0;
                break;
             }
@@ -545,9 +557,7 @@ class memory_algorithm_common
                :  max_value(memory_algo->priv_get_total_units(elem_sizes[low_idx]*sizeof_element), ptr_size_units);
             min_allocation = min_allocation*Alignment - AllocatedCtrlBytes + UsableByPreviousChunk;
 
-            //Only the first element of a block is guaranteed to be over-aligned, so
-            //request a block for just one element (min_allocation) in each iteration
-            size_type received_size = alignment > Alignment ? min_allocation : total_bytes;
+            size_type received_size = total_bytes;
             void *ignore_reuse = 0;
             void * const ret = memory_algo->priv_allocate
                (boost::interprocess::allocate_new, min_allocation, received_size, ignore_reuse, 1, alignment);
@@ -564,17 +574,18 @@ class memory_algorithm_common
                if(sizeof_element){
                   elem_units = memory_algo->priv_get_total_units(elem_sizes[low_idx]*sizeof_element);
                   elem_units = ptr_size_units > elem_units ? ptr_size_units : elem_units;
+                  elem_stride_units = units_between_elements(elem_units, alignment);
                }
                if(total_used_units + elem_units > received_units)
                   break;
-               total_request_units -= elem_units;
+               total_request_units -= elem_stride_units;
                //This is the position where the new block must be created
                block_ctrl * const new_block = move_detail::force_ptr<block_ctrl*>(block_address);
                assert_alignment(new_block);
 
                //The last block should take all the remaining space
                if((low_idx + 1) == n_elements ||
-                  (total_used_units + elem_units +
+                  (total_used_units + elem_stride_units +
                   ((!sizeof_element)
                      ? elem_units
                : max_value(memory_algo->priv_get_total_units(elem_sizes[low_idx+1]*sizeof_element), ptr_size_units))
@@ -606,7 +617,7 @@ class memory_algorithm_common
                   }
                }
                else{
-                  new_block->m_size = elem_units & block_ctrl::size_mask;
+                  new_block->m_size = elem_stride_units & block_ctrl::size_mask;
                   memory_algo->priv_mark_new_allocated_block(new_block);
                }
 

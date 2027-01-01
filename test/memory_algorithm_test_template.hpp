@@ -825,6 +825,43 @@ bool test_huge_allocate_many(SegMngr &sm)
    return chain.empty() && sm.all_memory_deallocated() && sm.check_sanity();
 }
 
+//Over-aligned elements must be taken from one block if there is a big enough free block
+template<class SegMngr>
+bool test_allocate_many_overaligned_block(SegMngr &sm)
+{
+   typedef typename SegMngr::size_type size_type;
+   typedef typename SegMngr::multiallocation_chain multiallocation_chain;
+   const size_type free_memory = sm.get_free_memory();
+   const size_type NumElements = 10u;
+
+   for(size_type al = SegMngr::MemAlignment*2u; al <= SegMngr::MemAlignment*8u; al *= 2u){
+      multiallocation_chain chain;
+      sm.allocate_many(std::nothrow, al, NumElements, al, chain);
+      if(chain.size() != NumElements)
+         return false;
+      char *ptrs[NumElements];
+      for(size_type i = 0; i != NumElements; ++i){
+         ptrs[i] = static_cast<char*>(dtl::to_raw_pointer(chain.pop_front()));
+         if(!is_aligned(ptrs[i], al) || sm.size(ptrs[i]) < al)
+            return false;
+         //All the distances are equal. The first alignment can need 3*al, as blocks have a minimum size
+         if(i && (ptrs[i] - ptrs[i-1u] != ptrs[1] - ptrs[0] || ptrs[i] <= ptrs[i-1u] || ptrs[i] > ptrs[i-1u] + 3u*al))
+            return false;
+         std::memset(ptrs[i], static_cast<int>(i), al);
+      }
+      if(!sm.check_sanity())
+         return false;
+      for(size_type i = 0; i != NumElements; ++i){
+         if(ptrs[i][0] != static_cast<char>(i) || ptrs[i][al-1u] != static_cast<char>(i))
+            return false;
+         sm.deallocate(ptrs[i]);
+      }
+      if(free_memory != sm.get_free_memory() || !sm.all_memory_deallocated() || !sm.check_sanity())
+         return false;
+   }
+   return true;
+}
+
 //If allocate_many fails, the chain of the caller must not change
 template<class SegMngr>
 bool test_allocate_many_failure(SegMngr &sm)
@@ -1470,6 +1507,15 @@ bool test_all_allocation(SegMngr &sm)
 
    if(!test_allocate_many_failure(sm)){
       std::cout << "test_allocate_many_failure failed. Class: "
+                << typeid(sm).name() << std::endl;
+      return false;
+   }
+
+   std::cout << "Starting test_allocate_many_overaligned_block. Class: "
+             << typeid(sm).name() << std::endl;
+
+   if(!test_allocate_many_overaligned_block(sm)){
+      std::cout << "test_allocate_many_overaligned_block failed. Class: "
                 << typeid(sm).name() << std::endl;
       return false;
    }
