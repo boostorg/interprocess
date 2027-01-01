@@ -131,8 +131,9 @@ inline boost::posix_time::time_duration ptime_ms(unsigned msecs)
    inline boost::chrono::milliseconds std_systemclock_ms(unsigned msecs)
    {  return boost_systemclock_ms(msecs);  }
 #else
-   inline ustime std_systemclock_delay_ms(unsigned msecs)
-   {  return ustime_delay_milliseconds(msecs); }
+   //ustime is tested in the other functions, so test also ustime_steady
+   inline ustime_steady std_systemclock_delay_ms(unsigned msecs)
+   {  return ustime_steady_delay_milliseconds(msecs); }
 
    inline usduration std_systemclock_ms(unsigned msecs)
    {  return usduration_from_milliseconds(msecs); }

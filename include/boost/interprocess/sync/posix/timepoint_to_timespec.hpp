@@ -92,19 +92,22 @@ inline double chrono_timepoint_to_ns(const TimePoint &tm)
 //An expired time point returns 0. The computation uses doubles to avoid
 //overflows with extreme time points.
 template<class TimePoint>
-inline boost::uint64_t chrono_timepoint_remaining_ns(const TimePoint &tm)
+inline boost::uint64_t timepoint_remaining_ns(const TimePoint &tm
+                                             , typename enable_if_time_point<TimePoint>::type * = 0)
 {
    typedef typename TimePoint::clock clock_t;
    return double_to_uint64_saturated(chrono_timepoint_to_ns(tm) - chrono_timepoint_to_ns(clock_t::now()));
 }
 
-template<class TimePoint>
-inline timespec timepoint_to_timespec ( const TimePoint &tm
-                                      , typename enable_if_time_point<TimePoint>::type * = 0)
+inline boost::uint64_t timepoint_remaining_ns(const ustime_steady &tm)
 {
-   //The time point can use any clock (e.g. steady_clock) but the result is a
-   //CLOCK_REALTIME time: add the remaining time to the current real time.
-   const boost::uint64_t rem_ns = chrono_timepoint_remaining_ns(tm);
+   const ustime_steady now = microsec_clock<ustime_steady>::universal_time();
+   return now < tm ? double_to_uint64_saturated(double((tm - now).get_microsecs())*1000.0) : boost::uint64_t(0u);
+}
+
+//Returns the CLOCK_REALTIME time that is rem_ns nanoseconds after the current one
+inline timespec remaining_ns_to_timespec(const boost::uint64_t rem_ns)
+{
    const boost::uint64_t now_us = universal_time_u64_us();
    const boost::uint64_t ns_per_sec = 1000000000u;
    const boost::uint64_t sec  = now_us/1000000u + rem_ns/ns_per_sec;
@@ -112,13 +115,23 @@ inline timespec timepoint_to_timespec ( const TimePoint &tm
    return timespec_from_sec_nsec(sec, nsec);
 }
 
+//The time point can use any clock (e.g. steady_clock) but the result is a
+//CLOCK_REALTIME time: add the remaining time to the current real time.
+template<class TimePoint>
+inline timespec timepoint_to_timespec ( const TimePoint &tm
+                                      , typename enable_if_time_point<TimePoint>::type * = 0)
+{  return remaining_ns_to_timespec(timepoint_remaining_ns(tm));  }
+
+inline timespec timepoint_to_timespec(const ustime_steady &tm)
+{  return remaining_ns_to_timespec(timepoint_remaining_ns(tm));  }
+
 #if defined(BOOST_INTERPROCESS_POSIX_MONOTONIC_WAIT)
 
 //The same as timepoint_to_timespec, but the result is a CLOCK_MONOTONIC time
 template<class TimePoint>
 inline timespec timepoint_to_monotonic_timespec(const TimePoint &tm)
 {
-   const boost::uint64_t rem_ns = chrono_timepoint_remaining_ns(tm);
+   const boost::uint64_t rem_ns = timepoint_remaining_ns(tm);
    const boost::uint64_t ns_per_sec = 1000000000u;
    timespec now;
    const int res = clock_gettime(CLOCK_MONOTONIC, &now);
@@ -126,6 +139,13 @@ inline timespec timepoint_to_monotonic_timespec(const TimePoint &tm)
    return timespec_from_sec_nsec
       ( static_cast<boost::uint64_t>(now.tv_sec) + rem_ns/ns_per_sec
       , static_cast<boost::uint64_t>(now.tv_nsec) + rem_ns%ns_per_sec);
+}
+
+//ustime_steady is already a CLOCK_MONOTONIC time
+inline timespec timepoint_to_monotonic_timespec(const ustime_steady &tm)
+{
+   const boost::uint64_t micros = tm.get_microsecs();
+   return timespec_from_sec_nsec(micros/1000000u, (micros%1000000u)*1000u);
 }
 
 #else
@@ -152,7 +172,7 @@ struct is_steady_clock
    static const bool value = sizeof(test<Clock>(0)) == sizeof(yes_type);
 };
 
-//value is true if TimePoint is a chrono time point of a steady clock
+//value is true if TimePoint is a chrono time point of a steady clock or ustime_steady
 template<class TimePoint, class Enable = void>
 struct is_steady_time_point
 {
@@ -163,6 +183,12 @@ template<class TimePoint>
 struct is_steady_time_point<TimePoint, typename enable_if_time_point<TimePoint>::type>
 {
    static const bool value = is_steady_clock<typename TimePoint::clock>::value;
+};
+
+template<>
+struct is_steady_time_point<ustime_steady, void>
+{
+   static const bool value = true;
 };
 
 //Deadline of a timed wait in a POSIX primitive. The wait uses a CLOCK_REALTIME time.
@@ -208,7 +234,7 @@ class posix_deadline<TimePoint, SupportsMonotonic, true>
    //(for example, the real time was moved forward), updates the timespec and returns true.
    bool wait_again()
    {
-      if(!(TimePoint::clock::now() < m_tm))
+      if(!(microsec_clock<TimePoint>::universal_time() < m_tm))
          return false;
       m_ts = to_timespec(m_tm);
       return true;

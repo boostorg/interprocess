@@ -146,13 +146,13 @@ class interprocess_condition
    //!standard library interface and uses relative timeouts.
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, dtl::duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime_steady(dur)); }
 
    //!Same as `timed_wait`, but this function is modeled after the
    //!standard library interface and uses relative timeouts
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, dtl::duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime_steady(dur), pred); }
 
    #if !defined(BOOST_INTERPROCESS_DOXYGEN_INVOKED)
 

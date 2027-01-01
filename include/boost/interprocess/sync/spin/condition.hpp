@@ -123,11 +123,11 @@ class spin_condition
 
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, duration_to_ustime_steady(dur)); }
 
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, duration_to_ustime_steady(dur), pred); }
 
    private:
 

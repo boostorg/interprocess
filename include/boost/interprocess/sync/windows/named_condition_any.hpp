@@ -174,11 +174,11 @@ class winapi_named_condition_any
 
    template <typename L, class Duration>
    cv_status wait_for(L& lock, const Duration &dur)
-   {  return this->wait_until(lock, dtl::duration_to_ustime(dur)); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime_steady(dur)); }
 
    template <typename L, class Duration, typename Pr>
    bool wait_for(L& lock, const Duration &dur, Pr pred)
-   {  return this->wait_until(lock, dtl::duration_to_ustime(dur), pred); }
+   {  return this->wait_until(lock, dtl::duration_to_ustime_steady(dur), pred); }
 
    static bool remove(const char *name)
    {  return windows_named_sync::remove(name);  }

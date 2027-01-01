@@ -146,7 +146,7 @@ class named_recursive_mutex
    //!Same as `timed_lock`, but this function is modeled after the
    //!standard library interface.
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(dtl::duration_to_ustime(dur)); }
+   {  return this->timed_lock(dtl::duration_to_ustime_steady(dur)); }
 
    //!Erases a named recursive mutex from the system.
    //!Returns false on error. Never throws.

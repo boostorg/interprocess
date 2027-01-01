@@ -150,11 +150,11 @@ void upgrade_and_hold(void *arg, SM &sm)
 template<typename SM>
 bool wait_until_upgrading(SM &mtx, upgrader_data<SM> &upgrader)
 {
-   const ustime deadline = ustime_delay_milliseconds(WatchdogMs);
+   const ustime_steady deadline = ustime_steady_delay_milliseconds(WatchdogMs);
    spin_wait swait;
    while(!upgrader.m_failed.signaled() && mtx.try_lock_sharable()){
       mtx.unlock_sharable();
-      if(ustime(dtl::universal_time_u64_us()) > deadline){
+      if(ustime_steady_delay_milliseconds(0) > deadline){
          return false;
       }
       swait.yield();

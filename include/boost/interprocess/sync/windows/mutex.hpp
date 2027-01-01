@@ -126,7 +126,7 @@ class winapi_mutex
    {  return this->timed_lock(abs_time);  }
 
    template<class Duration>  bool try_lock_for(const Duration &dur)
-   {  return this->timed_lock(duration_to_ustime(dur)); }
+   {  return this->timed_lock(duration_to_ustime_steady(dur)); }
 
    void unlock();
 

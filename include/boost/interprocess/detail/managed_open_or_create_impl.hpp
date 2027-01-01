@@ -457,7 +457,7 @@ class managed_open_or_create_impl
 
          //If a file device was used, the creator might be truncating the device, so wait
          //until the file size is enough to map the initial word
-         const ustime ustime_start = microsec_clock<ustime>::universal_time();
+         const ustime_steady start_time = microsec_clock<ustime_steady>::universal_time();
 
          while(1){
             if(!get_file_size(file_handle_from_mapping_handle(dev.get_mapping_handle()), filesize)){
@@ -469,7 +469,7 @@ class managed_open_or_create_impl
             else {
                //More than MaxZeroTruncateTimeSec seconds waiting to the creator
                //to minimally increase the size of the file: something bad has happened
-               const usduration elapsed(microsec_clock<ustime>::universal_time() - ustime_start);
+               const usduration elapsed(microsec_clock<ustime_steady>::universal_time() - start_time);
                if (elapsed > TimeoutSec){
                   throw interprocess_exception(error_info(corrupted_error));
                }
@@ -488,7 +488,7 @@ class managed_open_or_create_impl
       boost::uint32_t value = atomic_load(patomic_word, mo_seq_cst);
 
       if (value != InitializedSegment){
-         const ustime ustime_start = microsec_clock<ustime>::universal_time();
+         const ustime_steady start_time = microsec_clock<ustime_steady>::universal_time();
          spin_wait swait;
          while ((value = atomic_load(patomic_word, mo_seq_cst)) != InitializedSegment){
             if(value == CorruptedSegment){
@@ -496,7 +496,7 @@ class managed_open_or_create_impl
             }
             //More than MaxZeroTruncateTimeSec seconds waiting to the creator
             //to minimally increase the size of the file: something bad has happened
-            const usduration elapsed(microsec_clock<ustime>::universal_time() - ustime_start);
+            const usduration elapsed(microsec_clock<ustime_steady>::universal_time() - start_time);
             if (elapsed > TimeoutSec){
                throw interprocess_exception(error_info(corrupted_error));
             }

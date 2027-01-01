@@ -153,8 +153,8 @@ template<class MutexType>
 void timeout_when_locking_aware_lock(MutexType &m)
 {
    #ifdef BOOST_INTERPROCESS_ENABLE_TIMEOUT_WHEN_LOCKING
-      if (!m.timed_lock(microsec_clock<ustime>::universal_time()
-           + usduration_from_milliseconds(BOOST_INTERPROCESS_TIMEOUT_WHEN_LOCKING_DURATION_MS)))
+      if (!m.timed_lock(duration_to_ustime_steady
+            (usduration_from_milliseconds(BOOST_INTERPROCESS_TIMEOUT_WHEN_LOCKING_DURATION_MS))))
       {
          throw interprocess_exception(timeout_when_locking_error
                                      , "Interprocess mutex timeout when locking. Possible deadlock: "
@@ -172,8 +172,8 @@ template<class SemaphoreType>
 void timeout_when_waiting_aware_wait(SemaphoreType &s)
 {
    #ifdef BOOST_INTERPROCESS_ENABLE_TIMEOUT_WHEN_LOCKING
-      if (!s.timed_wait(microsec_clock<ustime>::universal_time()
-           + usduration_from_milliseconds(BOOST_INTERPROCESS_TIMEOUT_WHEN_LOCKING_DURATION_MS)))
+      if (!s.timed_wait(duration_to_ustime_steady
+            (usduration_from_milliseconds(BOOST_INTERPROCESS_TIMEOUT_WHEN_LOCKING_DURATION_MS))))
       {
          throw interprocess_exception(timeout_when_waiting_error
                                      , "Interprocess semaphore timeout when waiting. Possible deadlock: "

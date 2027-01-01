@@ -40,6 +40,15 @@
 #include <boost/winapi/time.hpp>
 #endif
 
+//The following is used to support monotonic clocks
+#if defined(BOOST_INTERPROCESS_WINDOWS)
+#include <boost/winapi/timers.hpp>
+#elif defined(__APPLE__)
+#include <mach/mach_time.h>   //mach_absolute_time, mach_timebase_info
+#else
+#include <time.h>             //clock_gettime, CLOCK_MONOTONIC
+#endif
+
 namespace boost {
 namespace interprocess {
 
@@ -165,6 +174,36 @@ inline boost::uint64_t universal_time_u64_us()
       #error "Unsupported date-time error: neither gettimeofday nor FILETIME support is detected"
    #endif
    return micros;
+}
+
+//Returns the microseconds of a clock that the changes of the system time do not affect. The
+//epoch is unspecified. In POSIX systems the clock is CLOCK_MONOTONIC, because the functions
+//that wait until a monotonic time use it.
+inline boost::uint64_t monotonic_time_u64_us()
+{
+   #if defined(BOOST_INTERPROCESS_WINDOWS)
+      //These functions never fail in Windows XP or later
+      boost::winapi::LARGE_INTEGER_ freq, count;
+      boost::winapi::QueryPerformanceFrequency(&freq);
+      boost::winapi::QueryPerformanceCounter(&count);
+      const boost::uint64_t f = static_cast<boost::uint64_t>(freq.QuadPart);
+      const boost::uint64_t c = static_cast<boost::uint64_t>(count.QuadPart);
+      //Convert the seconds and the rest separately to avoid overflows
+      return c/f*1000000u + c%f*1000000u/f;
+   #elif defined(__APPLE__)
+      mach_timebase_info_data_t info;
+      mach_timebase_info(&info);
+      const boost::uint64_t t = mach_absolute_time();
+      //Convert the quotient and the rest separately to avoid overflows
+      return (t/info.denom*info.numer + t%info.denom*info.numer/info.denom)/1000u;
+   #elif defined(CLOCK_MONOTONIC)
+      timespec ts;
+      clock_gettime(CLOCK_MONOTONIC, &ts);
+      return static_cast<boost::uint64_t>(ts.tv_sec)*1000000u + static_cast<boost::uint64_t>(ts.tv_nsec)/1000u;
+   #else
+      //No monotonic clock
+      return universal_time_u64_us();
+   #endif
 }
 
 
