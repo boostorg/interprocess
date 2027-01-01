@@ -56,9 +56,11 @@ int main ()
 
    file_mapping::remove(ShmemName);
    {  dtl::file_wrapper(create_only, ShmemName, read_write); }
+   //Keep the file until the end of the test: ftok uses the inode of the file, and if the file is
+   //removed a parallel test can obtain the same inode, and then the same key
+   const remove_file_on_destroy file_remover(ShmemName);
 
    xsi_key key(ShmemName, static_cast<boost::uint8_t>(boost::interprocess::dtl::get_current_system_highres_rand()));
-   file_mapping::remove(ShmemName);
    int shmid;
 
    //STL compatible allocator object for memory-mapped shmem

@@ -57,9 +57,11 @@ int main ()
 
    file_mapping::remove(names[0]);
    {  dtl::file_wrapper(create_only, names[0], read_write); }
+   //Keep the file until the end of the test: ftok uses the inode of the file, and if the file is
+   //removed a parallel test can obtain the same inode, and then the same key
+   const remove_file_on_destroy file_remover(names[0]);
 
    xsi_key key(names[0], static_cast<boost::uint8_t>(boost::interprocess::dtl::get_current_system_highres_rand()));
-   file_mapping::remove(names[0]);
    remove_shared_memory(key);
 
    unsigned int i;
