@@ -483,14 +483,16 @@ namespace dtl {
       private:
       template<class U> static U get();
 
-      template <typename U>
-      static yes_type test( typename enable_if_c< sizeof( static_cast<P*>(get<U*>()) ) != 0, int >::type );
+      //Both types must be parameters of "test": if P is used directly, clang 11 and
+      //older accept casts that remove const or volatile
+      template <typename U, typename V>
+      static yes_type test( typename enable_if_c< sizeof( static_cast<V*>(get<U*>()) ) != 0, int >::type );
          
-      template <typename U>
+      template <typename U, typename V>
       static no_type test(...);
          
       public:
-      static const bool value = sizeof(test<T>(0)) == sizeof(yes_type);
+      static const bool value = sizeof(test<T, P>(0)) == sizeof(yes_type);
    };
 
 }  //namespace dtl {
