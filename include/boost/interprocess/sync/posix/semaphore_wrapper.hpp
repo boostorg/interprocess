@@ -40,7 +40,7 @@
 #endif
 
 #ifdef BOOST_INTERPROCESS_POSIX_TIMEOUTS
-#include <boost/interprocess/sync/posix/timepoint_to_timespec.hpp>
+#include <boost/interprocess/sync/posix/pthread_helpers.hpp>
 #else
 #include <boost/interprocess/detail/os_thread_functions.hpp>
 #include <boost/interprocess/sync/detail/locks.hpp>
@@ -230,24 +230,13 @@ inline bool semaphore_timed_wait(sem_t *handle, const TimePoint &abs_time)
       return true;
    }
 
-   const timespec tspec = timepoint_to_timespec(abs_time);
-   for (;;){
-      const int res = BOOST_INTERPROCESS_EINTR_RETRY(int, -1, sem_timedwait(handle, &tspec));
-      if(res == 0)
-         return true;
-      if (res > 0){
-         //buggy glibc, copy the returned error code to errno
-         errno = res;
-      }
-      if(system_error_code() == ETIMEDOUT){
-         return false;
-      }
-      const error_info err = system_error_code();
-      throw interprocess_exception(err);
-   }
-   //Every path inside the loop above returns or throws, so this is only needed
-   //by compilers that don't detect it and would ask for a return statement.
-   BOOST_UNREACHABLE_RETURN(false)
+   const int res = posix_sem_timed_wait(handle, abs_time);
+   if(res == 0)
+      return true;
+   if(res == ETIMEDOUT)
+      return false;
+   const error_info err(res);
+   throw interprocess_exception(err);
    #else //#ifdef BOOST_INTERPROCESS_POSIX_TIMEOUTS
 
    semaphore_wrapper_try_wrapper swtw(handle);

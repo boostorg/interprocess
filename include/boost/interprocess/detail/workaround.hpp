@@ -237,6 +237,45 @@
    #endif
 #endif
 
+//////////////////////////////////////////////////////
+//    BOOST_INTERPROCESS_POSIX_MUTCOND_CLOCKWAIT
+//    BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT
+//    BOOST_INTERPROCESS_POSIX_MONOTONIC_WAIT
+//////////////////////////////////////////////////////
+//POSIX 2024 functions that can wait until a CLOCK_MONOTONIC time:
+// - MUTCOND: pthread_mutex_clocklock and pthread_cond_clockwait.
+// - SEM: sem_clockwait.
+//The user can define the macros for other systems that have the functions. They are not used
+//with ThreadSanitizer, because some versions do not intercept them.
+#if !defined(BOOST_INTERPROCESS_WINDOWS) && !defined(BOOST_INTERPROCESS_THREAD_SANITIZER)
+   #if (defined(_POSIX_VERSION) && ((_POSIX_VERSION + 0L) >= 202405L)) ||\
+       (defined(__ANDROID_API__) && (__ANDROID_API__ >= 30)) ||\
+       (defined(__QNX__) && (__QNX__ >= 710)) ||\
+       (defined(__GLIBC__) && defined(__USE_GNU) &&\
+         ((__GLIBC__ > 2) || ((__GLIBC__ == 2) && (__GLIBC_MINOR__ >= 30))))
+      #if !defined(BOOST_INTERPROCESS_POSIX_MUTCOND_CLOCKWAIT)
+         #define BOOST_INTERPROCESS_POSIX_MUTCOND_CLOCKWAIT
+      #endif
+      #if !defined(BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT)
+         #define BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT
+      #endif
+   #elif defined(__CYGWIN__) && ((__GNU_VISIBLE + 0) > 0) && !defined(BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT)
+      #include <cygwin/version.h>
+      #if (CYGWIN_VERSION_API_MAJOR > 0) || (CYGWIN_VERSION_API_MINOR >= 341)
+         #define BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT
+      #endif
+   #elif defined(__FreeBSD_version) && (__FreeBSD_version >= 1101000) && !defined(BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT)
+      #define BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT
+      //The same operation as sem_clockwait, with other name and parameters
+      #define BOOST_INTERPROCESS_FREEBSD_SEM_CLOCKWAIT_NP
+   #endif
+#endif
+
+//Defined if at least one primitive can wait until a CLOCK_MONOTONIC time
+#if defined(BOOST_INTERPROCESS_POSIX_MUTCOND_CLOCKWAIT) || defined(BOOST_INTERPROCESS_POSIX_SEM_CLOCKWAIT)
+   #define BOOST_INTERPROCESS_POSIX_MONOTONIC_WAIT
+#endif
+
 //Now declare some Boost.Interprocess features depending on the implementation
 #if defined(BOOST_INTERPROCESS_POSIX_NAMED_SEMAPHORES) && !defined(BOOST_INTERPROCESS_POSIX_SEMAPHORES_NO_UNLINK)
    #define BOOST_INTERPROCESS_NAMED_MUTEX_USES_POSIX_SEMAPHORES

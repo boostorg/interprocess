@@ -26,7 +26,6 @@
 #include <pthread.h>
 #include <errno.h>
 #include <boost/interprocess/sync/posix/pthread_helpers.hpp>
-#include <boost/interprocess/sync/posix/timepoint_to_timespec.hpp>
 #include <boost/interprocess/timed_utils.hpp>
 #include <boost/interprocess/sync/posix/mutex.hpp>
 #include <boost/assert.hpp>
@@ -196,9 +195,7 @@ template<class TimePoint>
 inline bool posix_condition::do_timed_wait
    (const TimePoint &abs_time, posix_mutex &mut)
 {
-   const timespec ts = timepoint_to_timespec(abs_time);
-   pthread_mutex_t * const pmutex = &mut.m_mut;
-   const int res = pthread_cond_timedwait(&m_condition, pmutex, &ts);
+   const int res = posix_cond_timed_wait(m_condition, mut.m_mut, abs_time);
    BOOST_ASSERT(res == 0 || res == ETIMEDOUT);
 
    //Any error is treated as a timeout so that a predicate

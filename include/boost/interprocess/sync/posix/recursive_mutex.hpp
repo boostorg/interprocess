@@ -41,7 +41,6 @@
 #include <pthread.h>
 #include <errno.h>
 #include <boost/interprocess/sync/posix/pthread_helpers.hpp>
-#include <boost/interprocess/sync/posix/timepoint_to_timespec.hpp>
 #include <boost/interprocess/timed_utils.hpp>
 #include <boost/interprocess/exceptions.hpp>
 #if !defined(BOOST_INTERPROCESS_POSIX_TIMEOUTS) || defined(BOOST_INTERPROCESS_TSAN_ROBUST_TIMEDLOCK_WORKAROUND)
@@ -134,8 +133,7 @@ inline bool posix_recursive_mutex::timed_lock(const TimePoint &abs_time)
       return true;
    }
 
-   const timespec ts = timepoint_to_timespec(abs_time);
-   const int res = pthread_mutex_timedlock(&m_mut, &ts);
+   const int res = posix_mutex_timed_lock(m_mut, abs_time);
    #ifdef BOOST_INTERPROCESS_POSIX_ROBUST_MUTEXES
    if (res == EOWNERDEAD)
    {
