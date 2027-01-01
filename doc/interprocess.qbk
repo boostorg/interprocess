@@ -4362,9 +4362,15 @@ be also useful to build small databases for embedded systems limiting the size o
 the used memory to a predefined memory chunk, instead of letting the database
 fragment the heap memory.
 
-[*Note:] The external memory supplied by the user shall be aligned to the maximum value between
-`alignof(max_align_t)` and the alignment of the strictest over-aligned type to be built inside
-that memory.
+[*Note:] The address of the external memory supplied by the user shall be aligned at least to
+`segment_manager::MemAlignment`, which is the alignment of the memory algorithm: the `MemAlignment` template parameter
+of `rbtree_best_fit`, or the alignment of `max_align_t` by default. Otherwise, the result is undefined.
+
+If a buffer is copied to another address and opened there, its allocations with an alignment bigger than
+`segment_manager::MemAlignment` can be misaligned in the new address, and then the result is undefined. The
+[link interprocess.managed_memory_segments.managed_heap_memory_external_buffer.managed_heap_memory same allocations]
+that are not compatible with `basic_managed_heap_memory::grow` have this problem. To avoid it, the address of the copy
+must have the same value modulo the biggest alignment used in the buffer.
 
 [endsect]
 

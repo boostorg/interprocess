@@ -64,9 +64,8 @@ class basic_managed_external_buffer
    {}
 
    //!Creates and places the segment manager. This can throw.
-   //!The external memory supplied by the user shall be aligned to the maximum value between 
-   //!`alignof(std::max_align_t)` and the strictest alignment of any over-aligned type to be built
-   //!inside that memory.
+   //!"addr" shall be aligned at least to segment_manager::MemAlignment (the alignment of the
+   //!allocation algorithm). Otherwise, the result is undefined.
    basic_managed_external_buffer
       (create_only_t, void *addr, size_type size)
    {
@@ -78,9 +77,11 @@ class basic_managed_external_buffer
    }
 
    //!Connects to a segment manager already created in the user buffer. This can throw.
-   //!The external memory supplied by the user shall be aligned to the maximum value between
-   //!`alignof(std::max_align_t)` and the strictest alignment of any over-aligned type to be built
-   //!inside that memory.
+   //!"addr" shall be aligned at least to segment_manager::MemAlignment (the alignment of the
+   //!allocation algorithm). Otherwise, the result is undefined.
+   //!If the buffer was copied from another address, the result is also undefined if it has allocations
+   //!with an alignment bigger than MemAlignment that are misaligned in "addr". Adaptive pools (adaptive_pool,
+   //!private_adaptive_pool, cached_adaptive_pool and map_index, which uses one) make such allocations internally.
    basic_managed_external_buffer
       (open_only_t, void *addr, size_type size)
    {
