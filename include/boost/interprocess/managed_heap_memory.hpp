@@ -103,6 +103,10 @@ class basic_managed_heap_memory
    //!be binary-copied to the new buffer. To be able to use
    //!this function, all pointers constructed in this buffer
    //!must be offset pointers. Otherwise, the result is undefined.
+   //!The new buffer is only aligned to segment_manager::MemAlignment, so the result
+   //!is also undefined if the buffer has allocations with a bigger alignment.
+   //!Adaptive pools (adaptive_pool, private_adaptive_pool, cached_adaptive_pool and
+   //!map_index, which uses one) make such allocations internally.
    //!Returns true if the growth has been successful, so you will
    //!have some extra bytes to allocate new objects. If returns
    //!false, the heap allocation has failed, extra_bytes is too small to

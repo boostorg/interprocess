@@ -4428,7 +4428,22 @@ But *be careful*, if memory is reallocated, the old buffer will be copied into
 the new one so all the objects will be binary-copied to the new buffer.
 To be able to use this function, all pointers constructed in the heap buffer that
 point to objects in the heap buffer must be relative pointers (for example `offset_ptr`).
-Otherwise, the result is undefined. Here is an example:
+Otherwise, the result is undefined.
+
+The new buffer is only aligned to `segment_manager::MemAlignment`, so the result of `grow` is also undefined
+if the heap buffer has allocations with a bigger alignment, because they can be misaligned in the new buffer.
+This includes:
+
+*  Memory allocated with `allocate_aligned` or `allocate_many` and objects of over-aligned types, if their alignment is
+   bigger than `segment_manager::MemAlignment`.
+*  Nodes allocated with [classref boost::interprocess::adaptive_pool adaptive_pool],
+   [classref boost::interprocess::private_adaptive_pool private_adaptive_pool] and
+   [classref boost::interprocess::cached_adaptive_pool cached_adaptive_pool], because these pools internally
+   allocate over-aligned blocks.
+*  Named and unique objects, if the index type is [classref boost::interprocess::map_index map_index], because it
+   uses an adaptive pool. The default index type does not have this limitation.
+
+Here is an example:
 
 [import ../example/doc_managed_heap_memory.cpp]
 [doc_managed_heap_memory]
