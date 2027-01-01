@@ -93,19 +93,22 @@ class flat_map_index
    {}
 
    std::pair<iterator, bool> insert_check
-      (const compare_key_type& key, insert_commit_data&)
+      (const compare_key_type& key, insert_commit_data& commit_data)
    {
+      //Only one search: the lower bound is the hint for insert_commit
+      const key_type k(key.str(), key.len());
       std::pair<iterator, bool> r;
-      r.first = this->base_type::find(key_type(key.str(), key.len()));
-      r.second = r.first == this->base_type::end();
+      r.first = this->base_type::lower_bound(k);
+      r.second = r.first == this->base_type::end() || this->base_type::key_comp()(k, r.first->first);
+      commit_data = r.first;
       return r;
    }
 
    iterator insert_commit
-      (const compare_key_type &k, void *context, index_data_t&, insert_commit_data& )
+      (const compare_key_type &k, void *context, index_data_t&, insert_commit_data& commit_data)
    {
       //Now commit the insertion using previous context data
-      return this->base_type::insert(value_type(key_type(k.str(), k.len()), mapped_type(context))).first;
+      return this->base_type::insert(commit_data, value_type(key_type(k.str(), k.len()), mapped_type(context)));
    }
 
    iterator find(const compare_key_type& k)

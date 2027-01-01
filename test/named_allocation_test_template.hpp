@@ -372,6 +372,54 @@ bool test_inverse_named_allocation_destruction(ManagedMemory &m)
    return true;
 }
 
+//This test inserts unordered names and then checks
+//that an existing name is not inserted again
+template<class ManagedMemory>
+bool test_existing_names(ManagedMemory &m)
+{
+   typedef typename ManagedMemory::char_type char_type;
+   const std::size_t NumNames = 101u;  //prime, so that "i*37 % NumNames" gives all the values
+   const std::size_t BufferLen = 100u;
+   char *buffers[NumNames];
+   char_type name[BufferLen];
+
+   basic_bufferstream<char_type> formatter(name, BufferLen);
+
+   for(std::size_t i = 0; i != NumNames; ++i){
+      const std::size_t id = i*37u % NumNames;
+      formatter.seekp(0);
+      formatter << get_prefix(char_type()) << id << std::ends;
+      buffers[id] = m.template construct<char>(name, std::nothrow)((char)id);
+      if(!buffers[id])
+         return false;
+   }
+
+   for(std::size_t i = 0; i != NumNames; ++i){
+      formatter.seekp(0);
+      formatter << get_prefix(char_type()) << i << std::ends;
+      if(m.template construct<char>(name, std::nothrow)(char(0)) != 0)
+         return false;
+      if(m.template find_or_construct<char>(name, std::nothrow)(char(0)) != buffers[i])
+         return false;
+      if(m.template find<char>(name).first != buffers[i] || *buffers[i] != (char)i)
+         return false;
+   }
+
+   if(m.get_num_named_objects() != NumNames || !m.check_sanity())
+      return false;
+
+   for(std::size_t i = 0; i != NumNames; ++i){
+      m.destroy_ptr(buffers[i]);
+   }
+
+   if(m.get_num_named_objects() != 0 || !m.check_sanity())
+      return false;
+   m.shrink_to_fit_indexes();
+   if(!m.all_memory_deallocated())
+      return false;
+   return true;
+}
+
 ///This function calls all tests
 template<class ManagedMemory>
 bool test_all_named_allocation(ManagedMemory &m)
@@ -423,6 +471,12 @@ bool test_all_named_allocation(ManagedMemory &m)
 
    if(!test_named_iterators(m)){
       std::cout << "test_named_iterators failed. Class: "
+                << typeid(m).name() << std::endl;
+      return false;
+   }
+
+   if(!test_existing_names(m)){
+      std::cout << "test_existing_names failed. Class: "
                 << typeid(m).name() << std::endl;
       return false;
    }
