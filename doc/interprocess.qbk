@@ -7080,8 +7080,48 @@ thank them:
   `BOOST_INTERPROCESS_SHARED_DIR_NO_CACHE` to get the old behavior
   (see [link interprocess.acknowledgements_notes.notes_windows.notes_windows_shm_folder Shared memory emulation folder]).
 
+* Files and file-based managed segments reserve the storage of the new part when they grow on Unix systems that have
+  `posix_fallocate`. Before, the files were sparse, so on a full device a process received `SIGBUS` when it wrote to the
+  mapped memory. Now the operation that creates or grows the file reports the error. On Windows, files grow faster.
+
+* Experimental native Windows synchronization (`BOOST_INTERPROCESS_FORCE_NATIVE_EMULATION`): mutexes keep their state in
+  shared memory and use a kernel object only to block and wake threads. [*This is an ABI break] for code that defines
+  this macro.
+
+* The operations of the allocators that never throw are `noexcept`, so containers can use better algorithms with them.
+
 * Fixed bugs:
    * [@https://github.com/boostorg/interprocess/pull/286   GitHub #286 (['"Zero the OVERLAPPED passed to LockFileEx in windows_named_sync"])].
+   * Security: if the shared directory was a symbolic link, the library changed the mode of the target of the link, so a
+     malicious user could make a directory of another user writable for all users. Now only the mode of a real directory
+     that belongs to the current user is changed.
+   * Over-aligned allocations (since Boost 1.91): `rbtree_best_fit` could report a size bigger than the allocated size, so
+     a container could write after the end of the block, and it could report a new block as an expansion of the old one.
+     `simple_seq_fit` could return a misaligned buffer.
+   * Memory algorithms: memory corruption in the backwards expansions of `rbtree_best_fit` with an alignment of 32 or more,
+     overflows with sizes near the maximum of `size_type`, and a crash in `zero_free_memory()` and lost memory in
+     `simple_seq_fit`.
+   * `allocate_many`: wrong argument order with elements of different sizes, an exception with a request of 0 elements, and
+     previous buffers of the chain that were deallocated if the allocation failed.
+   * Managed segments: objects constructed out of bounds if the size of an array did not fit in the block header,
+     truncated names of more than 65535 characters, `destroy_ptr` that changed the index without a lock, segments marked as
+     initialized when the segment manager could not be constructed, and static `grow()` and `shrink_to_fit()`
+     functions that created a missing segment.
+   * Smart pointers: the aliasing constructor of `shared_ptr` did not increase the use count, the move assignment of
+     `shared_ptr` copied the source, and `scoped_ptr::reset(p)` replaced the stored deleter.
+   * `offset_ptr`: the explicit conversion from a void pointer could remove `const` and `volatile`, and `pointer_to`
+     did not support types with an overloaded `operator&`.
+   * Mutexes: sharable lockers that could stay blocked after a failed `timed_unlock_upgradable_and_lock`, try functions of
+     sharable and upgradable mutexes that failed without a conflicting lock, and a robust mutex that could treat a live
+     owner as dead.
+   * Timed functions: clocks other than the system clock were used as real time on POSIX systems, very long durations
+     overflowed, and sleep functions interrupted by signals started again with the full time.
+   * Mapped regions and files: `flush()` failed on Unix with a range that did not start at a page boundary,
+     `shrink_by()` was wrong if the new end was in the same page as the old end, sizes of more than 4 GiB were
+     truncated in 32-bit systems, and XSI shared memory could not be opened by users with read-only access.
+   * Windows: a race condition in native named synchronization objects, leaked handles and undetected creation errors of
+     native objects, lost waiters in native conditions, native named conditions that did not share their waiter
+     counters, wrong error codes in some exceptions, and wide names that ignored `BOOST_INTERPROCESS_SHARED_DIR_PATH`.
 
 
 [endsect]
