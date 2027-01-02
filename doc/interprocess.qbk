@@ -3301,23 +3301,23 @@ specializations:
    //Named object creation managed memory segment
    //All objects are constructed in the memory-mapped file
    //   Names are c-strings,
-   //   Default memory management algorithm(rbtree_best_fit with no mutexes)
-   //   Name-object mappings are stored in the default index type (flat_map)
+   //   Default memory management algorithm(rbtree_best_fit with process-shared mutexes)
+   //   Name-object mappings are stored in the default index type (iset_index)
    typedef basic_managed_mapped_file <
       char,
       rbtree_best_fit<mutex_family, offset_ptr<void> >,
-      flat_map_index
+      iset_index
       >  managed_mapped_file;
 
    //Named object creation managed memory segment
    //All objects are constructed in the memory-mapped file
    //   Names are wide-strings,
-   //   Default memory management algorithm(rbtree_best_fit with no mutexes)
-   //   Name-object mappings are stored in the default index type (flat_map)
+   //   Default memory management algorithm(rbtree_best_fit with process-shared mutexes)
+   //   Name-object mappings are stored in the default index type (iset_index)
    typedef basic_managed_mapped_file<
       wchar_t,
       rbtree_best_fit<mutex_family, offset_ptr<void> >,
-      flat_map_index
+      iset_index
       >  wmanaged_mapped_file;
 
 `managed_mapped_file` allocates objects in a memory mapped files associated with a c-string
@@ -3798,11 +3798,20 @@ Obtain the number of named and unique objects allocated in the segment:
 As seen, managed memory segments, when creating named objects, store the name/object
 association in an index. The index is a map with the name of the object as a key and
 a pointer to the object as the mapped type. The default specializations,
-*managed_shared_memory* and *wmanaged_shared_memory*, use *flat_map_index* as the index type.
+*managed_shared_memory* and *wmanaged_shared_memory*, use *iset_index* as the index type.
 
 Each index has its own characteristics, like search-time, insertion time, deletion time,
-memory use, and memory allocation patterns. [*Boost.Interprocess] offers 3 index types
+memory use, and memory allocation patterns. [*Boost.Interprocess] offers 5 index types
 right now:
+
+*  [*boost::interprocess::iset_index iset_index]: The default index. Based on boost::intrusive::set, a red-black tree.
+   The data that the tree needs is stored together with each named object, so the index allocates no memory and has
+   no reallocations. Searches, insertions and deletions have logarithmic complexity.
+
+*  [*boost::interprocess::iunordered_set_index iunordered_set_index]: Based on boost::intrusive::unordered_set, a hash
+   table. The data of each element is also stored together with the named object, but the index allocates an array of
+   buckets, which must be reallocated when the number of objects grows. Searches, insertions and deletions have constant
+   complexity on average.
 
 *  [*boost::interprocess::flat_map_index flat_map_index]: Based on boost::interprocess::flat_map, an ordered
    vector similar to Loki library's AssocVector class, offers great search time and
@@ -4327,11 +4336,11 @@ provided buffers that allow the same functionality as shared memory classes:
    //   Names are c-strings,
    //   Default memory management algorithm
    //    (rbtree_best_fit with no mutexes and relative pointers)
-   //   Name-object mappings are stored in the default index type (flat_map)
+   //   Name-object mappings are stored in the default index type (iset_index)
    typedef basic_managed_external_buffer <
       char,
       rbtree_best_fit<null_mutex_family, offset_ptr<void> >,
-      flat_map_index
+      iset_index
       >  managed_external_buffer;
 
    //Named object creation managed memory segment
@@ -4339,11 +4348,11 @@ provided buffers that allow the same functionality as shared memory classes:
    //   Names are wide-strings,
    //   Default memory management algorithm
    //    (rbtree_best_fit with no mutexes and relative pointers)
-   //   Name-object mappings are stored in the default index type (flat_map)
+   //   Name-object mappings are stored in the default index type (iset_index)
    typedef basic_managed_external_buffer<
       wchar_t,
       rbtree_best_fit<null_mutex_family, offset_ptr<void> >,
-      flat_map_index
+      iset_index
       >  wmanaged_external_buffer;
 
 To use a managed external buffer, you must include the following header:
@@ -4401,11 +4410,11 @@ These are the classes:
    //   Names are c-strings,
    //   Default memory management algorithm
    //    (rbtree_best_fit with no mutexes and relative pointers)
-   //   Name-object mappings are stored in the default index type (flat_map)
+   //   Name-object mappings are stored in the default index type (iset_index)
    typedef basic_managed_heap_memory <
       char,
       rbtree_best_fit<null_mutex_family>,
-      flat_map_index
+      iset_index
       >  managed_heap_memory;
 
    //Named object creation managed memory segment
@@ -4413,11 +4422,11 @@ These are the classes:
    //   Names are wide-strings,
    //   Default memory management algorithm
    //    (rbtree_best_fit with no mutexes and relative pointers)
-   //   Name-object mappings are stored in the default index type (flat_map)
+   //   Name-object mappings are stored in the default index type (iset_index)
    typedef basic_managed_heap_memory<
       wchar_t,
       rbtree_best_fit<null_mutex_family>,
-      flat_map_index
+      iset_index
       >  wmanaged_heap_memory;
 
 To use a managed heap memory, you must include the following header:
@@ -6696,6 +6705,10 @@ specialization of `boost::interprocess::is_node_index<...>` defined in
 
 Interprocess also defines other index types:
 
+* [*boost::iset_index] uses *boost::intrusive::set* as index type. This is the default index.
+
+* [*boost::iunordered_set_index] uses *boost::intrusive::unordered_set* as index type.
+
 * [*boost::map_index] uses *boost::interprocess::map* as index type.
 
 * [*boost::null_index] that uses an dummy index type if the user just needs
@@ -7124,6 +7137,13 @@ thank them:
 * Experimental native Windows synchronization (`BOOST_INTERPROCESS_FORCE_NATIVE_EMULATION`): mutexes keep their state in
   shared memory and use a kernel object only to block and wake threads. [*This is an ABI break] for code that defines
   this macro.
+
+* New `ustime_steady` time point (in `timed_utils.hpp`), which uses a monotonic clock, and the function
+  `ustime_steady_delay_milliseconds`. Use it instead of `ustime` to implement timeouts.
+
+* Changes of the system time do not affect waits with a duration (`wait_for`, `try_lock_for`...) or with a time point of
+  a steady clock (like `std::chrono::steady_clock`), if the operating system supports it. Before, these waits could
+  end too early or too late.
 
 * The operations of the allocators that never throw are `noexcept`, so containers can use better algorithms with them.
 
