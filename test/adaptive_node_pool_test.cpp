@@ -19,50 +19,65 @@
 using namespace boost::interprocess;
 typedef managed_shared_memory::segment_manager segment_manager_t;
 
-//Pools with a different limit of the block alignment, like pools created by different
-//versions of the library, can transfer their blocks.
-bool different_block_alignment_test()
+typedef managed_heap_memory::segment_manager heap_segment_manager_t;
+
+//Pool with node size and block alignment limit selected at runtime
+typedef boost::container::dtl::private_adaptive_node_pool_impl_rt
+   < heap_segment_manager_t::segment_manager_base_type
+   , ::boost::container::adaptive_pool_flag::size_ordered |
+     ::boost::container::adaptive_pool_flag::address_ordered
+   > runtime_pool_t;
+
+//Swaps two pools, then moves the second to the first
+void transfer_blocks_test(runtime_pool_t &pool1, runtime_pool_t &pool2)
 {
-   typedef managed_heap_memory::segment_manager heap_segment_manager_t;
+   const std::size_t num_nodes = 200u;
+   std::vector<void*> nodes1, nodes2;
+   for(std::size_t i = 0; i != num_nodes; ++i){
+      nodes1.push_back(pool1.allocate_node());
+      nodes2.push_back(pool2.allocate_node());
+   }
+
+   //Each pool takes the nodes of the other
+   pool1.swap(pool2);
+   for(std::size_t i = 0; i != num_nodes; ++i){
+      pool2.deallocate_node(nodes1[i]);
+      if(i % 2u)
+         pool1.deallocate_node(nodes2[i]);
+   }
+
+   //Now pool2 has no nodes, and takes the remaining nodes of pool1
+   pool2 = boost::move(pool1);
+   for(std::size_t i = 0; i != num_nodes; i += 2u)
+      pool2.deallocate_node(nodes2[i]);
+
+   //Both pools can be used again
+   pool1.deallocate_node(pool1.allocate_node());
+   pool2.deallocate_node(pool2.allocate_node());
+}
+
+//Pools with a different node size or limit of the block alignment, like pools
+//created by different versions of the library, can transfer their blocks.
+bool different_block_layout_test()
+{
    typedef dtl::private_adaptive_node_pool
       <heap_segment_manager_t, 1024u, 64, 2, 5, 0> node_pool_t;
-   //Same pool without the limit
-   typedef boost::container::dtl::private_adaptive_node_pool_impl_rt
-      < heap_segment_manager_t::segment_manager_base_type
-      , ::boost::container::adaptive_pool_flag::size_ordered |
-        ::boost::container::adaptive_pool_flag::address_ordered
-      > pool_t;
 
-   managed_heap_memory segment(4u*1024u*1024u);
+   managed_heap_memory segment(8u*1024u*1024u);
    heap_segment_manager_t *const mngr = segment.get_segment_manager();
    const std::size_t free_memory = segment.get_free_memory();
    {
-      pool_t limited  (mngr, 1024u, 64u, 2u, 5u, 1u, 4096u);
-      pool_t unlimited(mngr, 1024u, 64u, 2u, 5u, 1u);
+      runtime_pool_t limited  (mngr, 1024u, 64u, 2u, 5u, 1u, 4096u);
+      runtime_pool_t unlimited(mngr, 1024u, 64u, 2u, 5u, 1u);
       if(limited.get_real_num_node() == unlimited.get_real_num_node())
          return false;
-
-      std::vector<void*> limited_nodes, unlimited_nodes;
-      for(std::size_t i = 0; i != 200u; ++i){
-         limited_nodes.push_back(limited.allocate_node());
-         unlimited_nodes.push_back(unlimited.allocate_node());
-      }
-
-      //Each pool takes the nodes of the other
-      limited.swap(unlimited);
-      for(std::size_t i = 0; i != 200u; ++i){
-         unlimited.deallocate_node(limited_nodes[i]);
-         if(i % 2u)
-            limited.deallocate_node(unlimited_nodes[i]);
-      }
-
-      //Now "unlimited" has no nodes, and takes the remaining nodes of "limited"
-      unlimited = boost::move(limited);
-      for(std::size_t i = 0; i != 200u; i += 2u)
-         unlimited.deallocate_node(unlimited_nodes[i]);
-
-      //The source can be used again
-      limited.deallocate_node(limited.allocate_node());
+      transfer_blocks_test(limited, unlimited);
+   }
+   {
+      //Previous versions used nodes of 8008 bytes for a size of 1001 bytes
+      runtime_pool_t current (mngr, 1001u, 64u, 2u, 5u, 1u, 4096u);
+      runtime_pool_t previous(mngr, 8008u, 64u, 2u, 5u, 1u);
+      transfer_blocks_test(current, previous);
    }
    //All the memory was returned
    if(!segment.check_sanity() || segment.get_free_memory() != free_memory)
@@ -70,7 +85,7 @@ bool different_block_alignment_test()
 
    //The pools of Interprocess use the limit
    node_pool_t pool(mngr);
-   pool_t same_pool(mngr, 1024u, 64u, 2u, 5u, 1u, dtl::adaptive_pool_max_block_alignment);
+   runtime_pool_t same_pool(mngr, 1024u, 64u, 2u, 5u, 1u, dtl::adaptive_pool_max_block_alignment);
    return pool.get_real_num_node() == same_pool.get_real_num_node();
 }
 
@@ -182,7 +197,7 @@ int main ()
          return 1;
    }
 
-   if (!different_block_alignment_test())
+   if (!different_block_layout_test())
       return 1;
 
    if (!segments_in_other_address_test())

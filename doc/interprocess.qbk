@@ -7145,6 +7145,10 @@ thank them:
   a steady clock (like `std::chrono::steady_clock`), if the operating system supports it. Before, these waits could
   end too early or too late.
 
+* Adaptive pools use less memory if the size of the elements is not a multiple of the pointer alignment. For example,
+  an element of 12 bytes used 24 bytes on 64-bit systems, and now it uses 16 bytes. The nodes of the containers are not
+  affected.
+
 * The operations of the allocators that never throw are `noexcept`, so containers can use better algorithms with them.
 
 * Fixed bugs:
