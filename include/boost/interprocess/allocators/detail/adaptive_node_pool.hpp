@@ -42,6 +42,22 @@ namespace boost {
 namespace interprocess {
 namespace dtl {
 
+//Maximum alignment of the blocks of the adaptive pools. A pool finds the header of a block with a
+//mask on the address of a node, so the blocks must be aligned in all the addresses where the segment
+//is mapped. The operating system only guarantees the alignment of a mapping to:
+//
+//- Windows: the allocation granularity (64 KiB).
+//- Other systems: the page size. Use the smallest usual size (4 KiB) and not the page size of this
+//  process, because the page size can be different in other process, or in the computer that opens
+//  a mapped file later.
+//
+//The alignment that a pool uses is stored in the pool, so this value can change without an ABI break.
+#if defined(BOOST_INTERPROCESS_WINDOWS)
+BOOST_STATIC_CONSTEXPR std::size_t adaptive_pool_max_block_alignment = 65536u;
+#else
+BOOST_STATIC_CONSTEXPR std::size_t adaptive_pool_max_block_alignment = 4096u;
+#endif
+
 template< class SegmentManager
         , std::size_t NodeSize
         , std::size_t NodesPerBlock
@@ -73,7 +89,8 @@ class private_adaptive_node_pool
 
    //!Constructor from a segment manager. Never throws
    private_adaptive_node_pool(segment_manager *segment_mngr)
-      :  base_t(segment_mngr, NodeSize, NodesPerBlock, MaxFreeBlocks, OverheadPercent, NodeAlign)
+      :  base_t( segment_mngr, NodeSize, NodesPerBlock, MaxFreeBlocks, OverheadPercent, NodeAlign
+               , adaptive_pool_max_block_alignment)
    {}
 
    //!Move constructor: takes the blocks of other, which is left without blocks.

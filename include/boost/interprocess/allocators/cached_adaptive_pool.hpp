@@ -132,6 +132,22 @@ class cached_adaptive_pool_v1
 //!
 //!OverheadPercent is the (approximated) maximum size overhead (1-20%) of the allocator:
 //!(memory usable for nodes / total memory allocated from the segment manager)
+//!
+//!<b>Node size limit</b>: this allocator is designed for small allocations, like the nodes of
+//!`list`, `set` or `map`. The pool finds the header of a block with a mask on the address of a node,
+//!so a block must be aligned to a power of two that is bigger than a node. But the operating system
+//!can map the same segment at a different address in each process, and it only guarantees that
+//!the address is a multiple of 64 KiB (Windows) or of the page size (other systems, usually 4 KiB).
+//!A block with a bigger alignment would be misaligned in other process. For this reason:
+//!
+//!- The alignment of the blocks is limited to 64 KiB (Windows) or 4 KiB (other systems). Nodes that are
+//!  not much smaller than this limit waste memory, and the overhead can be bigger than OverheadPercent.
+//!- If a node and the data of its block (less than 128 bytes, or more if the node is over-aligned) do not
+//!  fit in this limit, the pool uses a bigger alignment. Then the result is undefined if the segment is
+//!  used at addresses that are not equal modulo that alignment.
+//!
+//!The size of a node is bigger than the size of the element, because a container also stores its own data
+//!in the node. Use `allocator` or `node_allocator` for big nodes.
 template < class T
          , class SegmentManager
          , std::size_t NodesPerBlock
